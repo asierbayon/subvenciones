@@ -23,11 +23,11 @@ const groups = [
 export const AlertTypeNav = () => <nav aria-labelledby="tipos-alerta" className="rounded-xl border border-line bg-elev p-4 lg:sticky lg:top-24">
   <h2 id="tipos-alerta" className="font-display text-base font-bold">Tipo de alerta</h2>
   <p className="mt-1 text-xs leading-relaxed text-muted">Elige un tema para ver sus datos y filtros.</p>
-  <div className="mt-5 grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
-    {groups.map(group => <div key={group.title}>
-      <h3 className="mb-1.5 text-xs font-semibold text-muted">{group.title}</h3>
-      <ul className="grid gap-0.5">{group.items.map(({ href, label, icon: Icon }) => <li key={href}>
-        <Link href={href} className="group flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
+  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:mt-5 lg:grid-cols-1 lg:gap-5">
+    {groups.map(group => <div key={group.title} className="contents lg:block">
+      <h3 className="mb-1.5 hidden text-xs font-semibold text-muted lg:block">{group.title}</h3>
+      <ul className="contents lg:grid lg:gap-0.5">{group.items.map(({ href, label, icon: Icon }) => <li key={href}>
+        <Link href={href} className="group flex h-full min-h-11 items-center gap-2 rounded-lg border border-line px-2 py-2 text-xs transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:text-sm lg:gap-2.5 lg:border-0">
           <Icon aria-hidden="true" size={17} className="shrink-0 text-accent" /><span>{label}</span>
         </Link>
       </li>)}</ul>

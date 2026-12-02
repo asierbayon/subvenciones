@@ -18,7 +18,7 @@ export const DiscoveryPreview = ({ lead }: { lead: DiscoveryLead }) => {
   const Icon = lead.kind === 'programme' ? PieChart : lead.kind === 'procurement' ? Landmark : Building2;
   const label = lead.kind === 'programme' ? 'Cuota en convocatoria' : lead.kind === 'procurement' ? 'Contratación' : 'Registro y concesión';
   const metric = lead.kind === 'programme' ? `${pct(shares[0])} → ${pct(shares[1])}` : lead.kind === 'procurement' ? `${formatNumber(lead.evidenceCount)} expedientes` : formatEuro(Number(info.grant_amount));
-  const context = lead.kind === 'programme' ? 'del importe observado' : lead.kind === 'procurement' ? (span === null ? 'fechas por comprobar' : `en ${span} días`) : 'con una fecha registral próxima';
+  const context = lead.kind === 'programme' ? 'del importe observado' : lead.kind === 'procurement' ? (span === null ? 'fechas por comprobar' : `en ${span} días · fechas por comprobar`) : 'coincidencia registral por nombre';
   return <Link href={href(lead)} className="group grid items-center gap-4 rounded-xl border border-line bg-elev p-5 transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
     <div className="flex min-w-0 items-start gap-3">
       <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><Icon aria-hidden="true" size={20} /></span>

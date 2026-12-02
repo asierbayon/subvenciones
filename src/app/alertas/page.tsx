@@ -37,7 +37,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
       <p className="mt-1 mb-4 text-sm text-muted">Una selección de patrones en subvenciones, contratos y registros.</p>
       <div className="rounded-xl border border-line bg-elev p-4">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal aria-hidden="true" size={16} className="text-accent" />Filtrar pistas</h3>
-        <CleanGetForm action="/alertas" className="grid items-end gap-4 sm:grid-cols-2">
+        <CleanGetForm key={`${discovery.filters.kind}:${discovery.filters.q}:${discovery.filters.sort}`} action="/alertas" className="grid items-end gap-4 sm:grid-cols-2">
           <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted">
             Buscar
             <span className="relative"><Search aria-hidden="true" size={16} className="pointer-events-none absolute top-3.5 left-3 text-muted" /><Input className="h-11 pl-9" name="q" defaultValue={discovery.filters.q} placeholder="Entidad, organismo u objeto" /></span>
