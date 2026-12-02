@@ -57,6 +57,7 @@ class ContractSourceTest(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         for row in rows:
             self.assertIsNone(row['importe'])
+            self.assertEqual(row['multiples_adjudicatarios'], 1)
             self.assertEqual((row['importe_resultado'], row['importe_resultado_fuente']), (60, 'award_tax_exclusive'))
             self.assertEqual(row['importe_fuente'], 'unknown')
 

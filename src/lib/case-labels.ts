@@ -1,6 +1,6 @@
 export const FAMILY_LABELS: Record<string, string> = {
   importe: "Patrón de importes", estadistica: "Importe atípico", registro: "Registro y cargos",
-  recurrencia: "Recurrencia", contrato: "Contratos públicos", fuente_verificada: "Hecho externo verificado",
+  recurrencia: "Recurrencia", contrato: "Contratos públicos", sanciones: "Sanciones BDNS", fuente_verificada: "Hecho externo verificado",
 };
 export const DETECTOR_LINKS: Record<string, string> = {
   alert_fraccion: "/alertas/fraccionamiento", alert_outlier: "/alertas/estadistica?tipo=outlier",
@@ -8,4 +8,6 @@ export const DETECTOR_LINKS: Record<string, string> = {
   alert_vinculo: "/alertas/vinculos", alert_puerta: "/alertas/puertas-giratorias",
   alert_recurrente: "/alertas/concentracion", alert_contrato: "/alertas/contratos",
   procurement_legacy_lead: "/alertas/contratos",
+  programme_share: "/alertas/concentracion", registry_extinction_lead: "/alertas/sociedades",
+  sanction_overlap: "/fuentes",
 };

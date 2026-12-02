@@ -29,8 +29,19 @@ const available = async () => {
   const leadRevision = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='procurement_legacy_lead_revision'").get() as {value:string}|undefined : undefined;
   const sourceGeneration = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='generado'").get() as {value:string}|undefined : undefined;
   const leadGeneration = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='procurement_legacy_lead_source_generation'").get() as {value:string}|undefined : undefined;
+  const leadVersion = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='procurement_legacy_lead_version'").get() as {value:string}|undefined : undefined;
   const projectedRevision = db.prepare("SELECT value FROM meta WHERE key='case_procurement_lead_revision'").get() as {value:string}|undefined;
-  return tableCount.n === 4 && stale?.value === "0" && Boolean(generation?.value) && generation?.value === projection?.value && version?.value === "authority-year-case-v3" && (leadRevision?.value || '') === (projectedRevision?.value || '') && (!leadRevision?.value || Boolean(sourceGeneration?.value) && sourceGeneration?.value === leadGeneration?.value);
+  const revisions = new Map((db.prepare("SELECT key,value FROM meta WHERE key IN ('programme_share_generation','programme_share_revision','case_programme_share_revision','registry_extinction_lead_detector_generation','registry_extinction_lead_revision','registry_extinction_run_status','registry_extinction_recovery_scope','case_registry_extinction_revision','sanction_overlap_generation','sanction_overlap_revision','sanction_overlap_source_marker','sanction_overlap_status','case_sanction_overlap_revision')").all() as {key:string;value:string}[]).map((r)=>[r.key,r.value]));
+  const programme = revisions.get('programme_share_generation') === generation?.value ? revisions.get('programme_share_revision') || '' : '';
+  const registryStatus = revisions.get('registry_extinction_run_status') || '';
+  const bounded = registryStatus === 'evaluated_bounded' || registryStatus === 'bounded_partial';
+  const scopeTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='borme_recovery_scope'").get();
+  const lastScope = scopeTable ? (db.prepare('SELECT MAX(rowid) AS id FROM borme_recovery_scope').get() as {id:number|null}).id : null;
+  const registry = ['evaluated','evaluated_bounded','bounded_partial'].includes(registryStatus) && revisions.get('registry_extinction_lead_detector_generation') === generation?.value ? revisions.get('registry_extinction_lead_revision') || '' : '';
+  const attempts = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='official_attempt'").get();
+  const sanctionMarker = attempts ? asNumber((db.prepare("SELECT COALESCE(MAX(id),0) AS n FROM official_attempt WHERE kind='sanctions' AND status='ok'").get() as {n:number}).n) : 0;
+  const sanction = revisions.get('sanction_overlap_status') === 'evaluated' && revisions.get('sanction_overlap_generation') === generation?.value ? revisions.get('sanction_overlap_revision') || '' : '';
+  return tableCount.n === 4 && stale?.value === "0" && Boolean(generation?.value) && generation?.value === projection?.value && version?.value === "authority-year-case-v3" && (leadRevision?.value || '') === (projectedRevision?.value || '') && (!leadRevision?.value || leadVersion?.value === 'title-dir3-90d-v2' && Boolean(sourceGeneration?.value) && sourceGeneration?.value === leadGeneration?.value) && programme === (revisions.get('case_programme_share_revision') || '') && registry === (revisions.get('case_registry_extinction_revision') || '') && (!bounded || String(lastScope) === revisions.get('registry_extinction_recovery_scope')) && sanction === (revisions.get('case_sanction_overlap_revision') || '') && (!revisions.has('sanction_overlap_revision') || String(sanctionMarker) === revisions.get('sanction_overlap_source_marker'));
 };
 export const listCases = async (page: number, detector: string, selection?: {keys: string[]; exclude: boolean}, scope: string = "review") => {
   if (!(await available())) return null;
@@ -83,6 +94,8 @@ export const getCase = async (key: string) => {
   const leadMapping = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='case_procurement_lead'").get();
   if (asString(row.tipo) === 'procurement_lead' && leadMapping) contractRefs.push(...plainRows(db.prepare(`SELECT i.entrada_id,i.expediente,i.lote,i.fecha AS fecha_contrato,i.fecha_tipo,i.fuente,i.url,i.titulo
     FROM case_procurement_lead m JOIN procurement_legacy_lead_item i ON i.lead_key=m.lead_key WHERE m.case_key=? ORDER BY i.fecha,i.entrada_id`).all(key)));
+  const leadWindowsTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='procurement_legacy_lead_window'").get();
+  const leadWindows = asString(row.tipo) === 'procurement_lead' && leadMapping && leadWindowsTable ? plainRows(db.prepare('SELECT w.* FROM case_procurement_lead m JOIN procurement_legacy_lead_window w ON w.lead_key=m.lead_key WHERE m.case_key=? ORDER BY w.desde,w.window_key').all(key)).map((w): Record<string,SQLOutputValue|string[]>=>({...w,entryIds:db.prepare('SELECT entrada_id FROM procurement_legacy_lead_window_item WHERE window_key=? ORDER BY entrada_id').all(asString(w.window_key)).map((x)=>redactPersonalIdentifiers(asString(x.entrada_id)))})) : [];
   const lineageTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_minor_lineage'").get();
   const lineage = minor && lineageTable ? plainRows(db.prepare(`SELECT l.original_id,l.restored_id FROM legacy_minor_lineage l
     JOIN case_evidence e ON e.detector_id=l.restored_id WHERE e.case_key=? AND e.detector='alert_contrato'`).all(key)) : [];
@@ -116,7 +129,13 @@ export const getCase = async (key: string) => {
     sourceRefs.push(...rows.map((r) => ({detector:"alert_borme_vinculo",id:r.alert_id,cve:"",url:safePublicUrl(r.fuente_url ?? ""),sample:true})));
   }
   const verifiedFacts = plainRows(db.prepare("SELECT * FROM case_qualified_fact WHERE case_key=? ORDER BY grant_id,kind,source_id").all(key));
-  return { record: map(row), grants, contractRefs, pieces, lineage, legacyMeta, sourceRefs, verifiedFacts, evidence: refs.map((r): CaseEvidence => ({family:asString(r.familia),detector:asString(r.detector),detectorId:asNumber(r.detector_id),grantId:asNumber(r.concesion_id)})), metadata: { ...Object.fromEntries(metadata.map((r) => [r.key,r.value])), placspGeneration: placspGeneration?.value || '', sourceFiles, buildSha: process.env.FARO_BUILD_SHA || "" } };
+  const programmeTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='programme_share'").get();
+  const programmeEvidence = programmeTable ? plainRows(db.prepare(`SELECT DISTINCT s.* FROM case_evidence e JOIN programme_share_item i ON i.grant_id=e.concesion_id JOIN programme_share s ON s.key=i.pattern_key WHERE e.case_key=? AND e.detector='programme_share'`).all(key)).map((r): Record<string,SQLOutputValue|number[]> => ({...r,grantIds:db.prepare('SELECT grant_id FROM programme_share_item WHERE pattern_key=? ORDER BY grant_id').all(asString(r.key)).map((x)=>asNumber(x.grant_id))})) : [];
+  const registryTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='registry_extinction_lead'").get();
+  const registryEvidence = registryTable ? plainRows(db.prepare("SELECT r.* FROM case_evidence e JOIN registry_extinction_lead r ON r.grant_id=e.concesion_id WHERE e.case_key=? AND e.detector='registry_extinction_lead' ORDER BY r.fecha_publicacion,r.cve").all(key)) : [];
+  const sanctionTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sanction_overlap'").get();
+  const sanctionEvidence = sanctionTable ? plainRows(db.prepare("SELECT s.* FROM case_evidence e JOIN sanction_overlap s ON s.grant_id=e.concesion_id WHERE e.case_key=? AND e.detector='sanction_overlap' ORDER BY s.start_date,s.fingerprint").all(key)) : [];
+  return { record: map(row), grants, contractRefs, pieces, lineage, legacyMeta, sourceRefs, verifiedFacts, programmeEvidence, registryEvidence, sanctionEvidence, leadWindows, evidence: refs.map((r): CaseEvidence => ({family:asString(r.familia),detector:asString(r.detector),detectorId:asNumber(r.detector_id),grantId:asNumber(r.concesion_id)})), metadata: { ...Object.fromEntries(metadata.map((r) => [r.key,r.value])), placspGeneration: placspGeneration?.value || '', programmeEvidence, registryEvidence, sanctionEvidence, leadWindows, sourceFiles, buildSha: process.env.FARO_BUILD_SHA || "" } };
 };
 
 export const listBeneficiaryCases = async (beneficiaryId: number, page: number, pageSize = 20) => {

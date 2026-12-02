@@ -217,7 +217,7 @@ const BeneficiarioPage = async ({
           {row.nGarantia > 0
             ? ` Aparte, ${formatNumber(row.nGarantia)} garantías por ${formatEuro(row.importeGarantia)}, que no son una entrega de dinero.`
             : ""}{" "}
-          El tipo sale de la letra del NIF.
+          La clasificación fiscal se infiere de la letra del NIF.
         </p>
       </PageIntro>
       {loaded.found.aliases.length > 1 ? (
@@ -229,8 +229,9 @@ const BeneficiarioPage = async ({
           </ul>
         </details>
       ) : null}
+      {loaded.found.bormeAliases.length ? <details className="mb-5 rounded-xl border border-line bg-subtle p-4 text-sm"><summary className="cursor-pointer font-medium text-ink">Denominaciones que coinciden con hojas BORME ({formatNumber(loaded.found.bormeAliases.length)})</summary><p className="mt-2 text-muted">Son coincidencias por denominación, no una identidad confirmada. Se conservan también los resultados ambiguos.</p><ul className="mt-2 grid gap-1 text-muted">{loaded.found.bormeAliases.map((alias,index)=><li key={`${alias.nombre}-${alias.registro}-${index}`}>{alias.nombre} · hoja {alias.registro}{alias.desde ? ` · ${formatDate(alias.desde)} – ${formatDate(alias.hasta)}` : ''}</li>)}</ul></details> : null}
       <div className="mb-5">
-        <Badge tone="accent">{row.tipo}</Badge>
+        <Badge tone="accent">Clasificación fiscal inferida del NIF: {row.tipo}</Badge>
       </div>
       <dl className="grid gap-3.5 sm:grid-cols-3">
         <Fact label="NIF" value={<span className="font-mono">{row.nif || "—"}</span>} />

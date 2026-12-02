@@ -34,5 +34,14 @@ class LegacyLeadsTest(unittest.TestCase):
         self.db.execute("UPDATE placsp_contrato SET expediente='same' WHERE entrada_id IN ('a','b')")
         self.assertEqual(materialize(self.db), 0)
 
+    def test_overlapping_windows_share_one_case_without_losing_window_membership(self):
+        for entry,day in [('a','2020-01-01'),('b','2020-01-02'),('c','2020-01-03'),('d','2020-04-01'),('e','2020-04-02')]: self.add(entry,day)
+        self.assertEqual(materialize(self.db),1)
+        self.assertEqual(self.db.execute('SELECT desde,hasta,n FROM procurement_legacy_lead').fetchone(), ('2020-01-01','2020-04-02',5))
+        windows=self.db.execute('SELECT desde,hasta,n FROM procurement_legacy_lead_window ORDER BY desde').fetchall()
+        self.assertEqual(len(windows),3)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM procurement_legacy_lead_item').fetchone()[0],5)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM procurement_legacy_lead_window_item').fetchone()[0],9)
+
 
 if __name__ == '__main__': unittest.main()

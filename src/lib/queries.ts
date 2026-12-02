@@ -2,6 +2,7 @@ import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asOptionalString, asString, getDb } from "@/lib/db";
 import { amountParam, isoDate, type Direction, type Filters, type Vista } from "@/lib/params";
 import { fold } from "@/lib/utils";
+import { redactPersonalIdentifiers } from "@/lib/redact-identifiers";
 
 export const PAGE_SIZE = 20;
 
@@ -644,9 +645,12 @@ export const getBeneficiario = async (id: number) => {
   const aliases = aliasTable ? await queryAll(`SELECT a.nombre, a.n_concesiones, a.fecha_min, a.fecha_max
     FROM beneficiario_alias a JOIN beneficiario b ON b.persona_id = a.persona_id
     WHERE b.id = ? ORDER BY a.n_concesiones DESC, a.nombre COLLATE BINARY`, [id]) : [];
+  const bormeAliasTable = await queryGet("SELECT 1 AS n FROM sqlite_master WHERE type = 'table' AND name = 'borme_alias_match'");
+  const bormeAliases = bormeAliasTable ? await queryAll('SELECT nombre,registro_key,fecha_min,fecha_max FROM borme_alias_match WHERE beneficiario_id=? ORDER BY nombre,registro_key',[id]) : [];
   return {
     beneficiario: mapBeneficiario(row),
-    aliases: aliases.map((alias) => ({ nombre: asString(alias.nombre), n: asNumber(alias.n_concesiones), desde: asString(alias.fecha_min), hasta: asString(alias.fecha_max) })),
+    aliases: aliases.map((alias) => ({ nombre: redactPersonalIdentifiers(asString(alias.nombre)), n: asNumber(alias.n_concesiones), desde: asString(alias.fecha_min), hasta: asString(alias.fecha_max) })),
+    bormeAliases: bormeAliases.map((alias) => ({nombre:redactPersonalIdentifiers(asString(alias.nombre)),registro:redactPersonalIdentifiers(asString(alias.registro_key)),desde:asString(alias.fecha_min),hasta:asString(alias.fecha_max)})),
     years: years.map((item) => ({
       anio: asNumber(item.anio),
       n: asNumber(item.n),

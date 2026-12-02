@@ -668,11 +668,7 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
     titulo = clip(text_of(project.find("Name")) if project is not None else "", 240)
     if titulo == "":
         titulo = clip(text_of(root.find("title")), 240)
-    procedure = ""
-    for node in status.iter("ProcedureCode"):
-        procedure = text_of(node)
-        if procedure:
-            break
+    procedure = text_of(status.find("TenderingProcess/ProcedureCode"))
     urgencies = [text_of(node) for node in status.iter("UrgencyCode")]
     emergencia = 1 if "3" in urgencies else 0
     menor = 1 if procedure == MENOR_CODE or fuente == "menores" else 0
@@ -764,6 +760,7 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
                         "importe_fuente": "unknown" if multi_recipient else amount_source,
                         "importe_resultado": amount if multi_recipient else None,
                         "importe_resultado_fuente": amount_source if multi_recipient else None,
+                        "multiples_adjudicatarios": int(multi_recipient),
                         "tipo_contrato": contract_type,
                         "cpv_proyecto": json.dumps(cpvs, ensure_ascii=False),
                         "cpv_proyecto_sin_lista": json.dumps(cpvs_unverified, ensure_ascii=False),
@@ -1290,6 +1287,7 @@ def ensure_schema(connection: sqlite3.Connection) -> None:
           importe_fuente TEXT NOT NULL DEFAULT 'unknown',
           importe_resultado REAL,
           importe_resultado_fuente TEXT,
+          multiples_adjudicatarios INTEGER,
           tipo_contrato TEXT NOT NULL DEFAULT '',
           cpv_proyecto TEXT,
           cpv_proyecto_sin_lista TEXT,
@@ -1398,7 +1396,7 @@ def ensure_contract_provenance(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE placsp_contrato ADD COLUMN importe_fuente TEXT NOT NULL DEFAULT 'unknown'")
     if "tipo_contrato" not in columns:
         connection.execute("ALTER TABLE placsp_contrato ADD COLUMN tipo_contrato TEXT NOT NULL DEFAULT ''")
-    for name, kind in (("importe_resultado", "REAL"), ("importe_resultado_fuente", "TEXT"), ("cpv_proyecto", "TEXT"), ("cpv_proyecto_sin_lista", "TEXT"), ("ofertas_recibidas", "INTEGER"),
+    for name, kind in (("importe_resultado", "REAL"), ("importe_resultado_fuente", "TEXT"), ("multiples_adjudicatarios", "INTEGER"), ("cpv_proyecto", "TEXT"), ("cpv_proyecto_sin_lista", "TEXT"), ("ofertas_recibidas", "INTEGER"),
                        ("fecha_limite_ofertas", "TEXT"), ("modificaciones_expediente_publicadas", "TEXT")):
         if name not in columns:
             connection.execute(f"ALTER TABLE placsp_contrato ADD COLUMN {name} {kind}")
@@ -1507,8 +1505,8 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
           fecha, anio, importe, procedimiento, procedimiento_nombre, menor, sin_concurrencia,
           emergencia, titulo, url, fuente, updated, entrada_id, fecha_tipo, importe_fuente, tipo_contrato,
           cpv_proyecto, cpv_proyecto_sin_lista, ofertas_recibidas, fecha_limite_ofertas, modificaciones_expediente_publicadas,
-          importe_resultado, importe_resultado_fuente
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          importe_resultado, importe_resultado_fuente, multiples_adjudicatarios
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(entrada_id, lote, nif, fuente) DO UPDATE SET
           expediente = excluded.expediente,
           adjudicatario = excluded.adjudicatario,
@@ -1523,6 +1521,7 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
           importe_fuente = excluded.importe_fuente,
           importe_resultado = excluded.importe_resultado,
           importe_resultado_fuente = excluded.importe_resultado_fuente,
+          multiples_adjudicatarios = excluded.multiples_adjudicatarios,
           tipo_contrato = excluded.tipo_contrato,
           cpv_proyecto = excluded.cpv_proyecto,
           cpv_proyecto_sin_lista = excluded.cpv_proyecto_sin_lista,
@@ -1579,6 +1578,7 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
                 row.get("modificaciones_expediente_publicadas"),
                 row.get("importe_resultado"),
                 row.get("importe_resultado_fuente"),
+                row.get("multiples_adjudicatarios"),
             )
             for row in rows
         ],
@@ -2053,6 +2053,7 @@ def write_coverage(connection: sqlite3.Connection) -> None:
         "tipo_contrato": "tipo_contrato != ''",
         "cpv_proyecto": "cpv_proyecto IS NOT NULL AND cpv_proyecto != '[]'",
         "ofertas_recibidas": "ofertas_recibidas IS NOT NULL",
+        "multiples_adjudicatarios": "multiples_adjudicatarios IS NOT NULL",
         "fecha_limite_ofertas": "fecha_limite_ofertas IS NOT NULL",
         "modificaciones_expediente_publicadas": "modificaciones_expediente_publicadas IS NOT NULL",
     }.items():

@@ -79,7 +79,7 @@ const GROUPS: SignalGroup[] = [
         key: "concentracion",
         href: "/alertas/concentracion",
         title: "Concentración y repetición",
-        summary: "Organismos donde pocos perceptores acaparan el importe y empresas que cobran cada año.",
+        summary: "Organismos donde pocos perceptores concentran el importe y empresas que reciben concesiones cada año.",
         source: "BDNS",
         icon: PieChart,
       },

@@ -71,10 +71,12 @@ def _materialize(db: sqlite3.Connection) -> int:
             if isinstance(cpv, str) and cpv:
                 awards[(issuer, nif, kind, cpv)].append((day, expediente, lot, amount, *source))
     candidates = []
+    eligible_entries = set()
     for group, members in sorted(awards.items()):
         refs = defaultdict(set)
         for member in members: refs[member[1]].add(member[6])
         members = [member for member in members if len(refs[member[1]]) == 1]
+        eligible_entries.update((group[0], member[6]) for member in members)
         members.sort()
         start = 0
         for end, member in enumerate(members):
@@ -99,6 +101,9 @@ def _materialize(db: sqlite3.Connection) -> int:
         db.execute(f'DROP TABLE IF EXISTS {table}')
         db.execute(f'ALTER TABLE {table}_next RENAME TO {table}')
     db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_version','minor-cpv-90d-v1')")
+    db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_eligible_entries',?)", (str(len(eligible_entries)),))
+    generation = db.execute("SELECT value FROM placsp_meta WHERE key='generado'").fetchone()
+    db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_source_generation',?)", (generation[0] if generation else '',))
     return len(candidates)
 
 

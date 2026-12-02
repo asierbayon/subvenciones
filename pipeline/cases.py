@@ -111,6 +111,26 @@ def materialize(db: sqlite3.Connection) -> int:
             continue
         db.execute('INSERT OR IGNORE INTO case_source ' + query)
         installed.append(label)
+    source_meta = dict(db.execute("SELECT key,value FROM meta WHERE key IN ('programme_share_generation','programme_share_revision','registry_extinction_lead_detector_generation','registry_extinction_lead_revision','registry_extinction_run_status','registry_extinction_recovery_scope','sanction_overlap_generation','sanction_overlap_revision','sanction_overlap_source_marker','sanction_overlap_status')"))
+    programme_revision = ''
+    if table_exists(db,'programme_share') and table_exists(db,'programme_share_item') and source_meta.get('programme_share_generation') == generation[0] and source_meta.get('programme_share_revision'):
+        programme_revision = source_meta['programme_share_revision']
+        db.execute("INSERT OR IGNORE INTO case_source SELECT i.grant_id,'estadistica','programme_share',0 FROM programme_share_item i JOIN programme_share s ON s.key=i.pattern_key")
+        installed.append('programme_share')
+    registry_revision = ''
+    status = source_meta.get('registry_extinction_run_status','')
+    scope_current = status not in ('evaluated_bounded','bounded_partial') or (table_exists(db,'borme_recovery_scope') and str(db.execute('SELECT MAX(rowid) FROM borme_recovery_scope').fetchone()[0]) == source_meta.get('registry_extinction_recovery_scope'))
+    if table_exists(db,'registry_extinction_lead') and status in ('evaluated','evaluated_bounded','bounded_partial') and scope_current and source_meta.get('registry_extinction_lead_detector_generation') == generation[0] and source_meta.get('registry_extinction_lead_revision'):
+        registry_revision = source_meta['registry_extinction_lead_revision']
+        db.execute("INSERT OR IGNORE INTO case_source SELECT grant_id,'registro','registry_extinction_lead',0 FROM registry_extinction_lead")
+        installed.append('registry_extinction_lead')
+    sanction_revision = ''
+    if table_exists(db,'sanction_overlap') and table_exists(db,'official_attempt') and source_meta.get('sanction_overlap_generation') == generation[0] and source_meta.get('sanction_overlap_status') == 'evaluated' and source_meta.get('sanction_overlap_revision'):
+        marker=db.execute("SELECT COALESCE(MAX(id),0) FROM official_attempt WHERE kind='sanctions' AND status='ok'").fetchone()[0]
+        if str(marker)==source_meta.get('sanction_overlap_source_marker'):
+            sanction_revision=source_meta['sanction_overlap_revision']
+            db.execute("INSERT OR IGNORE INTO case_source SELECT grant_id,'sanciones','sanction_overlap',0 FROM sanction_overlap")
+            installed.append('sanction_overlap')
     if table_exists(db, 'case_verified_fact'):
         required = {'grant_id','nif','administracion','departamento','organo','kind','source_id','source_url','fecha','verified','amount_basis','identity_basis','issuer_dir3','contract_type','source_qualification','fecha_fin'}
         actual = {r[1] for r in db.execute('PRAGMA table_info(case_verified_fact)')}
@@ -199,21 +219,22 @@ def materialize(db: sqlite3.Connection) -> int:
     lead_revision = ''
     if table_exists(db, 'procurement_legacy_lead') and table_exists(db, 'procurement_legacy_lead_item') and table_exists(db, 'placsp_meta'):
         coverage = dict(db.execute("SELECT key,value FROM placsp_meta WHERE key IN ('generado','procurement_legacy_lead_source_generation','procurement_legacy_lead_version','procurement_legacy_lead_revision')"))
-        if coverage.get('generado') and coverage.get('generado') == coverage.get('procurement_legacy_lead_source_generation') and coverage.get('procurement_legacy_lead_version') == 'title-dir3-90d-v1' and coverage.get('procurement_legacy_lead_revision'):
+        if coverage.get('generado') and coverage.get('generado') == coverage.get('procurement_legacy_lead_source_generation') and coverage.get('procurement_legacy_lead_version') == 'title-dir3-90d-v2' and coverage.get('procurement_legacy_lead_revision'):
             lead_revision = coverage['procurement_legacy_lead_revision']
             db.execute('''INSERT INTO case_procurement_lead_next SELECT faro_case_key('procurement_lead',l.key),l.key FROM procurement_legacy_lead l WHERE faro_corporate_id(l.nif)=1''')
             db.execute('''INSERT INTO case_record_next SELECT m.case_key,'procurement_lead',NULL,b.id,l.nif,COALESCE(b.nombre,l.nif),NULL,'DIR3 '||l.dir3,l.desde,l.hasta,NULL,0,'contrato','contexto','tipo_y_base_no_verificados',
-              'Títulos normalizados coincidentes en expedientes distintos. Comprueba fechas, objeto y documentos originales; los lotes y la base de los importes históricos pueden faltar.'
+              'Ventanas de hasta 90 días con títulos normalizados coincidentes y expedientes distintos, agrupadas cuando comparten fuentes. Comprueba el objeto y los documentos originales; pueden faltar lotes y bases de importes.'
               FROM procurement_legacy_lead l JOIN case_procurement_lead_next m ON m.lead_key=l.key LEFT JOIN beneficiarios b ON b.nif=l.nif''')
             db.execute("INSERT INTO case_evidence_next SELECT case_key,'contrato','procurement_legacy_lead',0,0 FROM case_procurement_lead_next")
     db.execute('''UPDATE case_record_next SET familias = COALESCE((SELECT group_concat(familia, ',') FROM
       (SELECT DISTINCT familia FROM case_evidence_next e WHERE e.case_key=case_record_next.key ORDER BY familia)), familias)''')
     db.execute('''UPDATE case_record_next SET calidad = CASE
       WHEN tipo IN ('minor','procurement_lead') THEN 'tipo_y_base_no_verificados'
-      WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' THEN 'concesion_identificada_relacion_por_comprobar'
+      WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' OR familias LIKE '%sanciones%' THEN 'concesion_identificada_relacion_por_comprobar'
       ELSE 'concesion_identificada' END,
       razon = CASE
       WHEN tipo IN ('minor','procurement_lead') THEN razon
+      WHEN familias LIKE '%sanciones%' THEN 'El NIF y la fecha de concesión coinciden con un intervalo de sanción publicado; el alcance y la aplicabilidad jurídica requieren comprobación.'
       WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' THEN
         'La concesión, NIF y organismo constan en el índice. La relación externa y la identidad de organismo requieren comprobación; no se acredita corroboración independiente.'
       ELSE 'La concesión, NIF y organismo constan en el índice. Las reglas de importes, recurrencia y estadística usan la misma fuente BDNS y no son corroboración independiente.' END''')
@@ -238,7 +259,7 @@ def materialize(db: sqlite3.Connection) -> int:
     count = db.execute('SELECT COUNT(*) FROM case_record').fetchone()[0]
     for key, val in [('case_projection_version', VERSION), ('case_projection_sources', ','.join(installed)),
                      ('case_detector_generation', generation[0]),
-                     ('case_projection_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())), ('case_procurement_lead_revision',lead_revision)]:
+                     ('case_projection_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())), ('case_procurement_lead_revision',lead_revision), ('case_programme_share_revision',programme_revision), ('case_registry_extinction_revision',registry_revision), ('case_sanction_overlap_revision',sanction_revision)]:
         db.execute('INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, val))
     return count
 

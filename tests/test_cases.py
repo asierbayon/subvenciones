@@ -57,7 +57,7 @@ class CasesTest(unittest.TestCase):
     def test_procurement_leads_enter_verification_without_grant_or_amount(self):
         self.db.executescript("""
           CREATE TABLE placsp_meta(key TEXT PRIMARY KEY,value TEXT);
-          INSERT INTO placsp_meta VALUES ('generado','v1'),('procurement_legacy_lead_source_generation','v1'),('procurement_legacy_lead_version','title-dir3-90d-v1'),('procurement_legacy_lead_revision','r1');
+          INSERT INTO placsp_meta VALUES ('generado','v1'),('procurement_legacy_lead_source_generation','v1'),('procurement_legacy_lead_version','title-dir3-90d-v2'),('procurement_legacy_lead_revision','r1');
           CREATE TABLE procurement_legacy_lead(key TEXT PRIMARY KEY,dir3 TEXT,nif TEXT,titulo_norm TEXT,desde TEXT,hasta TEXT,n INTEGER);
           CREATE TABLE procurement_legacy_lead_item(lead_key TEXT,entrada_id TEXT);
           INSERT INTO procurement_legacy_lead VALUES ('lead','A12345678','B44728491','servicio de limpieza semanal','2020-01-01','2020-02-01',3);
@@ -68,6 +68,34 @@ class CasesTest(unittest.TestCase):
         self.assertEqual(row[1:],('procurement_lead',9,None,0,'contexto','tipo_y_base_no_verificados'))
         self.assertEqual(self.db.execute('SELECT lead_key FROM case_procurement_lead WHERE case_key=?',(row[0],)).fetchone(),('lead',))
         self.assertEqual(self.db.execute("SELECT value FROM meta WHERE key='case_procurement_lead_revision'").fetchone(),('r1',))
+
+    def test_programme_and_registry_sources_are_context_without_extra_priority(self):
+        self.db.executescript('''CREATE TABLE programme_share(key TEXT PRIMARY KEY);
+          CREATE TABLE programme_share_item(pattern_key TEXT,grant_id INTEGER);
+          INSERT INTO programme_share VALUES ('p'); INSERT INTO programme_share_item VALUES ('p',1);
+          CREATE TABLE registry_extinction_lead(grant_id INTEGER);
+          INSERT INTO registry_extinction_lead VALUES (1);
+          INSERT INTO meta VALUES ('programme_share_generation','fixture'),('programme_share_revision','p1'),
+          ('registry_extinction_lead_detector_generation','fixture'),('registry_extinction_lead_revision','r1'),('registry_extinction_run_status','evaluated');''')
+        self.db.execute('BEGIN'); materialize(self.db); self.db.commit()
+        evidence=self.db.execute("SELECT detector FROM case_evidence WHERE concesion_id=1 AND detector IN ('programme_share','registry_extinction_lead') ORDER BY detector").fetchall()
+        self.assertEqual(evidence,[('programme_share',),('registry_extinction_lead',)])
+        self.assertEqual(self.db.execute("SELECT prioridad FROM case_record WHERE key=?",(case_key('grant','B44728491','A','D','ORG','2020'),)).fetchone(),('contexto',))
+
+    def test_sanction_overlap_is_source_verification_and_stale_snapshot_not_used(self):
+        self.db.executescript('''CREATE TABLE sanction_overlap(grant_id INTEGER);
+          INSERT INTO sanction_overlap VALUES (1);
+          CREATE TABLE official_attempt(id INTEGER,kind TEXT,status TEXT);
+          INSERT INTO official_attempt VALUES (5,'sanctions','ok');
+          INSERT INTO meta VALUES ('sanction_overlap_generation','fixture'),('sanction_overlap_revision','s1'),('sanction_overlap_source_marker','5'),('sanction_overlap_status','evaluated');''')
+        self.db.execute('BEGIN'); materialize(self.db); self.db.commit()
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM case_evidence WHERE detector='sanction_overlap'").fetchone()[0],1)
+        self.assertEqual(self.db.execute("SELECT familia FROM case_evidence WHERE detector='sanction_overlap'").fetchone(),('sanciones',))
+        self.assertEqual(self.db.execute("SELECT calidad FROM case_record WHERE key=?",(case_key('grant','B44728491','A','D','ORG','2020'),)).fetchone(),('concesion_identificada_relacion_por_comprobar',))
+        self.assertEqual(self.db.execute("SELECT prioridad FROM case_record WHERE key=?",(case_key('grant','B44728491','A','D','ORG','2020'),)).fetchone(),('contexto',))
+        self.db.execute("INSERT INTO official_attempt VALUES (6,'sanctions','ok')"); self.db.commit()
+        self.db.execute('BEGIN'); materialize(self.db); self.db.commit()
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM case_evidence WHERE detector='sanction_overlap'").fetchone()[0],0)
 
     def test_puerta_case_only_in_term_and_unambiguous_issuer(self):
         self.db.executescript("""
