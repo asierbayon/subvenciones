@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { toQuery, type Filters } from "@/lib/params";
 import type { Facets } from "@/lib/queries";
+import { formatInstrumentLabel } from "@/lib/instrument-label";
 import { compareCcaa } from "@/lib/utils";
 
 type FilterFormProps = {
@@ -52,12 +53,20 @@ export const FilterForm = ({
   const territorios = [...facets.ccaa].sort(compareCcaa);
   const keepsSort = filters.sort !== defaultSort;
   const keepsAscending = filters.dir === "asc";
-  const active: { label:string; patch:Partial<Filters> }[] = [];
+  const active: { label: string; title?: string; patch: Partial<Filters> }[] = [];
   if (showQuery && filters.q) active.push({label:`Texto: ${filters.q}`,patch:{q:""}});
   if (showCcaa && filters.ccaa) active.push({label:`Territorio: ${filters.ccaa}`,patch:{ccaa:""}});
   if (showSector && filters.sector) active.push({label:`Sector: ${filters.sector}`,patch:{sector:""}});
   if (showTipo && filters.tipo) active.push({label:`Tipo: ${filters.tipo}`,patch:{tipo:""}});
-  if (showInstrumento && filters.instrumento) active.push({label:`Instrumento: ${filters.instrumento}`,patch:{instrumento:""}});
+  if (showInstrumento && filters.instrumento) {
+    const facet = facets.instrumentos.find((item) => item.slug === filters.instrumento);
+    const instrument = formatInstrumentLabel(facet?.label || filters.instrumento);
+    active.push({
+      label: `Instrumento: ${instrument.short}`,
+      title: instrument.official,
+      patch: { instrumento: "" },
+    });
+  }
   if (showOrganismo && filters.organismo) active.push({label:`Organismo: ${filters.organismo}`,patch:{organismo:""}});
   if (showOrganismo && filters.organismoExacto) active.push({label:`Denominación exacta: ${filters.organismoExacto}`,patch:{organismoExacto:""}});
   if (showFechas && filters.desde) active.push({label:`Desde: ${filters.desde}`,patch:{desde:""}});
@@ -74,7 +83,7 @@ export const FilterForm = ({
       {Object.entries(extraHidden ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
-      {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={`${action}${toQuery(filters,{...item.patch,page:1},defaultSort)}`} className="rounded-full border border-line bg-subtle px-2.5 py-1 text-xs text-ink" aria-label={`Quitar filtro ${item.label}`}>{item.label} ×</a>)}</div> : null}
+      {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={`${action}${toQuery(filters,{...item.patch,page:1},defaultSort)}`} title={item.title ?? item.label} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-line bg-subtle px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap text-ink" aria-label={`Quitar filtro ${item.label}`}><span className="min-w-0 truncate">{item.label}</span><span aria-hidden="true">×</span></a>)}</div> : null}
       <details className="rounded-xl border border-line bg-elev shadow-2xs">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Filtros{active.length ? ` (${active.length})` : ""}</summary>
       <fieldset className="border-t border-line p-4 sm:p-5">
@@ -127,11 +136,14 @@ export const FilterForm = ({
             <Field id="instrumento" label="Instrumento">
               <Select id="instrumento" name="instrumento" defaultValue={filters.instrumento}>
                 <option value="">Cualquier instrumento</option>
-                {facets.instrumentos.map((item) => (
-                  <option key={item.slug} value={item.slug}>
-                    {item.label}
-                  </option>
-                ))}
+                {facets.instrumentos.map((item) => {
+                  const instrument = formatInstrumentLabel(item.label);
+                  return (
+                    <option key={item.slug} value={item.slug} title={instrument.official}>
+                      {instrument.short}
+                    </option>
+                  );
+                })}
               </Select>
             </Field>
           ) : null}

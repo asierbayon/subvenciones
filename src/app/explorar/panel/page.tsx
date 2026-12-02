@@ -4,6 +4,7 @@ import { Kpi } from "@/components/facts";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatCompactEuro, formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { formatInstrumentLabel } from "@/lib/instrument-label";
 import { parseFilters, toQuery, type SearchParams } from "@/lib/params";
 import { getDashboard } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,10 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
         ? "Doce beneficiarios con mayor importe, todos los instrumentos"
         : "Doce beneficiarios con mayor importe en subvenciones dinerarias";
   const startsIn2018 = data.anios.length > 0 && data.anios[0].anio === 2018;
+  const instrumentos = data.instrumentos.map((point) => {
+    const label = formatInstrumentLabel(point.label);
+    return { ...point, label: label.short, title: label.official };
+  });
   const drill = (patch: Parameters<typeof toQuery>[1]) => `/concesiones${toQuery(filters, { q: '', ccaa: '', sector: '', tipo: '', instrumento: filters.vista === 'todos' ? '' : filters.vista, organismo: '', organismoExacto: '', desde: '', hasta: '', importeMin: '', importeMax: '', mrr: false, page: 1, sort: 'fecha', dir: 'desc', ...patch })}`;
 
   return (
@@ -151,8 +156,8 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
           <figcaption className="font-display text-base font-bold tracking-tight text-ink">
             Por instrumento, todo el volcado
           </figcaption>
-          <HorizontalBars data={data.instrumentos} href={(point) => drill({ instrumento: point.slug, vista: 'todos' })} />
-          <DataTable data={data.instrumentos} firstColumn="Instrumento" />
+          <HorizontalBars data={instrumentos} href={(point) => drill({ instrumento: point.slug, vista: 'todos' })} />
+          <DataTable data={instrumentos} firstColumn="Instrumento" nowrapLabel />
         </figure>
         <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs"><figcaption className="font-display text-base font-bold">Por sector</figcaption><HorizontalBars data={data.sectores} href={(point) => drill({ sector: point.label })} /><DataTable data={data.sectores} firstColumn="Sector" /></figure>
         <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs"><figcaption className="font-display text-base font-bold">Por tipo de beneficiario</figcaption><HorizontalBars data={data.tipos} href={(point) => drill({ tipo: point.label })} /><DataTable data={data.tipos} firstColumn="Tipo" /></figure>

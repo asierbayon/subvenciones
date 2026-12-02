@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { InstrumentBadge } from "@/components/instrument-badge";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Fact } from "@/components/facts";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
@@ -70,7 +71,7 @@ const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
         </p>
       ) : null}
       <div className="mb-5 flex flex-wrap gap-2">
-        <Badge tone="accent">{row.instrumento}</Badge>
+        <InstrumentBadge tone="accent" value={row.instrumento} />
         <Badge>{row.tipoBeneficiario}</Badge>
         <Badge>{row.ccaa}</Badge>
       </div>

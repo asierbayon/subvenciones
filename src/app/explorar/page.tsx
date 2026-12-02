@@ -2,7 +2,6 @@ import Link from "next/link";
 import { PageIntro } from "@/components/setup-needed";
 const items=[
   ["/explorar/panel","Panel de cifras","Explora las cifras por año, territorio y tipo de instrumento."],
-  ["/buscar","Buscar","Busca por nombre, NIF, organismo o convocatoria."],
   ["/concesiones","Concesiones","Filtra registros e importes concedidos."],
   ["/convocatorias","Convocatorias","Consulta programas y sus documentos disponibles."],
   ["/beneficiarios","Beneficiarios","Explora concesiones y denominaciones por entidad."],

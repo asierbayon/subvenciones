@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { InstrumentBadge } from "@/components/instrument-badge";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, HorizontalBars, YearChart, YearTable } from "@/components/dashboard-charts";
 import { DataView, type Column } from "@/components/data-view";
@@ -129,6 +130,11 @@ const columns: Column<Concesion>[] = [
         {formatEuro(row.importe)}
       </Link>
     ),
+  },
+  {
+    id: "instrumento",
+    header: "Instrumento",
+    cell: (row) => <InstrumentBadge value={row.instrumento} />,
   },
   {
     id: "organismo",
