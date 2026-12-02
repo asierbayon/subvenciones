@@ -6,18 +6,18 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 | --- | --- | --- |
 | 1 | Correct contract aggregate/average; exact grant and call evidence; unbounded valid page navigation | Live `e7fc2b9`; arithmetic, unrelated grant and page 401 checked |
 | 2 | Neutral amount patterns; explicit contract type/value provenance; political identity/date/public-ownership uncertainty; contextual low-capital/statistical signals | Live `b85ac20`; six affected routes checked. Historic detector rebuilds remain separate |
-| 2a | Restore distinct official grant identifiers, recalculate totals and preserve source aliases and observations | Reviewed `ea564e1`; isolated migration and totals/integrity validation passed; dependent detectors rebuilt and validated; final cases/live acceptance pending |
-| 3 | Deduplicated entity/authority/period investigation queue; independent signal families; evidence quality distinct from heuristic priority; review notes/status and versioned exports | Reviewed `98ca2ff` + corporate/export safeguards `618beec`; staged materialization and live checks pending |
-| 4 | Complete beneficiary/authority profiles; compact mobile navigation and progressive filters; active chips; coverage, aliases and data/build versions | Profiles reviewed `618beec`, exact authorities `1b47093`; navigation/mobile/quality UI and chart drilldowns reviewed; staged 390 px keyboard/contrast checks passed |
-| 5 | Official BDNS reconciliation preserving historical snapshots; validated ownership and PLACSP enrichment; verified political terms; source coverage and failure reporting | Bounded capture `14d3de6`, reconciliation/UI `618beec` reviewed; six live staged captures validated. PLACSP/terms availability below |
+| 2a | Restore distinct official grant identifiers, recalculate totals and preserve source aliases and observations | Reviewed `ea564e1`; isolated migration and totals/integrity validation passed; dependent detectors rebuilt and validated; live in `7f80915` |
+| 3 | Deduplicated entity/authority/period investigation queue; independent signal families; evidence quality distinct from heuristic priority; review notes/status and versioned exports | Reviewed `98ca2ff` + corporate/export safeguards `618beec`; live in `7f80915`; materialization and independent integrity checks passed |
+| 4 | Complete beneficiary/authority profiles; compact mobile navigation and progressive filters; active chips; coverage, aliases and data/build versions | Profiles reviewed `618beec`, exact authorities `1b47093`; navigation/mobile/quality UI and chart drilldowns live in `7f80915`; 320/390 px, keyboard and contrast checks passed |
+| 5 | Official BDNS reconciliation preserving historical snapshots; validated ownership and PLACSP enrichment; verified political terms; source coverage and failure reporting | Bounded capture `14d3de6`, reconciliation/UI `618beec` reviewed; six official captures validated and published in `7f80915`. PLACSP/terms availability below |
 | 6 | OCI authorisations, sanctions dates/scope and call documents where publicly retrievable; optional financial accounts with availability reporting | OCI/sanctions/document metadata adapters and readers reviewed; 644 OCI records, four sanctions and call metadata captured in staging. Financial non-coverage is explicit |
-| 7 | Repeated similar minor awards; persistent single bidder relative to comparable peers; confirmed extinction; programme share changes; independent convergence | Producers and eligibility coverage reviewed; staged execution pending. Unknown identity, succession and legal scope stay verification work. CPV and peer case/export presentation reviewed |
+| 7 | Repeated similar minor awards; persistent single bidder relative to comparable peers; confirmed extinction; programme share changes; independent convergence | Producers executed, independently validated and live in `7f80915`; eligibility coverage published. Unknown identity, succession and legal scope stay verification work. CPV and peer case/export presentation reviewed |
 
 ## Remaining before closing this audit
 
-- [ ] Finish staged dependent detector rebuilds, exact authority aggregates, case materialization and production promotion; validate real affected profiles and routes.
+- [x] Finish dependent detector rebuilds, exact authority aggregates, case materialization and production promotion; validate real affected profiles and routes.
 - [x] Run reviewed official adapters against live endpoints on staging and verify request-scoped coverage, reconciliation, snapshots and UI (31 current corporate grants, one call, four sanctions, 10,084 inventory observations and 644 authorisations).
-- [x] Implement compact mobile navigation/filters, chart drilldowns, methodology and separate data-quality views. Staged 390 px check passed; final release smoke remains.
+- [x] Implement compact mobile navigation/filters, chart drilldowns, methodology and separate data-quality views. Staged 320/390 px checks passed without horizontal overflow, with labelled filters and 44 px navigation/theme targets; final live 320 px smoke also passed.
 - [x] Implement and review repeated similar-object episodes, strict CPV windows, peer comparisons, programme share changes, bounded registry recovery and sanction interval checks, with eligibility coverage and positive/negative fixtures.
 - [x] Complete staged additive execution and independent source/count checks. CPV and peer case/export presentation is implemented and reviewed; legacy data remains ineligible for those producers.
 - [x] Preserve CPV, bid counts, deadlines, award-value basis and amendments in the reviewed fresh importer; blocked PLACSP refresh means these detectors remain unevaluated on legacy data.
@@ -68,8 +68,8 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 - OCI's official export returned 644 authorisation records. It contains names and dated roles/activities, without a unique person identifier. Authorisation is not misconduct, and name matches require identity review.
 - The current municipal officeholder service was under maintenance and the tested 2023 election download returned HTTP 403. No verified 2023 term dates have been ingested from those responses.
 - Live PLACSP archive attempts encountered a TLS trust error locally and connection resets from the server. No refreshed CPV/bid-count coverage is claimed. Existing procurement rows can still support descriptive short-window leads, with missing provenance disclosed.
-- Official current-grant API validation returned December 2026 grants from a feed reporting 32,308,108 records. The bounded observations remain separate from historical aggregates and incomplete-year statistical cohorts.
-- These are successful source validations, not a claim that production has ingested the sources or that any source population is complete.
+- Official current-grant API validation returned December 2026 grants from a feed reporting 32,308,108 records. The bounded observations remain separate from historical aggregates and incomplete-year statistical cohorts. The staged 50-row request retained 31 corporate grant observations.
+- The six source captures and additive outputs have been validated in staging. They are now published in production; none of these bounded captures makes a complete source population.
 
 ## Production runbook
 
@@ -80,7 +80,7 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 - Once the base is validated, set its nonempty `detector_generation` once and `detectors_stale=0`. Run source-scoped additive detectors and their revision capture, then coverage, cases, and optional calibration. Changing the base generation afterwards invalidates the derived materializations.
 - Smoke-test the pinned release against the staged database before changing service overrides. Save the prior `release.conf` and `db.conf`, update both for the reviewed deployment, reload systemd and restart `faro`, then verify external responses and actual evidence examples.
 - The immutable initial backup is `/opt/faro-deployments/20261202-baseline`. Previous release overrides are also retained per deployment. Rollback restores the paired previous release and database overrides, reloads systemd and restarts the service; do not modify the baseline in place.
-- Final live SHA and database path: pending the release lead's cutover verification.
+- Live application: `7f8091598ca666077a844382ab46e8288ec4df05`; `BDNS_DB=/opt/faro-deployments/distinct-source-records/bdns.sqlite`. Cutover verified 2026-12-02 at 11:39 UTC. Paired rollback overrides: `/opt/faro-deployments/7f80915-production`. Documentation-only commits after this revision do not change the running application.
 
 ## Staged additive acceptance (2026-12-02)
 
@@ -89,4 +89,19 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 - All 22 selected BORME documents were fetched and their hashes independently verified. None of 25 selected associations established the exact NIF/act evidence required for an extinction lead. This was bounded source verification, not a comprehensive registry clearance.
 - Four captured sanction intervals begin in March 2024, with zero overlaps in the historical grant snapshot. Legal scope is not inferred.
 - Current municipal service: maintenance response; two election-source checks: HTTP 403. No term dates inferred. Legacy procurement lacks the documented enriched fields needed to evaluate CPV or peer detectors.
-- Final case materialization, calibration export and production acceptance remain separate release steps.
+- Final case materialization produced 63,075 cases: 52,141 requiring source verification and 10,934 descriptive context, with zero high/normal-priority cases. They retain 149,990 unique grant references across 58,394 grant cases. Independent amount, count, authority, NIF, date and reference checks passed. The calibration export contains 2,834 review rows across 436 strata (2,634 flagged and 200 unflagged), from 2,953,576 eligible grant records. Flags and provenance were independently checked; no precision/recall estimate is claimed. Production acceptance passed; the calibration labels remain unadjudicated.
+
+## Final staged interface checks
+
+- Server builds passed through `f2962b7`; Python suite: 82 distinct tests, including exact result parity for indexed case construction. TypeScript, relevant lint and final coverage regression checks passed.
+- At 320 px and 390 px, navigation and pagination fit without horizontal overflow; navigation and theme controls have 44 px targets. Filter inputs are labelled and theme switching works. Earlier keyboard and contrast checks passed.
+- Pagination advances from 401 to 402. Grant 49468722 has no unrelated procurement crossing; call 498146 exposes its relevant evidence.
+- Exact authority profiles expose 4,003 distinct authority tuples. Homepage amounts distinguish awarded cash from nominal guarantees, and chart links preserve instrument/year scope.
+- The first case build was interrupted and rolled back after a view-expanded query plan scanned the grant corpus. Reviewed `7f80915` replaces it with source-first primary-key lookups and stage progress reporting; no detector rules or base generation changed. The optimized unique-grant stage completed in 3.8 seconds.
+- Live application revision is `7f80915`. Staged local review status/notes persisted across reload, saved filtering worked, and a procurement case export retained complete references, windows, hashes and versions; temporary acceptance notes were removed.
+
+## Production acceptance
+
+The deployment lead verified the live Caddy endpoint and application at 11:39 UTC on 2026-12-02. `/fuentes` returned HTTP 200 and the exact application revision; the default verification queue showed 52,141 cases, beneficiary 232237 showed 13 attributable cases, and the live 320 px layout had no horizontal overflow. The prior release/database overrides are preserved together for rollback.
+
+There are no qualified high/normal-priority cases in this generation. Source-verification candidates remain unverified, and the 2,834-row calibration sample has no adjudicated labels or measured precision/recall. Bulk PLACSP refresh remains blocked by the tested endpoint/network failures; verified current municipal terms remain unavailable from maintenance/403 responses. The enriched CPV/peer importers and projections are implemented and tested but not evaluated on the retained legacy procurement capture. Financial accounts were not incorporated or evaluated.
