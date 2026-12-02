@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Search, SlidersHorizontal } from "lucide-react";
-import { AlertTypeNav } from "@/components/alert-type-nav";
 import { CleanGetForm } from "@/components/clean-get-form";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { CaseQueueRows } from "@/components/case-queue-rows";
@@ -25,19 +24,17 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
 
     if (!discovery || discovery === 'missing') return <>
       <PageIntro eyebrow="Investigaciones" title="Explora las alertas"><p>Elige un tipo de alerta para consultar los patrones y sus fuentes.</p></PageIntro>
-      <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"><AlertTypeNav />{discovery === 'missing' ? <SetupNeeded /> : <p className="rounded-xl border border-line bg-elev p-6 text-sm text-muted">Las pistas destacadas están pendientes de actualización. Puedes consultar los indicadores por tipo.</p>}</div>
+      {discovery === 'missing' ? <SetupNeeded /> : <p className="rounded-xl border border-line bg-elev p-6 text-sm text-muted">Las pistas destacadas están pendientes de actualización. Puedes consultar los indicadores por tipo.</p>}
     </>;
     const kindLabel=({programme:'Cuota en convocatoria',procurement:'Contratación',young:'Registro y concesión'} as Record<string,string>)[discovery.filters.kind] ?? '';
     const active=[discovery.filters.q,kindLabel,discovery.filters.sort==='recent'?'Fecha más reciente':''].filter(Boolean);
     return <><PageIntro eyebrow="Investigaciones" title="Explora las alertas"><p>Filtra por tipo, encuentra una entidad y consulta los datos detrás de cada pista.</p></PageIntro>
-      <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <AlertTypeNav />
       <section className="min-w-0" aria-labelledby="pistas-destacadas">
       <h2 id="pistas-destacadas" className="font-display text-xl font-bold">Pistas destacadas</h2>
       <p className="mt-1 mb-4 text-sm text-muted">Una selección de patrones en subvenciones, contratos y registros.</p>
       <div className="rounded-xl border border-line bg-elev p-4">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal aria-hidden="true" size={16} className="text-accent" />Filtrar pistas</h3>
-        <CleanGetForm key={`${discovery.filters.kind}:${discovery.filters.q}:${discovery.filters.sort}`} action="/alertas" className="grid items-end gap-4 sm:grid-cols-2">
+        <CleanGetForm key={`${discovery.filters.kind}:${discovery.filters.q}:${discovery.filters.sort}`} action="/alertas" className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted">
             Buscar
             <span className="relative"><Search aria-hidden="true" size={16} className="pointer-events-none absolute top-3.5 left-3 text-muted" /><Input className="h-11 pl-9" name="q" defaultValue={discovery.filters.q} placeholder="Entidad, organismo u objeto" /></span>
@@ -63,7 +60,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
       </div>
       {active.length?<p className="mt-2 text-xs text-muted">Filtros activos: {active.join(' · ')} · <Link href="/alertas" className="text-accent underline">Limpiar</Link></p>:null}
       <DiscoveryList key={`${discovery.filters.kind}:${discovery.filters.q}:${discovery.filters.sort}:${discovery.page}`} initial={discovery}/>
-      <details className="mt-6 text-sm text-muted"><summary className="cursor-pointer text-accent">Cómo se eligen estas pistas</summary><p className="mt-2">Las comparaciones de cuota exigen que aumente el importe del destinatario, al menos tres concesiones y tres destinatarios en ambos años, y que el total posterior conserve al menos la mitad del anterior. Para destacar primero se piden cinco destinatarios y al menos el 70 % del total anterior. Los expedientes se comparan por títulos en ventanas de hasta 90 días con al menos dos fechas diferentes; las fechas pueden ser de publicación o adjudicación. Las pistas registrales enlazan concesiones concretas con fechas recogidas en un extracto y una coincidencia por nombre.</p><p className="mt-2">Se alternan familias y se reduce la repetición de una entidad o un organismo. Se sitúan después los títulos que sugieren gastos rutinarios o se repiten entre varias contrapartes, los NIF de clasificación fiscal pública y las convocatorias que mencionan creación, empleo o COVID. El NIF no acredita titularidad. Las fechas, identidades y fuentes pueden necesitar comprobación; el orden es editorial y no es una medida de riesgo.</p></details><p className="mt-4 text-xs text-muted">Histórico BDNS: 2018–marzo de 2022. Una pista no acredita una irregularidad.</p></section></div></>;
+      <details className="mt-6 text-sm text-muted"><summary className="cursor-pointer text-accent">Cómo se eligen estas pistas</summary><p className="mt-2">Las comparaciones de cuota exigen que aumente el importe del destinatario, al menos tres concesiones y tres destinatarios en ambos años, y que el total posterior conserve al menos la mitad del anterior. Para destacar primero se piden cinco destinatarios y al menos el 70 % del total anterior. Los expedientes se comparan por títulos en ventanas de hasta 90 días con al menos dos fechas diferentes; las fechas pueden ser de publicación o adjudicación. Las pistas registrales enlazan concesiones concretas con fechas recogidas en un extracto y una coincidencia por nombre.</p><p className="mt-2">Se alternan familias y se reduce la repetición de una entidad o un organismo. Se sitúan después los títulos que sugieren gastos rutinarios o se repiten entre varias contrapartes, los NIF de clasificación fiscal pública y las convocatorias que mencionan creación, empleo o COVID. El NIF no acredita titularidad. Las fechas, identidades y fuentes pueden necesitar comprobación; el orden es editorial y no es una medida de riesgo.</p></details><p className="mt-4 text-xs text-muted">Histórico BDNS: 2018–marzo de 2022. Una pista no acredita una irregularidad.</p></section></>;
   }
   const loaded = await guard(() => listCases(parsePageNumber(first(params.page)), first(params.detector), undefined, first(params.scope)));
   if (loaded === "missing") return <SetupNeeded />;

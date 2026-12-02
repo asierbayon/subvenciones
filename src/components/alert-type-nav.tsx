@@ -1,5 +1,11 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowUpRight, BarChart3, Building2, CalendarClock, DoorOpen, FileSignature, Landmark, Network, PieChart, Scissors, Users } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { BookOpen, ScanSearch, BarChart3, Building2, CalendarClock, DoorOpen, FileSignature, Landmark, Network, PieChart, Scissors, Users } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 
 const groups = [
   { title: "Subvenciones", items: [
@@ -20,18 +26,38 @@ const groups = [
   ] },
 ];
 
-export const AlertTypeNav = () => <nav aria-labelledby="tipos-alerta" className="rounded-xl border border-line bg-elev p-4 lg:sticky lg:top-24">
-  <h2 id="tipos-alerta" className="font-display text-base font-bold">Tipo de alerta</h2>
-  <p className="mt-1 text-xs leading-relaxed text-muted">Elige un tema para ver sus datos y filtros.</p>
-  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:mt-5 lg:grid-cols-1 lg:gap-5">
-    {groups.map(group => <div key={group.title} className="contents lg:block">
-      <h3 className="mb-1.5 hidden text-xs font-semibold text-muted lg:block">{group.title}</h3>
-      <ul className="contents lg:grid lg:gap-0.5">{group.items.map(({ href, label, icon: Icon }) => <li key={href}>
-        <Link href={href} className="group flex h-full min-h-11 items-center gap-2 rounded-lg border border-line px-2 py-2 text-xs transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:text-sm lg:gap-2.5 lg:border-0">
-          <Icon aria-hidden="true" size={17} className="shrink-0 text-accent" /><span>{label}</span>
-        </Link>
-      </li>)}</ul>
-    </div>)}
-  </div>
-  <Link href="/alertas/detectores" className="mt-4 flex min-h-11 items-center justify-between gap-2 border-t border-line pt-4 text-xs font-medium text-accent hover:underline">Guía de los indicadores <ArrowUpRight aria-hidden="true" size={15} /></Link>
-</nav>;
+const items = [
+  { href: "/alertas", label: "Destacadas", icon: ScanSearch },
+  ...groups.flatMap(group => group.items),
+  { href: "/alertas/detectores", label: "Guía de indicadores", icon: BookOpen },
+];
+
+export const AlertTypeNav = () => {
+  const pathname = usePathname();
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (list && current && list.scrollWidth > list.clientWidth) {
+      list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2 });
+    }
+  }, [pathname]);
+
+  return <nav aria-label="Tipos de alerta" className="mb-7 border-b border-line pb-3">
+    <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">Explorar por tipo de alerta</p>
+    <ul ref={listRef} className="relative flex gap-1.5 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
+      {items.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href || (href !== "/alertas" && pathname.startsWith(`${href}/`));
+        return <li key={href} className="shrink-0">
+          <Link href={href} aria-current={active ? "page" : undefined} className={cn(
+            "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+            active ? "border-accent-border bg-accent-soft text-accent" : "border-transparent text-muted hover:border-line hover:bg-elev hover:text-ink",
+          )}>
+            <Icon aria-hidden="true" size={16} className="shrink-0" />{label}
+          </Link>
+        </li>;
+      })}
+    </ul>
+  </nav>;
+};
