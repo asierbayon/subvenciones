@@ -1,6 +1,6 @@
 import sqlite3
 import unittest
-from pipeline.discovery import informative_title, materialize
+from pipeline.discovery import informative_title, materialize, routine_title
 
 
 class DiscoveryTest(unittest.TestCase):
@@ -12,9 +12,9 @@ class DiscoveryTest(unittest.TestCase):
           INSERT INTO placsp_meta VALUES ('generado','x'),('procurement_legacy_lead_source_generation','x'),('procurement_legacy_lead_version','title-dir3-90d-v2'),('procurement_legacy_lead_revision','l');
           CREATE TABLE borme_meta(clave TEXT,valor TEXT); INSERT INTO borme_meta VALUES ('generado_en','b');
           CREATE TABLE case_grant(case_key TEXT,concesion_id INTEGER);
-          CREATE TABLE case_record(key TEXT,nombre TEXT,organismo TEXT,nif TEXT);
+          CREATE TABLE case_record(key TEXT,nombre TEXT,organismo TEXT,nif TEXT,organismo_id INTEGER);
           CREATE TABLE case_procurement_lead(case_key TEXT,lead_key TEXT);
-          CREATE TABLE procurement_legacy_lead(key TEXT,nif TEXT,dir3 TEXT);
+          CREATE TABLE procurement_legacy_lead(key TEXT,nif TEXT,dir3 TEXT,titulo_norm TEXT);
           CREATE TABLE procurement_legacy_lead_window(window_key TEXT,lead_key TEXT,desde TEXT,hasta TEXT,n INTEGER);
           CREATE TABLE procurement_legacy_lead_window_item(window_key TEXT,entrada_id TEXT);
           CREATE TABLE procurement_legacy_lead_item(lead_key TEXT,entrada_id TEXT,fecha TEXT,titulo TEXT,url TEXT,fecha_tipo TEXT);
@@ -25,9 +25,10 @@ class DiscoveryTest(unittest.TestCase):
           CREATE TABLE concesion(id INTEGER,id_convocatoria INTEGER,anio INTEGER,beneficiario_id INTEGER,importe REAL,instrumento_id INTEGER,fecha TEXT);
           CREATE INDEX idx_con_conv ON concesion(id_convocatoria,fecha);
           CREATE TABLE borme_empresa(beneficiario_id INTEGER,nif TEXT,confianza TEXT,n_candidatas INTEGER,registro_key TEXT,fecha_constitucion TEXT,fuente_const TEXT,fecha_disolucion TEXT,fuente_dis TEXT,cierre TEXT);
+          CREATE TABLE alert_borme_sociedad(id INTEGER,regla TEXT,nif TEXT); CREATE TABLE alert_borme_sociedad_item(alert_id INTEGER,concesion_id INTEGER);
           CREATE TABLE convocatoria(id INTEGER,titulo TEXT,codigo_bdns TEXT);
-          INSERT INTO case_record VALUES ('p','Empresa útil','Organismo','B44728491'),('old','Empresa útil','Organismo','B44728491'),('new','Empresa útil','Organismo','B44728491');
-          INSERT INTO case_procurement_lead VALUES ('p','lead'); INSERT INTO procurement_legacy_lead VALUES ('lead','B44728491','A12345678');
+          INSERT INTO case_record VALUES ('p','Empresa útil','Organismo','B44728491',1),('old','Empresa útil','Organismo','B44728491',1),('new','Empresa útil','Organismo','B44728491',1);
+          INSERT INTO case_procurement_lead VALUES ('p','lead'); INSERT INTO procurement_legacy_lead VALUES ('lead','B44728491','A12345678','servicio conserjeria edificio escolar');
           INSERT INTO procurement_legacy_lead_window VALUES ('w','lead','2020-01-01','2020-01-10',3);
           INSERT INTO procurement_legacy_lead_window_item VALUES ('w','a'),('w','b'),('w','c');
           INSERT INTO procurement_legacy_lead_item VALUES ('lead','a','2020-01-01','Servicio conserjería edificio escolar','https://example.org/a','adjudicacion'),('lead','b','2020-01-02','Servicio conserjería edificio escolar','https://example.org/b','publicacion'),('lead','c','2020-01-10','Servicio conserjería edificio escolar','https://example.org/c','publicacion');
@@ -50,7 +51,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertFalse(informative_title('Aurea Energia SL B65552432','Aurea Energia'))
         self.assertFalse(informative_title('Facturación de copias','Empresa útil'))
         self.assertTrue(informative_title('Conserjería edificio escolar','Empresa útil'))
-        self.assertFalse(informative_title('Consumo de Aquaservice 20 litros','Empresa útil'))
+        self.assertTrue(routine_title('Consumo de Aquaservice 20 litros'))
 
     def test_two_registry_dates_can_qualify_without_large_award(self):
         self.db.execute("INSERT INTO borme_empresa VALUES (1,'B44728491','alta',1,'HOJA','2019-12-01','BORME-A-2019-1','2020-12-01','BORME-A-2020-2','voluntaria')")
@@ -70,6 +71,17 @@ class DiscoveryTest(unittest.TestCase):
         import json
         info=json.loads(self.db.execute("SELECT info_json FROM discovery_lead WHERE kind='young'").fetchone()[0])
         self.assertEqual(info['dissolution_cve'],'')
+
+    def test_established_company_uses_attributed_grant_and_recorded_event(self):
+        self.db.execute("INSERT INTO borme_empresa VALUES (1,'B44728491','alta',1,'HOJA','2010-01-01','BORME-A-2010-1','2020-02-01','BORME-A-2020-2','voluntaria')")
+        self.db.execute("INSERT INTO alert_borme_sociedad VALUES (1,'disuelta_pronto','B44728491')")
+        self.db.execute('INSERT INTO alert_borme_sociedad_item VALUES (1,1)')
+        materialize(self.db)
+        import json
+        rows=self.db.execute("SELECT info_json FROM discovery_lead WHERE kind='young'").fetchall()
+        self.assertEqual(len(rows),1)
+        info=json.loads(rows[0][0]);self.assertEqual((info['grant_id'],info['dissolution_date']),(1,'2020-02-01'))
+        self.assertEqual(info['identity'],'name_match_unverified')
 
     def test_source_generation_mismatch_fails_closed(self):
         self.db.execute("UPDATE meta SET value='different' WHERE key='programme_share_generation'")
