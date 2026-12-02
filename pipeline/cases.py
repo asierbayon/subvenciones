@@ -15,7 +15,12 @@ import time
 from datetime import date
 from pathlib import Path
 
-VERSION = 'authority-year-case-v2'
+try:
+    from .official_sources import classify_id
+except ImportError:
+    from official_sources import classify_id
+
+VERSION = 'authority-year-case-v3'
 
 # Sources without a reliably attributable grant ID remain on detector pages.
 # Registry networks require both alert and member ID when joining items.
@@ -90,6 +95,7 @@ def materialize(db: sqlite3.Connection) -> int:
     if policy != ('distinct_id_v1',) or stale != ('0',) or not generation or not generation[0]:
         raise ValueError('Restore source IDs and record a current detector generation before materializing cases')
     db.create_function('faro_case_key', -1, case_key, deterministic=True)
+    db.create_function('faro_corporate_id', 1, lambda value: int(classify_id(value)[1] == 'corporate'), deterministic=True)
     def valid_day(value: object) -> int:
         try:
             return int(isinstance(value, str) and len(value) == 10 and date.fromisoformat(value).isoformat() == value)
@@ -130,7 +136,7 @@ def materialize(db: sqlite3.Connection) -> int:
           CASE WHEN c.fecha IS NULL OR c.fecha='' OR (c.administracion='' AND c.departamento='' AND c.organo='')
                THEN 'unknown:' || c.id ELSE substr(c.fecha,1,4) END) AS case_key
         FROM case_source s JOIN concesiones c ON c.id=s.grant_id JOIN concesion raw ON raw.id=c.id
-        LEFT JOIN beneficiarios b ON b.id=c.beneficiario_id''')
+        LEFT JOIN beneficiarios b ON b.id=c.beneficiario_id WHERE faro_corporate_id(c.nif)=1''')
     db.execute('CREATE INDEX idx_case_grant_stage_id ON case_grant_stage(id)')
     db.execute('CREATE TABLE case_qualified_fact_next (case_key TEXT NOT NULL, grant_id INTEGER NOT NULL, kind TEXT NOT NULL, source_id TEXT NOT NULL, source_url TEXT NOT NULL, fecha TEXT NOT NULL, amount_basis TEXT NOT NULL, identity_basis TEXT NOT NULL, issuer_dir3 TEXT NOT NULL, contract_type TEXT NOT NULL, source_qualification TEXT NOT NULL, fecha_fin TEXT NOT NULL, PRIMARY KEY(case_key,grant_id,kind,source_id)) WITHOUT ROWID')
     # Optional audited source facts. A producer must verify exact NIF, exact
@@ -184,10 +190,10 @@ def materialize(db: sqlite3.Connection) -> int:
             fecha_concesion_min,fecha_contrato,importe_concesiones,0,'contrato',
             'contexto','tipo_y_base_no_verificados',
             'Agrupación histórica de contratos menores; el tipo de contrato y la base de los importes pueden no estar verificados.'
-          FROM alert_contrato WHERE nivel='menor_umbral' AND length(nif)>0''')
+          FROM alert_contrato WHERE nivel='menor_umbral' AND faro_corporate_id(nif)=1''')
         db.execute('''INSERT OR IGNORE INTO case_evidence_next
           SELECT faro_case_key('minor',nif,organo_contrato,fecha_concesion_min,fecha_contrato,umbral_codigo),
-            'contrato','alert_contrato',id,0 FROM alert_contrato WHERE nivel='menor_umbral' AND length(nif)>0''')
+            'contrato','alert_contrato',id,0 FROM alert_contrato WHERE nivel='menor_umbral' AND faro_corporate_id(nif)=1''')
     db.execute('''UPDATE case_record_next SET familias = COALESCE((SELECT group_concat(familia, ',') FROM
       (SELECT DISTINCT familia FROM case_evidence_next e WHERE e.case_key=case_record_next.key ORDER BY familia)), familias)''')
     db.execute('''UPDATE case_record_next SET calidad = CASE

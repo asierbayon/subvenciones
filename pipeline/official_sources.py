@@ -21,6 +21,11 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from .build_index import instrumento_slug
+except ImportError:
+    from build_index import instrumento_slug
+
 BDNS = 'https://www.subvenciones.gob.es/bdnstrans/api'
 MAX_BYTES = 24 * 1024 * 1024
 CORPORATE_PREFIXES = frozenset('ABCDEFGHJNPQRSUVW')
@@ -69,6 +74,7 @@ def schema(db: sqlite3.Connection) -> None:
         '''CREATE TABLE IF NOT EXISTS official_snapshot (id INTEGER PRIMARY KEY,kind TEXT NOT NULL,request_url TEXT NOT NULL,request_body TEXT NOT NULL,requested_asof TEXT NOT NULL,retrieved_at TEXT NOT NULL,sha256 TEXT NOT NULL,raw BLOB NOT NULL,coverage TEXT NOT NULL)''',
         '''CREATE TABLE IF NOT EXISTS official_attempt (id INTEGER PRIMARY KEY,kind TEXT NOT NULL,request_url TEXT NOT NULL,request_body TEXT NOT NULL,requested_asof TEXT NOT NULL,attempted_at TEXT NOT NULL,status TEXT NOT NULL,message TEXT NOT NULL,snapshot_id INTEGER)''',
         '''CREATE TABLE IF NOT EXISTS official_grant (snapshot_id INTEGER NOT NULL,grant_id INTEGER NOT NULL,grant_code TEXT,person_id INTEGER,call_id INTEGER,call_number TEXT,nif TEXT,grant_date TEXT,registered_date TEXT,amount REAL,instrument TEXT,raw_json TEXT NOT NULL,PRIMARY KEY(snapshot_id,grant_id)) WITHOUT ROWID''',
+        '''CREATE TABLE IF NOT EXISTS official_grant_reconciliation (snapshot_id INTEGER NOT NULL,grant_id INTEGER NOT NULL,status TEXT NOT NULL,reason TEXT NOT NULL,PRIMARY KEY(snapshot_id,grant_id)) WITHOUT ROWID''',
         '''CREATE TABLE IF NOT EXISTS official_call (snapshot_id INTEGER NOT NULL,call_id INTEGER NOT NULL,call_number TEXT NOT NULL,raw_json TEXT NOT NULL,PRIMARY KEY(snapshot_id,call_id)) WITHOUT ROWID''',
         '''CREATE TABLE IF NOT EXISTS official_call_document (snapshot_id INTEGER NOT NULL,call_id INTEGER NOT NULL,document_id INTEGER NOT NULL,published TEXT,modified TEXT,name TEXT,url TEXT NOT NULL,raw_json TEXT NOT NULL,PRIMARY KEY(snapshot_id,call_id,document_id)) WITHOUT ROWID''',
         '''CREATE TABLE IF NOT EXISTS official_call_announcement (snapshot_id INTEGER NOT NULL,call_id INTEGER NOT NULL,announcement_id TEXT NOT NULL,raw_json TEXT NOT NULL,PRIMARY KEY(snapshot_id,call_id,announcement_id)) WITHOUT ROWID''',
@@ -219,6 +225,43 @@ def oci_export_url(html: bytes) -> str:
         raise ValueError('OCI export link is not an official endpoint')
     return urllib.parse.quote(url,safe=':/?=&%')
 
+def reconcile_grant(db: sqlite3.Connection, row: dict) -> tuple[str,str]:
+    """Compare explicit identifiers and dated values; never alter historical rows."""
+    view = db.execute("SELECT 1 FROM sqlite_master WHERE name='concesiones' AND type IN ('table','view')").fetchone()
+    meta = db.execute("SELECT 1 FROM sqlite_master WHERE name='meta' AND type='table'").fetchone()
+    policy = db.execute("SELECT value FROM meta WHERE key='source_record_policy'").fetchone() if meta else None
+    if not view or policy != ('distinct_id_v1',): return 'unavailable', 'Índice histórico completo no disponible.'
+    old = db.execute('SELECT nif,codigo_bdns,id_convocatoria,fecha,importe,instrumento_slug FROM concesiones WHERE id=?', (row['id'],)).fetchone()
+    if old is None: return 'not_in_history', 'Este ID no aparece en el índice histórico; la equivalencia de espacios de IDs no está verificada.'
+    old_nif, old_call, old_call_id, old_date, old_amount, old_instrument = old
+    new_nif, new_call = nif_of(row.get('beneficiario')), str(row.get('numeroConvocatoria') or '')
+    if not old_nif or not new_nif or not old_call or not new_call: return 'insufficient', 'Falta NIF o número BDNS para contrastar la identidad.'
+    if old_nif != new_nif or str(old_call) != new_call: return 'identity_conflict', 'El NIF o número BDNS difiere entre fuentes.'
+    if old_call_id is not None and row.get('idConvocatoria') is not None and old_call_id != row['idConvocatoria']:
+        return 'insufficient', 'El ID interno de convocatoria difiere; no se ha resuelto su equivalencia.'
+    if old_date is None or old_amount is None or not row.get('fechaConcesion') or row.get('importe') is None:
+        return 'insufficient', 'Falta fecha o importe para comparar.'
+    new_instrument = instrumento_slug(str(row.get('instrumento') or ''))
+    if not old_instrument or old_instrument == 'otros' or new_instrument == 'otros':
+        return 'insufficient', 'Falta un instrumento comparable.'
+    if old_instrument != new_instrument:
+        return 'changed', 'Coinciden NIF y convocatoria; el instrumento difiere y requiere comprobación.'
+    from datetime import date
+    try:
+        if date.fromisoformat(old_date).isoformat() != old_date or date.fromisoformat(row['fechaConcesion']).isoformat() != row['fechaConcesion']:
+            return 'insufficient', 'Fecha no válida para comparar.'
+    except (ValueError, TypeError):
+        return 'insufficient', 'Fecha no válida para comparar.'
+    from decimal import Decimal, InvalidOperation
+    try:
+        left, right = Decimal(str(old_amount)), Decimal(str(row['importe']))
+        if not left.is_finite() or not right.is_finite(): return 'insufficient', 'Importe no válido para comparar.'
+        same_amount = left == right
+    except InvalidOperation: return 'insufficient', 'No se pudo comparar el importe.'
+    if old_date != row['fechaConcesion'] or not same_amount:
+        return 'changed', 'Coinciden NIF y convocatoria; fecha o importe difieren y requieren comprobación.'
+    return 'matched', 'Coinciden ID, NIF, convocatoria, fecha, instrumento e importe; equivalencia de espacios de ID pendiente de confirmación oficial.'
+
 
 def persist(db: sqlite3.Connection, kind: str, url: str, body: bytes | None, asof: str, payload: bytes, export_url: str = '') -> int:
     if kind in ('grants','sanctions'): parsed, coverage=parse_page(payload,kind)
@@ -258,6 +301,8 @@ def persist(db: sqlite3.Connection, kind: str, url: str, body: bytes | None, aso
         (kind,url,(body or b'').decode('utf-8'),asof,hash_bytes(payload))).fetchall()
     for old_id, old_coverage in existing:
         if kind != 'oci' or json.loads(old_coverage).get('export_url') == export_url:
+            if kind == 'grants':
+                db.executemany('INSERT OR IGNORE INTO official_grant_reconciliation VALUES (?,?,?,?)', [(old_id,r['id'],*reconcile_grant(db,r)) for r in parsed])
             db.execute('INSERT INTO official_attempt(kind,request_url,request_body,requested_asof,attempted_at,status,message,snapshot_id) VALUES (?,?,?,?,?,?,?,?)',
                 (kind,url,(body or b'').decode('utf-8'),asof,stamp(),'ok','unchanged',old_id))
             return int(old_id)
@@ -266,6 +311,7 @@ def persist(db: sqlite3.Connection, kind: str, url: str, body: bytes | None, aso
     snapshot=int(cursor.lastrowid)
     if kind == 'grants':
         db.executemany('INSERT INTO official_grant VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [(snapshot,r['id'],r.get('codConcesion'),r.get('idPersona'),r.get('idConvocatoria'),r.get('numeroConvocatoria'),nif_of(r.get('beneficiario')),r.get('fechaConcesion'),r.get('fechaAlta'),r.get('importe'),r.get('instrumento'),canonical(r)) for r in parsed])
+        db.executemany('INSERT INTO official_grant_reconciliation VALUES (?,?,?,?)', [(snapshot,r['id'],*reconcile_grant(db,r)) for r in parsed])
     elif kind == 'sanctions':
         db.executemany('INSERT OR IGNORE INTO official_sanction VALUES (?,?,?,?,?,?,?,?)', [(snapshot,hash_bytes(canonical(r).encode()),nif_of(r.get('sancionado')),r.get('numeroConvocatoria'),r.get('fechaSancion'),r.get('inicioInhabilitacion'),r.get('finInhabilitacion'),canonical(r)) for r in parsed])
     elif kind == 'call':
@@ -304,18 +350,38 @@ def sync(db: sqlite3.Connection, kind: str, url: str, body: bytes | None, header
         db.commit()
         raise
 
+def reconcile_existing(db: sqlite3.Connection) -> int:
+    """Rebuild links for previously captured structured grants without fetching."""
+    schema(db)
+    count = 0
+    for snapshot, raw_json in db.execute('SELECT snapshot_id,raw_json FROM official_grant ORDER BY snapshot_id,grant_id'):
+        row = json.loads(raw_json)
+        status, reason = reconcile_grant(db, row)
+        db.execute('''INSERT INTO official_grant_reconciliation VALUES (?,?,?,?)
+          ON CONFLICT(snapshot_id,grant_id) DO UPDATE SET status=excluded.status, reason=excluded.reason''',
+          (snapshot,row['id'],status,reason))
+        count += 1
+    return count
+
 
 def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--db',required=True,type=Path)
-    parser.add_argument('--kind',required=True,choices=('grants','call','sanctions','invente','oci'))
+    parser.add_argument('--kind',choices=('grants','call','sanctions','invente','oci'))
+    parser.add_argument('--reconcile',action='store_true',help='Recompare existing official grant snapshots with historical IDs')
     parser.add_argument('--page',type=int,default=0); parser.add_argument('--page-size',type=int,default=50)
     parser.add_argument('--call-number',default='');parser.add_argument('--asof',default='');parser.add_argument('--nif',default='')
     args=parser.parse_args()
     if not args.db.is_file(): parser.error('--db must name an existing staged database')
-    url,body,headers=request_spec(args.kind,args.page,args.page_size,args.call_number,args.asof,args.nif)
+    if not args.reconcile and not args.kind: parser.error('--kind is required unless --reconcile is used')
     db=sqlite3.connect(args.db);db.execute('PRAGMA busy_timeout=8000')
     try:
+        if args.reconcile:
+            db.execute('BEGIN IMMEDIATE')
+            count=reconcile_existing(db)
+            db.commit(); print(f'Reconciled {count} captured grants')
+            return
+        url,body,headers=request_spec(args.kind,args.page,args.page_size,args.call_number,args.asof,args.nif)
         snapshot=sync(db,args.kind,url,body,headers,args.asof)
         print(f'{args.kind}: saved snapshot {snapshot}')
     finally:

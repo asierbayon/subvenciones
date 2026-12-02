@@ -51,7 +51,7 @@ const Credits = () => (
         </a>
         .
       </p>
-      <p className="text-muted/80">Faro · Explorador ciudadano de la BDNS</p>
+      <p className="text-muted/80">Faro · Explorador ciudadano de la BDNS · Revisión <span className="font-mono">{process.env.FARO_BUILD_SHA || "no indicada"}</span></p>
     </div>
   </footer>
 );

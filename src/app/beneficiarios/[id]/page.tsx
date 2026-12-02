@@ -15,6 +15,8 @@ import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
+import { BeneficiarySourceContext } from "@/components/source-context";
+import { BeneficiaryCases } from "@/components/beneficiary-cases";
 import { getBeneficiario, searchConcesiones, type Concesion } from "@/lib/queries";
 
 type Params = { id: string };
@@ -238,6 +240,8 @@ const BeneficiarioPage = async ({
           <Fact label="Garantías" value={`${formatNumber(row.nGarantia)} · ${formatEuro(row.importeGarantia)}`} />
         ) : null}
       </dl>
+      <BeneficiarySourceContext nif={row.nif} />
+      <BeneficiaryCases id={row.id} />
       <RegistroMercantil beneficiarioId={row.id} nif={row.nif} />
       <VinculoBlock rows={loaded.vinculos} />
       <div className="mt-8 grid gap-5 lg:grid-cols-2">

@@ -29,7 +29,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
       La identidad, el organismo y las fechas pueden necesitar comprobación. Las señales descriptivas no se suman como pruebas independientes; solo hechos externos verificados sobre una misma concesión pueden elevar la prioridad.
     </div>
     <div className="mt-4 flex flex-wrap gap-4 text-sm"><Link className="text-accent underline" href="/alertas">Prioridad de revisión</Link><Link className="text-accent underline" href="/alertas?scope=verify">Fuentes por verificar</Link><Link className="text-accent underline" href="/alertas?scope=context">Contexto descriptivo</Link></div>
-    {loaded.scope === "review" && loaded.total === 0 ? <p className="mt-4 text-sm text-muted">No hay casos con prioridad de revisión. Las fuentes externas y su aplicabilidad aún pueden requerir comprobación; consulta las fuentes por verificar, el contexto descriptivo y el catálogo de detectores.</p> : null}
+    {loaded.scope === "review" && loaded.total === 0 ? <p className="mt-4 text-sm text-muted">No hay casos con prioridad de revisión. Las fuentes externas y su aplicabilidad aún pueden requerir comprobación; consulta las fuentes por verificar, el contexto descriptivo y el catálogo de detectores y el <Link className="text-accent underline" href="/fuentes">estado de las fuentes</Link>.</p> : null}
     <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
       <form action="/alertas">{loaded.scope !== "review" ? <input type="hidden" name="scope" value={loaded.scope} /> : null}<label className="block text-sm font-medium">Detector
         <select name="detector" defaultValue={loaded.detector} className="ml-2 rounded-lg border border-line bg-elev p-2">

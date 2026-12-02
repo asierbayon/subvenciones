@@ -16,7 +16,7 @@ import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
-import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { verifiedExit } from "@/lib/evidence-quality";
 import { listPuertas, type PuertaAlert } from "@/lib/puertas";
 
@@ -116,8 +116,8 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
                   ]}
                 />
               }
-              metric={formatEuro(alert.importeMandato)}
-              metricLabel="En el mandato"
+              metric={formatNumber(alert.nAyudas)}
+              metricLabel="Concesiones relacionadas"
               footer={
                 <>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -176,12 +176,10 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
                   }}
                 />
                 <AlertFactStrip
-                  columns={4}
+                  columns={2}
                   items={[
-                    { label: "Cobrado en mandato", value: formatEuro(alert.importeMandato), highlight: true },
-                    { label: "Total hasta nombramiento", value: formatEuro(alert.importePrevio) },
-                    { label: "Subvenciones", value: formatNumber(alert.nAyudas) },
-                    { label: "Contratos", value: formatNumber(alert.nContratos) },
+                    { label: "Concesiones relacionadas", value: formatNumber(alert.nAyudas) },
+                    { label: "Contratos relacionados", value: formatNumber(alert.nContratos) },
                   ]}
                 />
               </div>

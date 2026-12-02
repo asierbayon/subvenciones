@@ -30,7 +30,7 @@ const METHODOLOGY: MethodologyItem[] = [
   },
   {
     label: "Relevo (Jaccard)",
-    text: "Compara quién cobra en dos años consecutivos (mínimo 15 perceptores por año) y marca cuando coinciden menos del 30 %.",
+    text: "Compara quién recibe concesiones en dos años consecutivos (mínimo 15 perceptores por año) y marca cuando coinciden menos del 30 %.",
   },
   {
     label: "Diciembre (oculto por defecto)",

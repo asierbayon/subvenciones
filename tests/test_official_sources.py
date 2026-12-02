@@ -3,7 +3,7 @@ import json
 import sqlite3
 import unittest
 import zipfile
-from pipeline.official_sources import sync, request_spec, parse_oci, parse_invente, oci_export_url, classify_id
+from pipeline.official_sources import sync, request_spec, parse_oci, parse_invente, oci_export_url, classify_id, reconcile_existing
 
 class OfficialSourcesTest(unittest.TestCase):
     def setUp(self): self.db=sqlite3.connect(':memory:')
@@ -19,6 +19,24 @@ class OfficialSourcesTest(unittest.TestCase):
         with self.assertRaises(ValueError): sync(self.db,'grants',url,body,headers,fetcher=lambda *_:b'<html>denied</html>')
         self.assertEqual(self.db.execute('SELECT COUNT(*) FROM official_snapshot').fetchone()[0],1)
         self.assertEqual(self.db.execute('SELECT status,snapshot_id FROM official_attempt ORDER BY id').fetchall(), [('ok',sid),('error',None)])
+    def test_reconciliation_uses_id_nif_call_date_and_amount_without_overwriting_history(self):
+        self.db.execute('CREATE TABLE concesiones (id INTEGER,nif TEXT,codigo_bdns TEXT,id_convocatoria INTEGER,fecha TEXT,importe REAL,instrumento_slug TEXT)')
+        self.db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY,value TEXT)")
+        self.db.execute("INSERT INTO meta VALUES ('source_record_policy','distinct_id_v1')")
+        self.db.executemany('INSERT INTO concesiones VALUES (?,?,?,?,?,?,?)',[(1,'B44728491','42',5,'2020-01-01',100,'subvencion'),(2,'B44728491','42',5,'2020-01-01',100,'subvencion'),(3,'B44728491','42',5,'2020-01-01',100,'subvencion'),(5,'B44728491','42',5,'2020-01-01',100,'garantia'),(6,'B44728491','42',5,'2020-01-01',100,'subvencion')])
+        self.db.commit()
+        base={'idConvocatoria':5,'numeroConvocatoria':'42','beneficiario':'B44728491 EMPRESA','fechaConcesion':'2020-01-01','importe':100,'instrumento':'Subvención'}
+        page={'content':[{**base,'id':1},{**base,'id':2,'importe':101},{**base,'id':3,'numeroConvocatoria':'43'},{**base,'id':4},{**base,'id':5},{**base,'id':6,'fechaConcesion':'2020-02-30'}], 'number':0,'size':6,'totalElements':6,'last':True}
+        url,body,headers=request_spec('grants',page_size=6)
+        sync(self.db,'grants',url,body,headers,fetcher=lambda *_:json.dumps(page).encode())
+        statuses=self.db.execute('SELECT grant_id,status FROM official_grant_reconciliation ORDER BY grant_id').fetchall()
+        self.assertEqual(statuses,[(1,'matched'),(2,'changed'),(3,'identity_conflict'),(4,'not_in_history'),(5,'changed'),(6,'insufficient')])
+        self.assertEqual(self.db.execute('SELECT importe FROM concesiones WHERE id=2').fetchone()[0],100)
+        self.db.execute('DROP TABLE official_grant_reconciliation')
+        self.assertEqual(reconcile_existing(self.db),6)
+        self.assertEqual(reconcile_existing(self.db),6)
+        self.assertEqual(self.db.execute('SELECT status FROM official_grant_reconciliation WHERE grant_id=1').fetchone()[0],'matched')
+
     def test_call_documents_keep_publication_and_modification(self):
         data={'id':25,'codigoBDNS':'498146','documentos':[{'id':9,'datPublicacion':'2020-01-01','datMod':'2021-02-02','nombreFic':'doc.pdf'}],'anuncios':[{'numAnuncio':3,'titulo':'aviso'}]}
         url,body,headers=request_spec('call',call_number='498146')

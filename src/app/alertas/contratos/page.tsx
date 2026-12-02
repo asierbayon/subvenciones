@@ -66,7 +66,7 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
   return (
     <>
       <PageIntro eyebrow="Contratos públicos" title="Ayuda y contrato del mismo organismo">
-        <p>Entidades que cobran subvención y adjudicación del mismo órgano en 180 días, o encadenan contratos menores.</p>
+        <p>Entidades con subvenciones concedidas y contratos adjudicados por el mismo órgano en 180 días, o encadenan contratos menores.</p>
       </PageIntro>
       <AlertBanner methodology={methodology}>
         Un contrato menor o un negociado sin publicidad pueden ser legales, y el órgano se empareja por aproximación

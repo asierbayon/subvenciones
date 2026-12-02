@@ -10,6 +10,7 @@ import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
+import { CallSourceContext } from "@/components/source-context";
 import { getConvocatoria, searchConcesiones, type Concesion } from "@/lib/queries";
 import { bdnsConvocatoriaUrl } from "@/lib/utils";
 
@@ -156,6 +157,7 @@ const ConvocatoriaPage = async ({
         />
         <PaginationBar path={path} filters={cleared} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>
+      <CallSourceContext number={row.codigoBdns} />
       <ContratosPublicos convocatoriaId={row.id} />
     </>
   );

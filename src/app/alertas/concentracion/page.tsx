@@ -27,7 +27,7 @@ const METHODOLOGY: MethodologyItem[] = [
   },
   {
     label: "Ganadores recurrentes",
-    text: "Entidades privadas (sin universidades ni NIF P/Q/S) que cobran del mismo organismo al menos 4 años y suman 1 M€ o más.",
+    text: "Entidades seleccionadas por filtros de NIF y nombre que reciben concesiones del mismo organismo al menos 4 años y suman 1 M€ o más; esos filtros no verifican su titularidad.",
   },
 ];
 
@@ -78,7 +78,7 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
   return (
     <>
       <PageIntro eyebrow="Concentración" title="Quién se queda el importe de cada organismo">
-        <p>Mide cuánto presupuesto concentran los mayores beneficiarios y quién cobra año tras año.</p>
+        <p>Mide cuánto importe concedido concentran los mayores beneficiarios y quién recibe concesiones año tras año.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
         Concentrar ayudas en pocos centros o financiar al mismo beneficiario varios años puede responder a una política
@@ -199,7 +199,7 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
                     tone="accent"
                     badges={
                       <>
-                        <Badge tone="accent">{row.nAnios} años cobrando</Badge>
+                        <Badge tone="accent">{row.nAnios} años con concesiones</Badge>
                         {row.anios.map((year) => (
                           <Badge key={year}>{year}</Badge>
                         ))}

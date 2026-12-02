@@ -1,0 +1,25 @@
+import Link from "next/link";
+import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { guard } from "@/lib/db";
+import { recentOfficialGrants } from "@/lib/official-sources";
+import { parsePageNumber } from "@/lib/page-number";
+import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+
+const labels: Record<string,string> = {matched:"Coincide en campos",changed:"Campos cambiados",identity_conflict:"Identidad en conflicto",insufficient:"Identidad por comprobar",not_in_history:"ID ausente del histórico",unavailable:"Enlace sin calcular"};
+const Page = async ({searchParams}:{searchParams:Promise<Record<string,string | string[] | undefined>>}) => {
+  const raw=(await searchParams).page;const page=parsePageNumber(Array.isArray(raw)?raw[0] ?? "":raw ?? "");
+  const data=await guard(() => recentOfficialGrants(page));
+  if (data === "missing") return <SetupNeeded />;
+  if (!data) return <PageIntro eyebrow="BDNS reciente" title="Aún no hay una página consultada"><p>La cobertura estará disponible cuando se recupere una página oficial.</p></PageIntro>;
+  return <>
+    <PageIntro eyebrow="BDNS reciente" title="Concesiones de la página consultada"><p>Consulta realizada el {data.at}. Son registros recientes separados del volcado histórico; los importes son concesiones, no pagos acreditados.</p></PageIntro>
+    <p className="rounded-xl border border-line bg-subtle p-4 text-sm text-muted">El servicio declaró {formatNumber(Number(data.coverage.reported_total ?? 0))} registros para esa búsqueda. Se muestran {formatNumber(data.total)} registros con identificador de entidad jurídica válido de una sola página, no una serie completa. La equivalencia de espacios de ID sigue pendiente de comprobación oficial.</p>
+    <ol className="mt-5 grid gap-3">{data.rows.map((row) => <li key={row.id} className="rounded-xl border border-line bg-elev p-4 text-sm">
+      <p className="font-semibold">{row.name}</p><p className="mt-1 text-muted">ID {row.id} · convocatoria BDNS {row.callNumber} · concesión {formatDate(row.date)} · registro {formatDate(row.registered)} · {row.instrument || "Instrumento no indicado"} · importe nominal {formatEuro(row.amount)}</p>
+      <p className="mt-1 text-xs text-muted">{labels[row.status] ?? row.status}: {row.reason}</p>
+      {row.status !== "not_in_history" && row.status !== "unavailable" ? <Link href={`/concesiones/${row.id}`} className="text-accent underline">Ver ID histórico para comparar</Link> : null}
+    </li>)}</ol>
+    <nav className="mt-5 flex gap-4 text-sm" aria-label="Paginación de concesiones recientes">{data.page>1 ? <Link href={`/fuentes/concesiones?page=${data.page-1}`} className="text-accent underline">Anterior</Link> : null}{data.page<data.pages ? <Link href={`/fuentes/concesiones?page=${data.page+1}`} className="text-accent underline">Siguiente</Link> : null}</nav>
+  </>;
+};
+export default Page;

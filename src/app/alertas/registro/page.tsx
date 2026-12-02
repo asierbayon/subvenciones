@@ -26,7 +26,7 @@ import {
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Qué agrupa",
-    text: "Dos o más sociedades con NIF distinto que cobran del mismo organismo y publican en el BORME (2016–2023) al mismo administrador, socio único o domicilio.",
+    text: "Dos o más sociedades con NIF distinto con concesiones del mismo organismo y publican en el BORME (2016–2023) al mismo administrador, socio único o domicilio.",
   },
   {
     label: "Confianza y filtros",
@@ -110,7 +110,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
   return (
     <>
       <PageIntro eyebrow="Registro mercantil" title="Quién está detrás de las sociedades">
-        <p>Beneficiarios con distinto NIF que cobran del mismo organismo y comparten persona o domicilio en el BORME.</p>
+        <p>Beneficiarios con distinto NIF con concesiones del mismo organismo y comparten persona o domicilio en el BORME.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
         Un nombre o domicilio compartido es contexto, no demuestra identidad, propiedad común ni concertación. Una gestoría puede agrupar domicilios de empresas sin relación.

@@ -10,6 +10,7 @@ export const MAIN_LINKS: NavItem[] = [
   { href: "/concesiones", label: "Concesiones" },
   { href: "/beneficiarios", label: "Beneficiarios" },
   { href: "/alertas", label: "Alertas" },
+  { href: "/fuentes", label: "Fuentes" },
 ];
 
 export const ALERT_LINKS: NavItem[] = [
