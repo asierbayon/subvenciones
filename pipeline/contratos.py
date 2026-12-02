@@ -21,12 +21,14 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import math
 import re
 import sqlite3
 import sys
 import time
 import urllib.request
+from urllib.parse import urlsplit
 import zipfile
 from collections import Counter
 from datetime import datetime, timedelta
@@ -654,6 +656,15 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
             parent = parent.find("ParentLocatedParty")
     project = status.find("ProcurementProject")
     contract_type = text_of(project.find("TypeCode")) if project is not None else ""
+    # These are project-level classifications, not inferred lot-level CPVs.
+    classifications = project.findall("RequiredCommodityClassification/ItemClassificationCode") if project is not None else []
+    def valid_cpv_list(uri: str) -> bool:
+        parsed = urlsplit(uri)
+        return parsed.scheme in ("http", "https") and parsed.hostname in ("contrataciondelestado.es", "www.contrataciondelestado.es") and bool(re.fullmatch(r"CPV2008(?:-[0-9.]+)?\.gc", parsed.path.rsplit("/", 1)[-1], re.IGNORECASE))
+    cpvs = sorted({text_of(node) for node in classifications if re.fullmatch(r"\d{8}(?:-\d)?", text_of(node)) and valid_cpv_list(node.attrib.get("listURI", ""))})
+    cpvs_unverified = sorted({text_of(node) for node in classifications if re.fullmatch(r"\d{8}(?:-\d)?", text_of(node)) and not node.attrib.get("listURI")})
+    deadline = parse_day(text_of(status.find("TenderingProcess/TenderSubmissionDeadlinePeriod/EndDate")))
+    modifications = sorted({clip(text_of(node), 180) for node in status.findall("ValidNoticeInfo/ContractModificationID") if text_of(node)})
     titulo = clip(text_of(project.find("Name")) if project is not None else "", 240)
     if titulo == "":
         titulo = clip(text_of(root.find("title")), 240)
@@ -671,18 +682,21 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
         result_code = text_of(result.find("ResultCode"))
         if result_code not in AWARDED:
             continue
+        quantity = text_of(result.find("ReceivedTenderQuantity"))
+        bidders = int(quantity) if re.fullmatch(r"\d{1,9}", quantity) else None
         day = parse_day(text_of(result.find("AwardDate")))
         fecha_tipo = "adjudicacion"
         if day == "":
             day, fecha_tipo = notice_day(status, updated)
         if day == "":
             continue
-        lote = ""
-        for ident in result.iter("ID"):
-            scheme = (ident.attrib.get("schemeName") or "").upper()
-            if "LOTE" in scheme:
-                lote = clip(text_of(ident), 40)
-                break
+        lote = clip(text_of(result.find("AwardedTenderedProject/ProcurementProjectLotID")), 40)
+        if not lote:
+            for ident in result.iter("ID"):
+                scheme = (ident.attrib.get("schemeName") or "").upper()
+                if "LOTE" in scheme:
+                    lote = clip(text_of(ident), 40)
+                    break
         amount = None
         amount_source = "unknown"
         award_amount_present = False
@@ -709,7 +723,13 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
         sin_concurrencia = 0
         if menor or procedure in SIN_PUBLICIDAD or emergencia or result_code == "11":
             sin_concurrencia = 1
-        for party in result.findall("WinningParty"):
+        winning_parties = result.findall("WinningParty")
+        multi_recipient = len(winning_parties) > 1 or any(
+            ident.attrib.get("schemeName") == "UTE" or
+            sum(1 for item in party.iter("ID") if item.attrib.get("schemeName") in ("NIF", "CIF")) > 1
+            for party in winning_parties for ident in party.iter("ID")
+        )
+        for party in winning_parties:
             winner = clip(text_of(local_tag(party, "PartyName/Name")), 300)
             nifs: list[str] = []
             for ident in party.iter("ID"):
@@ -740,9 +760,16 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
                         "fecha": day,
                         "fecha_tipo": fecha_tipo,
                         "anio": int(day[:4]),
-                        "importe": amount,
-                        "importe_fuente": amount_source,
+                        "importe": None if multi_recipient else amount,
+                        "importe_fuente": "unknown" if multi_recipient else amount_source,
+                        "importe_resultado": amount if multi_recipient else None,
+                        "importe_resultado_fuente": amount_source if multi_recipient else None,
                         "tipo_contrato": contract_type,
+                        "cpv_proyecto": json.dumps(cpvs, ensure_ascii=False),
+                        "cpv_proyecto_sin_lista": json.dumps(cpvs_unverified, ensure_ascii=False),
+                        "ofertas_recibidas": bidders,
+                        "fecha_limite_ofertas": deadline or None,
+                        "modificaciones_expediente_publicadas": json.dumps(modifications, ensure_ascii=False) if modifications else None,
                         "procedimiento": procedure,
                         "procedimiento_nombre": procedure_name(procedure, fuente),
                         "menor": menor,
@@ -1261,7 +1288,14 @@ def ensure_schema(connection: sqlite3.Connection) -> None:
           anio INTEGER NOT NULL,
           importe REAL,
           importe_fuente TEXT NOT NULL DEFAULT 'unknown',
+          importe_resultado REAL,
+          importe_resultado_fuente TEXT,
           tipo_contrato TEXT NOT NULL DEFAULT '',
+          cpv_proyecto TEXT,
+          cpv_proyecto_sin_lista TEXT,
+          ofertas_recibidas INTEGER,
+          fecha_limite_ofertas TEXT,
+          modificaciones_expediente_publicadas TEXT,
           procedimiento TEXT NOT NULL,
           procedimiento_nombre TEXT NOT NULL,
           menor INTEGER NOT NULL,
@@ -1273,7 +1307,7 @@ def ensure_schema(connection: sqlite3.Connection) -> None:
           updated TEXT NOT NULL,
           entrada_id TEXT NOT NULL,
           fecha_tipo TEXT NOT NULL DEFAULT 'adjudicacion',
-          PRIMARY KEY (expediente, lote, nif, fuente)
+          PRIMARY KEY (entrada_id, lote, nif, fuente)
         );
         CREATE TABLE IF NOT EXISTS placsp_dir3 (
           dir3 TEXT NOT NULL,
@@ -1364,6 +1398,10 @@ def ensure_contract_provenance(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE placsp_contrato ADD COLUMN importe_fuente TEXT NOT NULL DEFAULT 'unknown'")
     if "tipo_contrato" not in columns:
         connection.execute("ALTER TABLE placsp_contrato ADD COLUMN tipo_contrato TEXT NOT NULL DEFAULT ''")
+    for name, kind in (("importe_resultado", "REAL"), ("importe_resultado_fuente", "TEXT"), ("cpv_proyecto", "TEXT"), ("cpv_proyecto_sin_lista", "TEXT"), ("ofertas_recibidas", "INTEGER"),
+                       ("fecha_limite_ofertas", "TEXT"), ("modificaciones_expediente_publicadas", "TEXT")):
+        if name not in columns:
+            connection.execute(f"ALTER TABLE placsp_contrato ADD COLUMN {name} {kind}")
 
 
 def drop_placsp(connection: sqlite3.Connection) -> None:
@@ -1446,14 +1484,33 @@ def load_nifs(connection: sqlite3.Connection) -> set[str]:
 
 
 def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
+    # A source entry is the folder identity; expediente alone is not unique.
+    identities: dict[tuple[str, str, str, str], tuple[str, str]] = {}
+    for row in rows:
+        if not row['entrada_id']:
+            raise ValueError('A source entry ID is required for a lot-aware contract')
+        key = (row['entrada_id'], row['lote'], row['nif'], row['fuente'])
+        previous = identities.get(key)
+        existing = connection.execute(
+            "SELECT entrada_id,dir3 FROM placsp_contrato WHERE entrada_id=? AND lote=? AND nif=? AND fuente=?",
+            key,
+        ).fetchone()
+        for identity in (previous, existing):
+            if identity and ((identity[0] and row['entrada_id'] and identity[0] != row['entrada_id']) or
+                             (identity[1] and row['dir3'] and identity[1] != row['dir3'])):
+                raise ValueError(f"Conflicting source identity for contract {row['expediente']!r}, lot {row['lote']!r}")
+        identities[key] = (row['entrada_id'], row['dir3'])
     connection.executemany(
         """
         INSERT INTO placsp_contrato (
           expediente, lote, nif, adjudicatario, organo, organo_canon, dir3, padres, tipo_poder,
           fecha, anio, importe, procedimiento, procedimiento_nombre, menor, sin_concurrencia,
-          emergencia, titulo, url, fuente, updated, entrada_id, fecha_tipo, importe_fuente, tipo_contrato
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        ON CONFLICT(expediente, lote, nif, fuente) DO UPDATE SET
+          emergencia, titulo, url, fuente, updated, entrada_id, fecha_tipo, importe_fuente, tipo_contrato,
+          cpv_proyecto, cpv_proyecto_sin_lista, ofertas_recibidas, fecha_limite_ofertas, modificaciones_expediente_publicadas,
+          importe_resultado, importe_resultado_fuente
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(entrada_id, lote, nif, fuente) DO UPDATE SET
+          expediente = excluded.expediente,
           adjudicatario = excluded.adjudicatario,
           organo = excluded.organo,
           organo_canon = excluded.organo_canon,
@@ -1464,7 +1521,14 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
           anio = excluded.anio,
           importe = excluded.importe,
           importe_fuente = excluded.importe_fuente,
+          importe_resultado = excluded.importe_resultado,
+          importe_resultado_fuente = excluded.importe_resultado_fuente,
           tipo_contrato = excluded.tipo_contrato,
+          cpv_proyecto = excluded.cpv_proyecto,
+          cpv_proyecto_sin_lista = excluded.cpv_proyecto_sin_lista,
+          ofertas_recibidas = excluded.ofertas_recibidas,
+          fecha_limite_ofertas = excluded.fecha_limite_ofertas,
+          modificaciones_expediente_publicadas = excluded.modificaciones_expediente_publicadas,
           procedimiento = excluded.procedimiento,
           procedimiento_nombre = excluded.procedimiento_nombre,
           menor = excluded.menor,
@@ -1508,6 +1572,13 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
                 row.get("fecha_tipo") or "adjudicacion",
                 row.get("importe_fuente") or "unknown",
                 row.get("tipo_contrato") or "",
+                row.get("cpv_proyecto"),
+                row.get("cpv_proyecto_sin_lista"),
+                row.get("ofertas_recibidas"),
+                row.get("fecha_limite_ofertas"),
+                row.get("modificaciones_expediente_publicadas"),
+                row.get("importe_resultado"),
+                row.get("importe_resultado_fuente"),
             )
             for row in rows
         ],
@@ -1582,6 +1653,14 @@ def ingest(connection: sqlite3.Connection, years: list[int], feeds: list[str], k
     ensure_schema(connection)
     migrate_contracts(connection)
     ensure_contract_provenance(connection)
+    pk = [row[1] for row in sorted((row for row in connection.execute('PRAGMA table_info(placsp_contrato)') if row[5]), key=lambda row: row[5])]
+    if pk != ['entrada_id', 'lote', 'nif', 'fuente']:
+        raise ValueError('A clean side-by-side PLACSP table with entry-aware keys is required')
+    parser_version = connection.execute("SELECT value FROM placsp_meta WHERE key='parser_identity_version'").fetchone()
+    if parser_version != ('lot-v2',):
+        if connection.execute("SELECT 1 FROM placsp_contrato LIMIT 1").fetchone():
+            raise ValueError("Reingest requires a clean side-by-side PLACSP table: legacy rows may have lost lot IDs")
+        connection.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('parser_identity_version','lot-v2')")
     done = {(row[0], row[1]) for row in connection.execute("SELECT fuente, anio FROM placsp_zip")}
     nifs = load_nifs(connection)
     catalog = Catalog()
@@ -1967,6 +2046,19 @@ def write_coverage(connection: sqlite3.Connection) -> None:
         "alertas_menor_umbral": str(nivel("menor_umbral")),
         "generado": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
+    # Denominator is the retained beneficiary-linked contract rows, not all PLACSP notices.
+    for name, predicate in {
+        "fecha_adjudicacion": "fecha_tipo = 'adjudicacion'",
+        "importe_adjudicado_sin_iva": "importe_fuente = 'award_tax_exclusive'",
+        "tipo_contrato": "tipo_contrato != ''",
+        "cpv_proyecto": "cpv_proyecto IS NOT NULL AND cpv_proyecto != '[]'",
+        "ofertas_recibidas": "ofertas_recibidas IS NOT NULL",
+        "fecha_limite_ofertas": "fecha_limite_ofertas IS NOT NULL",
+        "modificaciones_expediente_publicadas": "modificaciones_expediente_publicadas IS NOT NULL",
+    }.items():
+        values[f"campos_{name}"] = str(connection.execute(f"SELECT COUNT(*) FROM placsp_contrato WHERE {predicate}").fetchone()[0])
+    values["campos_denominador"] = str(contratos)
+    values["campos_alcance"] = "filas de contratos vinculadas a beneficiarios BDNS; no todos los anuncios PLACSP"
     connection.executemany(
         "INSERT INTO placsp_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         values.items(),
