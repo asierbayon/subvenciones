@@ -80,7 +80,7 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 - Once the base is validated, set its nonempty `detector_generation` once and `detectors_stale=0`. Run source-scoped additive detectors and their revision capture, then coverage, cases, and optional calibration. Changing the base generation afterwards invalidates the derived materializations.
 - Smoke-test the pinned release against the staged database before changing service overrides. Save the prior `release.conf` and `db.conf`, update both for the reviewed deployment, reload systemd and restart `faro`, then verify external responses and actual evidence examples.
 - The immutable initial backup is `/opt/faro-deployments/20261202-baseline`. Previous release overrides are also retained per deployment. Rollback restores the paired previous release and database overrides, reloads systemd and restarts the service; do not modify the baseline in place.
-- Live application: `238672d68f43bdd92ce4344cc8ea55fac7a7b35c`; `BDNS_DB=/opt/faro-deployments/discovery-20261202/bdns.sqlite`. Discovery cutover verified on 2026-12-02. Paired rollback overrides: `/opt/faro-deployments/discovery-20261202/previous-release.conf` and `previous-db.conf`. The prior corrected-data release was `7f80915`, verified at 11:39 UTC, with its own rollback at `/opt/faro-deployments/7f80915-production`. Documentation-only commits do not change the running application.
+- Live application: `2789dc2b40f41e2a28eb4b9605029b27c645d68f`; `BDNS_DB=/opt/faro-deployments/discovery-20261202/bdns.sqlite`. Discovery cutover verified on 2026-12-02. Paired rollback overrides: `/opt/faro-deployments/discovery-20261202/previous-release.conf` and `previous-db.conf`. The prior corrected-data release was `7f80915`, verified at 11:39 UTC, with its own rollback at `/opt/faro-deployments/7f80915-production`. Documentation-only commits do not change the running application.
 
 ## Staged additive acceptance (2026-12-02)
 
@@ -132,3 +132,11 @@ The initial queue made confidence a prerequisite for the first screen and hid us
 ### Discovery production acceptance
 
 The release owner verified application `238672d` paired with the discovery database through Caddy and external HTTP. The complete index retains 63,075 cases and 3,614 discovery leads (2,938 procurement, 7 programme comparisons, 669 registry), with zero orphan case references. The homepage now opens with concrete leads, and `/alertas` defaults to investigative discovery rather than the empty documented-priority category. The original detector pages, case links, review state and calibration remain available.
+
+## Personal review UI removed on request
+
+Reviewed application `2789dc2b40f41e2a28eb4b9605029b27c645d68f` removes notes, personal review states/badges and browser-state filters from case details, discovery and the legacy queue. The two unused filter APIs are removed. Existing browser storage is neither read nor modified, and archived personal notes cannot enter new evidence exports.
+
+A single download action preserves the `faro-case-export-v1` evidence fields and full selected discovery metadata, with no `review` field or invented default status. Independent checks exercised selected and ordinary case exports with storage access configured to throw and confirmed evidence parity. TypeScript, focused ESLint and production build passed. No ranking, pipeline, case data or calibration changes were made.
+
+Production acceptance passed through Caddy and external HTTP with the same discovery database; service active, zero unexpected restarts. Browser checks found no personal controls, state badges or note textarea; the export retained all 11 selected programme grant IDs, excluded a private-note sentinel and left old localStorage unchanged. Search/recent pagination passed, both obsolete POST routes return404, and no JavaScript errors or mobile overflow were observed. The previous release override is preserved at `/opt/faro-deployments/no-personal-review-20261202/previous-release.conf`; the database override is unchanged.
