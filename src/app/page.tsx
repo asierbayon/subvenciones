@@ -58,6 +58,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
         ? "Doce beneficiarios con mayor importe, todos los instrumentos"
         : "Doce beneficiarios con mayor importe en subvenciones dinerarias";
   const startsIn2018 = data.anios.length > 0 && data.anios[0].anio === 2018;
+  const drill = (patch: Parameters<typeof toQuery>[1]) => `/concesiones${toQuery(filters, { q: '', ccaa: '', sector: '', tipo: '', instrumento: filters.vista === 'todos' ? '' : filters.vista, organismo: '', organismoExacto: '', desde: '', hasta: '', importeMin: '', importeMax: '', mrr: false, page: 1, sort: 'fecha', dir: 'desc', ...patch })}`;
 
   return (
     <>
@@ -122,7 +123,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
           <figcaption className="font-display text-base font-bold tracking-tight text-ink">
             Importe por año
           </figcaption>
-          <YearChart data={data.anios} />
+          <YearChart data={data.anios} href={(year) => drill({ desde: `${year}-01-01`, hasta: `${year}-12-31` })} />
           {startsIn2018 ? (
             <p className="mt-2 text-xs text-muted">
               Los ficheros de concesiones de este volcado empiezan en 2018, aunque las convocatorias se remontan a años
@@ -135,7 +136,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
           <figcaption className="font-display text-base font-bold tracking-tight text-ink">
             Por territorio
           </figcaption>
-          <HorizontalBars data={ccaa} />
+          <HorizontalBars data={ccaa} href={(point) => drill({ ccaa: point.label })} />
           <DataTable data={ccaa} firstColumn="Territorio" />
         </figure>
         <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
@@ -143,16 +144,18 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
             Mayores denominaciones de organismos
           </figcaption>
           <p className="mt-1 text-xs text-muted">Agrupado por denominación: órganos de distintas administraciones pueden compartir nombre. <Link href="/organismos" className="text-accent underline">Consultar fichas exactas</Link>.</p>
-          <HorizontalBars data={data.organismos} />
+          <HorizontalBars data={data.organismos} href={(point) => drill({ organismoExacto: point.label })} />
           <DataTable data={data.organismos} firstColumn="Organismo" />
         </figure>
         <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
           <figcaption className="font-display text-base font-bold tracking-tight text-ink">
             Por instrumento, todo el volcado
           </figcaption>
-          <HorizontalBars data={data.instrumentos} />
+          <HorizontalBars data={data.instrumentos} href={(point) => drill({ instrumento: point.slug, vista: 'todos' })} />
           <DataTable data={data.instrumentos} firstColumn="Instrumento" />
         </figure>
+        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs"><figcaption className="font-display text-base font-bold">Por sector</figcaption><HorizontalBars data={data.sectores} href={(point) => drill({ sector: point.label })} /><DataTable data={data.sectores} firstColumn="Sector" /></figure>
+        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs"><figcaption className="font-display text-base font-bold">Por tipo de beneficiario</figcaption><HorizontalBars data={data.tipos} href={(point) => drill({ tipo: point.label })} /><DataTable data={data.tipos} firstColumn="Tipo" /></figure>
       </div>
 
       <section className="mt-8 rounded-xl border border-line bg-elev p-5 shadow-2xs">

@@ -25,7 +25,7 @@ export const PrimaryNav = () => {
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-lg px-1 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 min-[351px]:px-2 sm:px-3 sm:text-sm",
+              "inline-flex min-h-11 items-center rounded-lg px-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 min-[351px]:px-2 sm:px-3 sm:text-sm",
               active
                 ? "bg-accent-soft text-accent"
                 : "text-muted hover:bg-highlight hover:text-ink",

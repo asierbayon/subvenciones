@@ -419,6 +419,10 @@ export const searchConcesiones = async (
   const fts = toFts(filters.q);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
+  if (filters.organismoExacto) {
+    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo = ?)");
+    params.push(filters.organismoExacto);
+  }
   if (filters.ccaa) {
     const id = await labelId("lut_ccaa", filters.ccaa);
     if (id === null) {
@@ -666,7 +670,7 @@ export const getDashboard = async (vista: Vista) => {
       [vista],
     ),
     queryAll("SELECT sector AS label, n, importe FROM stats_sector WHERE ambito = ? ORDER BY importe DESC", [vista]),
-    queryAll("SELECT instrumento AS label, n, importe FROM stats_instrumento ORDER BY importe DESC"),
+    queryAll("SELECT instrumento AS label, slug, n, importe FROM stats_instrumento ORDER BY importe DESC"),
     queryAll("SELECT tipo AS label, n, importe FROM stats_tipo WHERE ambito = ? ORDER BY importe DESC", [vista]),
     queryAll(
       `SELECT beneficiario_id, nombre, nif, tipo, n, importe
@@ -691,7 +695,7 @@ export const getDashboard = async (vista: Vista) => {
     ccaa: ccaa.map(point),
     organismos: organismos.map(point),
     sectores: sectores.map(point),
-    instrumentos: instrumentos.map(point),
+    instrumentos: instrumentos.map((row) => ({ ...point(row), slug: asString(row.slug) })),
     tipos: tipos.map(point),
     top: top.map((row) => ({
       id: asNumber(row.beneficiario_id),

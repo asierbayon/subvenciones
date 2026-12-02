@@ -1,6 +1,7 @@
 import { formatCompactEuro, formatEuro, formatNumber, shorten } from "@/lib/format";
+import Link from "next/link";
 
-type Point = { label: string; n: number; importe: number };
+type Point = { label: string; n: number; importe: number; slug?: string };
 type YearPoint = { anio: number; n: number; importe: number };
 
 const PARTIAL_YEAR = 2022;
@@ -22,7 +23,7 @@ const yearTick = (anio: number) => {
   );
 };
 
-export const YearChart = ({ data }: { data: YearPoint[] }) => {
+export const YearChart = ({ data, href }: { data: YearPoint[]; href?: (year: number) => string }) => {
   const highest = maxImporte(data);
   if (data.length === 0 || highest <= 0) {
     return <p className="text-sm text-muted">Sin importes en este periodo.</p>;
@@ -33,7 +34,7 @@ export const YearChart = ({ data }: { data: YearPoint[] }) => {
     <>
       <div
         className="mt-4 flex h-64 items-end gap-3 border-b border-line pb-3"
-        role="img"
+        role="group"
         aria-label={
           showsPartialYear
             ? "Importe concedido por año. 2022 es parcial porque el volcado termina en marzo."
@@ -42,8 +43,7 @@ export const YearChart = ({ data }: { data: YearPoint[] }) => {
       >
         {data.map((item) => {
           const height = Math.max(6, Math.round((item.importe / highest) * 100));
-          return (
-            <div key={item.anio} className="group flex h-full min-w-0 flex-1 flex-col justify-end gap-1.5">
+          const content = <>
               <span className="truncate text-center text-[11px] font-medium text-muted tabular-nums">
                 {formatCompactEuro(item.importe)}
               </span>
@@ -54,8 +54,9 @@ export const YearChart = ({ data }: { data: YearPoint[] }) => {
                 />
               </div>
               {yearTick(item.anio)}
-            </div>
-          );
+            </>;
+          const className = "group flex h-full min-w-0 flex-1 flex-col justify-end gap-1.5";
+          return href ? <Link href={href(item.anio)} aria-label={`${item.anio}: ${formatEuro(item.importe)}; ver concesiones`} key={item.anio} className={className}>{content}</Link> : <div key={item.anio} className={className}>{content}</div>;
         })}
       </div>
       {showsPartialYear ? (
@@ -65,7 +66,7 @@ export const YearChart = ({ data }: { data: YearPoint[] }) => {
   );
 };
 
-export const HorizontalBars = ({ data }: { data: Point[] }) => {
+export const HorizontalBars = ({ data, href }: { data: Point[]; href?: (point: Point) => string }) => {
   const highest = maxImporte(data);
   if (data.length === 0 || highest <= 0) {
     return <p className="text-sm text-muted">Sin importes para esta vista.</p>;
@@ -78,9 +79,7 @@ export const HorizontalBars = ({ data }: { data: Point[] }) => {
         return (
           <li key={item.label}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate font-medium text-ink" title={item.label}>
-                {shorten(item.label, 52)}
-              </span>
+              {href ? <Link href={href(item)} className="min-w-0 truncate font-medium text-accent underline" title={item.label}>{shorten(item.label, 52)}</Link> : <span className="min-w-0 truncate font-medium text-ink" title={item.label}>{shorten(item.label, 52)}</span>}
               <span className="shrink-0 text-xs font-semibold tabular-nums text-muted">
                 {formatCompactEuro(item.importe)}
               </span>

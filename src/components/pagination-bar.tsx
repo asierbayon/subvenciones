@@ -33,7 +33,7 @@ export const PaginationBar = ({ path, filters, total, pageSize, defaultSort = "f
       <p className="text-sm text-muted tabular-nums">
         Mostrando {formatNumber(from)}–{formatNumber(to)} de {formatNumber(total)}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {previousHref ? (
           <Link href={previousHref} className={pagerButtonClass}>
             <ChevronLeft aria-hidden="true" size={15} />
