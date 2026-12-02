@@ -140,8 +140,9 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
         </figure>
         <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
           <figcaption className="font-display text-base font-bold tracking-tight text-ink">
-            Mayores organismos
+            Mayores denominaciones de organismos
           </figcaption>
+          <p className="mt-1 text-xs text-muted">Agrupado por denominación: órganos de distintas administraciones pueden compartir nombre. <Link href="/organismos" className="text-accent underline">Consultar fichas exactas</Link>.</p>
           <HorizontalBars data={data.organismos} />
           <DataTable data={data.organismos} firstColumn="Organismo" />
         </figure>
