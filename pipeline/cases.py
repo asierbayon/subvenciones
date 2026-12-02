@@ -27,18 +27,21 @@ VERSION = 'authority-year-case-v3'
 SOURCES = {
     'importe': ('alert_fraccion', 'alert_fraccion_item', '''
         SELECT DISTINCT c.id, 'importe', 'alert_fraccion', a.id
-        FROM alert_fraccion a JOIN alert_fraccion_item i ON i.alert_id=a.id
-        JOIN concesiones c ON c.id=i.concesion_id AND c.nif=a.nif
-        WHERE c.nif != '' '''),
+        FROM alert_fraccion_item i CROSS JOIN alert_fraccion a ON a.id=i.alert_id
+        CROSS JOIN concesion c ON c.id=i.concesion_id
+        CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=a.nif
+        WHERE p.nif != '' '''),
     'estadistica': ('alert_outlier', None, '''
         SELECT DISTINCT c.id, 'estadistica', 'alert_outlier', a.id
-        FROM alert_outlier a JOIN concesiones c ON c.id=a.concesion_id AND c.nif=a.nif
-        WHERE c.nif != '' '''),
+        FROM alert_outlier a CROSS JOIN concesion c ON c.id=a.concesion_id
+        CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=a.nif
+        WHERE p.nif != '' '''),
     'sociedad': ('alert_borme_sociedad', 'alert_borme_sociedad_item', '''
         SELECT DISTINCT c.id, 'registro', 'alert_borme_sociedad', a.id
-        FROM alert_borme_sociedad a JOIN alert_borme_sociedad_item i ON i.alert_id=a.id
-        JOIN concesiones c ON c.id=i.concesion_id AND c.nif=a.nif
-        WHERE c.nif != '' '''),
+        FROM alert_borme_sociedad_item i CROSS JOIN alert_borme_sociedad a ON a.id=i.alert_id
+        CROSS JOIN concesion c ON c.id=i.concesion_id
+        CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=a.nif
+        WHERE p.nif != '' '''),
     'registro': ('alert_borme_vinculo_miembro', None, '''
         SELECT DISTINCT c.id, 'registro', 'alert_borme_vinculo', m.alert_id
         FROM alert_borme_vinculo_miembro m CROSS JOIN alert_borme_vinculo a ON a.id=m.alert_id
@@ -49,15 +52,18 @@ SOURCES = {
         WHERE m.nif != '' AND c.importe > 0 '''),
     'politica': ('alert_vinculo', 'alert_vinculo_item', '''
         SELECT DISTINCT c.id, 'registro', 'alert_vinculo', a.id
-        FROM alert_vinculo a JOIN alert_vinculo_item i ON i.alert_id=a.id
-        JOIN concesiones c ON c.id=i.concesion_id AND c.nif=a.nif
-        WHERE c.nif != '' '''),
+        FROM alert_vinculo_item i CROSS JOIN alert_vinculo a ON a.id=i.alert_id
+        CROSS JOIN concesion c ON c.id=i.concesion_id
+        CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=a.nif
+        WHERE p.nif != '' '''),
     'trayectoria': ('alert_puerta', 'alert_puerta_item', '''
         SELECT DISTINCT c.id, 'registro', 'alert_puerta', a.id
-        FROM alert_puerta a JOIN alert_puerta_item i ON i.alert_id=a.id AND i.clase='ayuda'
-        JOIN concesiones c ON c.id=CAST(i.ref AS INTEGER) AND CAST(c.id AS TEXT)=i.ref AND c.nif=a.nif
-          AND c.organismo_norm=a.organismo_norm AND c.fecha BETWEEN a.mandato_desde AND a.mandato_hasta
-        WHERE c.nif != '' AND (SELECT COUNT(*) FROM lut_organismo o WHERE o.organismo_norm=c.organismo_norm)=1 '''),
+        FROM alert_puerta_item i CROSS JOIN alert_puerta a ON a.id=i.alert_id
+        CROSS JOIN concesion c ON c.id=CAST(i.ref AS INTEGER) AND CAST(c.id AS TEXT)=i.ref
+          AND c.fecha BETWEEN a.mandato_desde AND a.mandato_hasta
+        CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=a.nif
+        CROSS JOIN lut_organismo o ON o.id=c.organismo_id AND o.organismo_norm=a.organismo_norm
+        WHERE i.clase='ayuda' AND p.nif != '' AND (SELECT COUNT(*) FROM lut_organismo o2 WHERE o2.organismo_norm=o.organismo_norm)=1 '''),
     'recurrente': ('alert_recurrente', 'alert_recurrente_anio', '''
         SELECT DISTINCT c.id, 'recurrencia', 'alert_recurrente', a.id
         FROM alert_recurrente a CROSS JOIN alert_recurrente_anio y ON y.recurrente_id=a.id
@@ -88,7 +94,7 @@ def case_key(kind: str, *parts: object) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def materialize(db: sqlite3.Connection) -> int:
+def materialize(db: sqlite3.Connection, progress: bool = False) -> int:
     policy = db.execute("SELECT value FROM meta WHERE key='source_record_policy'").fetchone()
     stale = db.execute("SELECT value FROM meta WHERE key='detectors_stale'").fetchone()
     generation = db.execute("SELECT value FROM meta WHERE key='detector_generation'").fetchone()
@@ -109,7 +115,11 @@ def materialize(db: sqlite3.Connection) -> int:
         extra = ['alert_borme_vinculo'] if label == 'registro' else []
         if not all(table_exists(db, t) for t in [parent, *([child] if child else []), *extra]):
             continue
+        started = time.monotonic()
+        before = db.total_changes
         db.execute('INSERT OR IGNORE INTO case_source ' + query)
+        if progress:
+            print(f'Fuente {label}: {db.total_changes - before} referencias en {time.monotonic() - started:.1f} s', flush=True)
         installed.append(label)
     source_meta = dict(db.execute("SELECT key,value FROM meta WHERE key IN ('programme_share_generation','programme_share_revision','registry_extinction_lead_detector_generation','registry_extinction_lead_revision','registry_extinction_run_status','registry_extinction_recovery_scope','sanction_overlap_generation','sanction_overlap_revision','sanction_overlap_source_marker','sanction_overlap_status')"))
     programme_revision = ''
@@ -149,15 +159,28 @@ def materialize(db: sqlite3.Connection) -> int:
         PRIMARY KEY(case_key, familia, detector, detector_id, concesion_id)) WITHOUT ROWID''')
     db.execute('CREATE TABLE case_grant_next (case_key TEXT NOT NULL, concesion_id INTEGER NOT NULL, PRIMARY KEY(case_key,concesion_id)) WITHOUT ROWID')
     db.execute('DROP TABLE IF EXISTS temp.case_grant_stage')
-    db.execute('''CREATE TEMP TABLE case_grant_stage AS SELECT DISTINCT c.id, c.nif,
-        c.beneficiario_id, COALESCE(b.nombre,c.beneficiario_nombre) AS beneficiario_nombre, raw.organismo_id, c.organismo,
-        c.administracion, c.departamento, c.organo, COALESCE(c.fecha,'') AS fecha, c.importe,
-        faro_case_key('grant',c.nif,c.administracion,c.departamento,c.organo,
-          CASE WHEN c.fecha IS NULL OR c.fecha='' OR (c.administracion='' AND c.departamento='' AND c.organo='')
+    started = time.monotonic()
+    db.execute('''CREATE TEMP TABLE case_grant_stage AS SELECT c.id,p.nif,
+        c.beneficiario_id, COALESCE(bp.nombre,ca_nombre.nombre,p.nombre) AS beneficiario_nombre, c.organismo_id,o.organismo,
+        o.administracion,o.departamento,o.organo, COALESCE(c.fecha,'') AS fecha,c.importe,
+        faro_case_key('grant',p.nif,o.administracion,o.departamento,o.organo,
+          CASE WHEN c.fecha IS NULL OR c.fecha='' OR (o.administracion='' AND o.departamento='' AND o.organo='')
                THEN 'unknown:' || c.id ELSE substr(c.fecha,1,4) END) AS case_key
-        FROM case_source s JOIN concesiones c ON c.id=s.grant_id JOIN concesion raw ON raw.id=c.id
-        LEFT JOIN beneficiarios b ON b.id=c.beneficiario_id WHERE faro_corporate_id(c.nif)=1''')
+        FROM (SELECT DISTINCT grant_id FROM case_source) selected
+        CROSS JOIN concesion c ON c.id=selected.grant_id
+        CROSS JOIN lut_persona p ON p.id=c.persona_id
+        CROSS JOIN lut_organismo o ON o.id=c.organismo_id
+        CROSS JOIN lut_tipo t ON t.id=c.tipo_id
+        CROSS JOIN lut_instrumento i ON i.id=c.instrumento_id
+        CROSS JOIN lut_ccaa ca ON ca.id=c.ccaa_id
+        CROSS JOIN lut_sector s ON s.id=c.sector_id
+        LEFT JOIN concesion_alias ca_nombre ON ca_nombre.concesion_id=c.id
+        LEFT JOIN beneficiario b ON b.id=c.beneficiario_id
+        LEFT JOIN lut_persona bp ON bp.id=b.persona_id
+        WHERE faro_corporate_id(p.nif)=1''')
     db.execute('CREATE INDEX idx_case_grant_stage_id ON case_grant_stage(id)')
+    if progress:
+        print(f"Preparadas {db.execute('SELECT COUNT(*) FROM case_grant_stage').fetchone()[0]} concesiones únicas en {time.monotonic() - started:.1f} s", flush=True)
     db.execute('CREATE TABLE case_qualified_fact_next (case_key TEXT NOT NULL, grant_id INTEGER NOT NULL, kind TEXT NOT NULL, source_id TEXT NOT NULL, source_url TEXT NOT NULL, fecha TEXT NOT NULL, amount_basis TEXT NOT NULL, identity_basis TEXT NOT NULL, issuer_dir3 TEXT NOT NULL, contract_type TEXT NOT NULL, source_qualification TEXT NOT NULL, fecha_fin TEXT NOT NULL, PRIMARY KEY(case_key,grant_id,kind,source_id)) WITHOUT ROWID')
     # Optional audited source facts. A producer must verify exact NIF, exact
     # authority tuple, grant ID, source URL and dates before setting verified=1.
@@ -303,9 +326,9 @@ def main() -> None:
     db.execute('PRAGMA temp_store=FILE')
     try:
         db.execute('BEGIN IMMEDIATE')
-        count = materialize(db)
+        count = materialize(db, progress=True)
         db.commit()
-        print(f'Proyección lista: {count} concesiones con contexto')
+        print(f'Proyección lista: {count} casos')
     except BaseException:
         db.rollback()
         raise
