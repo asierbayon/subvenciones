@@ -19,13 +19,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "data" / "bdns.sqlite"
 
-# The 15,000 € and 40,000 € minor-contract ceilings do not apply to grants.
-# The band that remains is the de minimis ceiling, and only inside one call.
+# These are exploratory amount bands, not legal eligibility or thresholds.
 THRESHOLDS: tuple[tuple[float, str, str], ...] = (
     (
         200_000,
         "de_minimis",
-        "Cada importe está entre 180.000 € y 200.000 €, justo bajo el de minimis general de 200.000 € (Reglamento UE 1407/2013, vigente en 2018-2022). Los 15.000 € y 40.000 € del contrato menor no son un tope de subvenciones y no se usan.",
+        "Cada importe está entre 180.000 € y 200.000 €, una banda de referencia estadística sin determinar el régimen aplicable.",
     ),
 )
 
@@ -35,8 +34,6 @@ SUM_WINDOW_DAYS = 180
 SUM_FLOOR = 190_000
 SUM_MIN_PIECE = 50_000
 SUM_MIN_COUNT = 2
-MAX_COUNT = 4
-PUBLIC_NIF = frozenset("PQSRG")
 
 
 def log(message: str) -> None:
@@ -51,12 +48,12 @@ def clusters(
     grants: list[tuple],
     window_days: int,
     min_count: int,
-    max_count: int = MAX_COUNT,
+    max_count: int | None = None,
 ) -> list[list[tuple]]:
     """Non-overlapping groups whose span is within window_days.
 
-    A window with more than max_count grants is skipped whole: that looks like
-    a programme paying many projects, not a handful of amounts tucked under a line.
+    When max_count is supplied, larger windows are skipped whole. The default
+    retains them as contextual patterns rather than inferring their meaning.
     Each grant tuple starts with a datetime.
     """
     found: list[list[tuple]] = []
@@ -68,11 +65,11 @@ def clusters(
         while end + 1 < total and (grants[end + 1][0] - start).days <= window_days:
             end += 1
         size = end - index + 1
-        if min_count <= size <= max_count:
+        if size >= min_count and (max_count is None or size <= max_count):
             found.append(grants[index : end + 1])
             index = end + 1
             continue
-        if size > max_count:
+        if max_count is not None and size > max_count:
             index = end + 1
             continue
         index += 1
@@ -124,20 +121,6 @@ def ensure_fraccion_schema(connection: sqlite3.Connection) -> None:
         );
         """
     )
-
-
-def private_beneficiary(nif: str, nombre: str) -> bool:
-    if not nif or nif[0] in PUBLIC_NIF:
-        return False
-    upper = nombre.upper()
-    if "UNIVERSIDAD" in upper or "UNIVERSITAT" in upper:
-        return False
-    return True
-
-
-def is_flat(rows: list[dict]) -> bool:
-    amounts = [row["importe"] for row in rows]
-    return max(amounts) <= min(amounts) * 1.02
 
 
 def median_amount(values) -> float:
@@ -201,7 +184,7 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
         """
     )
     connection.execute(
-        "CREATE INDEX idx_alert_subv_work ON alert_subv_work(nif, organismo_norm, fecha, id)"
+        "CREATE INDEX idx_alert_subv_work ON alert_subv_work(nif, organismo_norm, id_convocatoria, fecha, id)"
     )
     ensure_fraccion_schema(connection)
     log("Leyendo grupos NIF + organismo")
@@ -210,7 +193,7 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
         SELECT nif, beneficiario_id, beneficiario_nombre, organismo, organismo_norm,
                ccaa, fecha, importe, anio, id, id_convocatoria, codigo_bdns, titulo
         FROM alert_subv_work
-        ORDER BY nif, organismo_norm, fecha, id
+        ORDER BY nif, organismo_norm, id_convocatoria, fecha, id
         """
     )
     alerts: list[tuple] = []
@@ -243,20 +226,13 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
         items.clear()
 
     def eligible(rows: list[dict]) -> tuple[int, float] | None:
-        if not rows or not private_beneficiary(rows[0]["nif"], rows[0]["nombre"]):
-            return None
-        if len(set(row["day"] for row in rows)) < 2 or is_flat(rows):
+        if not rows:
             return None
         calls = {row["id_convocatoria"] for row in rows if row["id_convocatoria"]}
-        if len(calls) != 1:
+        if len(calls) != 1 or any(not row["id_convocatoria"] for row in rows):
             return None
         usual = body_p75.get(rows[0]["organismo_norm"])
-        if usual is None:
-            return None
-        cluster_median = median_amount(row["importe"] for row in rows)
-        if cluster_median < usual:
-            return None
-        return len(calls), usual
+        return len(calls), usual or 0.0
 
     def emit(regla: str, threshold: float, code: str, reason: str, rows: list[dict]) -> None:
         nonlocal next_id
@@ -271,17 +247,16 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
         proximity = sum(min(row["importe"] / threshold, 1.0) for row in rows) / len(rows)
         proximity_points = max(0.0, (proximity - BAND_LOW) / (1 - BAND_LOW)) * 40
         piece_points = min(len(rows), 4) * 8
-        elevation = min(max(cluster_median / usual - 1, 0), 2) * 15
+        elevation = min(max(cluster_median / usual - 1, 0), 2) * 15 if usual > 0 else 0
         tightness = 15 if span <= 30 else 8 if span <= 60 else 0
-        puntuacion = round(proximity_points + piece_points + elevation + tightness, 1)
+        puntuacion = round(min(100.0, proximity_points + piece_points + elevation + tightness), 1)
         def euros(value: float) -> str:
             return f"{value:,.0f}".replace(",", ".")
 
         motivo = (
             f"{reason} Son {len(rows)} subvenciones de la misma convocatoria, en {span} días. "
-            f"La mediana de este grupo ({euros(cluster_median)} €) supera el percentil 75 de lo que "
-            f"este organismo concede a entidades privadas ({euros(usual)} €). "
-            f"Puntuación {puntuacion:.0f} de 100: cercanía al de minimis, número de piezas y rareza para ese organismo."
+            f"Mediana del grupo: {euros(cluster_median)} €. "
+            f"Puntuación descriptiva {puntuacion:.0f} de 100; no verifica el régimen legal aplicable."
         )
         alert_id = next_id
         next_id += 1
@@ -322,7 +297,7 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
                 )
             )
 
-    current_key: tuple[str, str] | None = None
+    current_key: tuple[str, str, int | None] | None = None
     bucket: list[dict] = []
 
     def consume(group: list[dict]) -> None:
@@ -371,7 +346,7 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
             "codigo_bdns": raw[11] or "",
             "titulo": raw[12] or "",
         }
-        key = (row["nif"], row["organismo_norm"])
+        key = (row["nif"], row["organismo_norm"], row["id_convocatoria"])
         if current_key is None:
             current_key = key
         if key != current_key:
@@ -401,34 +376,6 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
         "DELETE FROM alert_fraccion WHERE regla = 'suma' AND importe_suma < ?",
         (SUM_FLOOR,),
     )
-    connection.execute(
-        """
-        DELETE FROM alert_fraccion_item
-        WHERE alert_id IN (
-          SELECT a.id FROM alert_fraccion a
-          WHERE (
-            SELECT COUNT(DISTINCT b.nif) FROM alert_fraccion b
-            WHERE b.organismo_norm = a.organismo_norm
-              AND b.umbral_codigo = a.umbral_codigo
-              AND substr(b.fecha_inicio, 1, 7) = substr(a.fecha_inicio, 1, 7)
-          ) > 3
-        )
-        """
-    )
-    connection.execute(
-        """
-        DELETE FROM alert_fraccion
-        WHERE id IN (
-          SELECT a.id FROM alert_fraccion a
-          WHERE (
-            SELECT COUNT(DISTINCT b.nif) FROM alert_fraccion b
-            WHERE b.organismo_norm = a.organismo_norm
-              AND b.umbral_codigo = a.umbral_codigo
-              AND substr(b.fecha_inicio, 1, 7) = substr(a.fecha_inicio, 1, 7)
-          ) > 3
-        )
-        """
-    )
     connection.executescript(
         """
         CREATE INDEX idx_fraccion_filter ON alert_fraccion(ccaa, anio, puntuacion DESC);
@@ -449,7 +396,7 @@ def self_check() -> None:
     assert len(found) == 1 and len(found[0]) == 2
     assert clusters([(day, 1)], 90, 2) == []
     wide = [(day + timedelta(days=index), index) for index in range(7)]
-    assert clusters(wide, 90, 2) == []
+    assert len(clusters(wide, 90, 2)[0]) == 7
     log("Autocomprobación de fraccionamiento correcta.")
 
 

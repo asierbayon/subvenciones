@@ -653,6 +653,7 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
                 parent_names.append(parent_name)
             parent = parent.find("ParentLocatedParty")
     project = status.find("ProcurementProject")
+    contract_type = text_of(project.find("TypeCode")) if project is not None else ""
     titulo = clip(text_of(project.find("Name")) if project is not None else "", 240)
     if titulo == "":
         titulo = clip(text_of(root.find("title")), 240)
@@ -683,15 +684,28 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
                 lote = clip(text_of(ident), 40)
                 break
         amount = None
-        for path in (
-            "AwardedTenderedProject/LegalMonetaryTotal/TaxExclusiveAmount",
-            "AwardedTenderedProject/LegalMonetaryTotal/PayableAmount",
+        amount_source = "unknown"
+        award_amount_present = False
+        for path, source in (
+            ("AwardedTenderedProject/LegalMonetaryTotal/TaxExclusiveAmount", "award_tax_exclusive"),
+            ("AwardedTenderedProject/LegalMonetaryTotal/PayableAmount", "award_payable"),
         ):
-            amount = parse_amount(text_of(result.find(path)))
+            node = result.find(path)
+            if node is None or not text_of(node):
+                continue
+            award_amount_present = True
+            if (node.attrib.get("currencyID") or "").upper() != "EUR":
+                continue
+            amount = parse_amount(text_of(node))
             if amount is not None:
+                amount_source = source
                 break
-        if amount is None and project is not None:
-            amount = parse_amount(text_of(project.find("BudgetAmount/TaxExclusiveAmount")))
+        if amount is None and not award_amount_present and project is not None:
+            node = project.find("BudgetAmount/TaxExclusiveAmount")
+            if node is not None and (node.attrib.get("currencyID") or "").upper() == "EUR":
+                amount = parse_amount(text_of(node))
+                if amount is not None:
+                    amount_source = "budget_tax_exclusive"
         sin_concurrencia = 0
         if menor or procedure in SIN_PUBLICIDAD or emergencia or result_code == "11":
             sin_concurrencia = 1
@@ -727,6 +741,8 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
                         "fecha_tipo": fecha_tipo,
                         "anio": int(day[:4]),
                         "importe": amount,
+                        "importe_fuente": amount_source,
+                        "tipo_contrato": contract_type,
                         "procedimiento": procedure,
                         "procedimiento_nombre": procedure_name(procedure, fuente),
                         "menor": menor,
@@ -814,17 +830,13 @@ def should_emit(nivel: str, menor: int, sin_concurrencia: int, nif: str = "") ->
     return False
 
 
-def clasificar_umbral(importe: float | None) -> tuple[str, float] | None:
-    """Banda 90-100 % del contrato menor, sin llegar al tope.
-
-    Un importe no puede caer en las dos bandas: la de servicios acaba en
-    15.000 € y la de obras empieza en 36.000 €.
-    """
-    if importe is None:
+def clasificar_umbral(importe: float | None, tipo_contrato: str, importe_fuente: str) -> tuple[str, float] | None:
+    """Use the published contract type and an awarded tax-exclusive amount only."""
+    if importe is None or importe_fuente != "award_tax_exclusive":
         return None
-    if SERVICIO_UMBRAL * UMBRAL_RATIO <= importe < SERVICIO_UMBRAL:
+    if tipo_contrato in ("1", "2") and SERVICIO_UMBRAL * UMBRAL_RATIO <= importe < SERVICIO_UMBRAL:
         return ("servicios", SERVICIO_UMBRAL)
-    if OBRA_UMBRAL * UMBRAL_RATIO <= importe < OBRA_UMBRAL:
+    if tipo_contrato == "3" and OBRA_UMBRAL * UMBRAL_RATIO <= importe < OBRA_UMBRAL:
         return ("obra", OBRA_UMBRAL)
     return None
 
@@ -900,6 +912,7 @@ def build_menor_umbral(connection: sqlite3.Connection) -> int:
     recoge una muestra de anuncios. No carga la tabla entera en memoria.
     """
     log("Contratos menores repetidos bajo el umbral")
+    ensure_contract_provenance(connection)
     ensure_umbral_schema(connection)
     connection.execute("DELETE FROM alert_contrato_pieza WHERE alert_id IN (SELECT id FROM alert_contrato WHERE nivel = 'menor_umbral')")
     connection.execute("DELETE FROM alert_contrato_item WHERE alert_id IN (SELECT id FROM alert_contrato WHERE nivel = 'menor_umbral')")
@@ -914,7 +927,7 @@ def build_menor_umbral(connection: sqlite3.Connection) -> int:
           organo_canon,
           nif,
           CASE
-            WHEN importe >= ? AND importe < ? THEN 'obra'
+            WHEN tipo_contrato = '3' THEN 'obra'
             ELSE 'servicios'
           END AS banda,
           ROUND(importe, 2) AS cents,
@@ -927,16 +940,16 @@ def build_menor_umbral(connection: sqlite3.Connection) -> int:
           MAX(adjudicatario) AS adjudicatario
         FROM placsp_contrato
         WHERE menor = 1
-          AND importe IS NOT NULL
+          AND importe_fuente = 'award_tax_exclusive'
           AND (
-            (importe >= ? AND importe < ?)
-            OR (importe >= ? AND importe < ?)
+            (tipo_contrato IN ('1', '2') AND importe >= ? AND importe < ?)
+            OR (tipo_contrato = '3' AND importe >= ? AND importe < ?)
           )
           AND organo_canon != ''
           AND nif != ''
         GROUP BY organo_canon, nif, banda, cents
         """,
-        (low_obra, OBRA_UMBRAL, low_servicio, SERVICIO_UMBRAL, low_obra, OBRA_UMBRAL),
+        (low_servicio, SERVICIO_UMBRAL, low_obra, OBRA_UMBRAL),
     )
     wanted: dict[tuple[str, str, str], dict] = {}
     current_key: tuple[str, str, str] | None = None
@@ -1061,20 +1074,20 @@ def build_menor_umbral(connection: sqlite3.Connection) -> int:
     samples: dict[tuple[str, str, str], list[tuple]] = {key: [] for key in wanted}
     cursor = connection.execute(
         """
-        SELECT organo_canon, nif, importe, expediente, lote, fecha, titulo, url, organo
+        SELECT organo_canon, nif, importe, expediente, lote, fecha, titulo, url, organo, tipo_contrato, importe_fuente
         FROM placsp_contrato
         WHERE menor = 1
-          AND importe IS NOT NULL
+          AND importe_fuente = 'award_tax_exclusive'
           AND (
-            (importe >= ? AND importe < ?)
-            OR (importe >= ? AND importe < ?)
+            (tipo_contrato IN ('1', '2') AND importe >= ? AND importe < ?)
+            OR (tipo_contrato = '3' AND importe >= ? AND importe < ?)
           )
         ORDER BY organo_canon, nif, fecha
         """,
         (low_servicio, SERVICIO_UMBRAL, low_obra, OBRA_UMBRAL),
     )
-    for organo_canon, nif, importe, expediente, lote, fecha, titulo, url, organo in cursor:
-        classified = clasificar_umbral(float(importe))
+    for organo_canon, nif, importe, expediente, lote, fecha, titulo, url, organo, tipo_contrato, importe_fuente in cursor:
+        classified = clasificar_umbral(float(importe), tipo_contrato, importe_fuente)
         if classified is None:
             continue
         key = (organo_canon, nif, classified[0])
@@ -1247,6 +1260,8 @@ def ensure_schema(connection: sqlite3.Connection) -> None:
           fecha TEXT NOT NULL,
           anio INTEGER NOT NULL,
           importe REAL,
+          importe_fuente TEXT NOT NULL DEFAULT 'unknown',
+          tipo_contrato TEXT NOT NULL DEFAULT '',
           procedimiento TEXT NOT NULL,
           procedimiento_nombre TEXT NOT NULL,
           menor INTEGER NOT NULL,
@@ -1343,6 +1358,14 @@ def migrate_contracts(connection: sqlite3.Connection) -> None:
     )
 
 
+def ensure_contract_provenance(connection: sqlite3.Connection) -> None:
+    columns = _table_columns(connection, "placsp_contrato")
+    if "importe_fuente" not in columns:
+        connection.execute("ALTER TABLE placsp_contrato ADD COLUMN importe_fuente TEXT NOT NULL DEFAULT 'unknown'")
+    if "tipo_contrato" not in columns:
+        connection.execute("ALTER TABLE placsp_contrato ADD COLUMN tipo_contrato TEXT NOT NULL DEFAULT ''")
+
+
 def drop_placsp(connection: sqlite3.Connection) -> None:
     connection.executescript(
         """
@@ -1428,8 +1451,8 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
         INSERT INTO placsp_contrato (
           expediente, lote, nif, adjudicatario, organo, organo_canon, dir3, padres, tipo_poder,
           fecha, anio, importe, procedimiento, procedimiento_nombre, menor, sin_concurrencia,
-          emergencia, titulo, url, fuente, updated, entrada_id, fecha_tipo
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          emergencia, titulo, url, fuente, updated, entrada_id, fecha_tipo, importe_fuente, tipo_contrato
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(expediente, lote, nif, fuente) DO UPDATE SET
           adjudicatario = excluded.adjudicatario,
           organo = excluded.organo,
@@ -1440,6 +1463,8 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
           fecha = excluded.fecha,
           anio = excluded.anio,
           importe = excluded.importe,
+          importe_fuente = excluded.importe_fuente,
+          tipo_contrato = excluded.tipo_contrato,
           procedimiento = excluded.procedimiento,
           procedimiento_nombre = excluded.procedimiento_nombre,
           menor = excluded.menor,
@@ -1481,6 +1506,8 @@ def insert_contracts(connection: sqlite3.Connection, rows: list[dict]) -> None:
                 row["updated"],
                 row["entrada_id"],
                 row.get("fecha_tipo") or "adjudicacion",
+                row.get("importe_fuente") or "unknown",
+                row.get("tipo_contrato") or "",
             )
             for row in rows
         ],
@@ -1554,6 +1581,7 @@ def process_zip(
 def ingest(connection: sqlite3.Connection, years: list[int], feeds: list[str], keep_raw: bool) -> None:
     ensure_schema(connection)
     migrate_contracts(connection)
+    ensure_contract_provenance(connection)
     done = {(row[0], row[1]) for row in connection.execute("SELECT fuente, anio FROM placsp_zip")}
     nifs = load_nifs(connection)
     catalog = Catalog()
@@ -1631,6 +1659,7 @@ def rebuild_alerts(connection: sqlite3.Connection) -> None:
     log("Calculando indicadores de cruce")
     ensure_schema(connection)
     migrate_contracts(connection)
+    ensure_contract_provenance(connection)
     connection.executescript(
         """
         DROP TABLE IF EXISTS alert_contrato_pieza;
@@ -1750,7 +1779,7 @@ def rebuild_alerts(connection: sqlite3.Connection) -> None:
         distances = [days_between(contract[9], row[1]) for row in group]
         closest = min(distances)
         ordered = sorted(zip(group, distances), key=lambda item: (item[1], item[0][1]))
-        shown = ordered[:8]
+        shown = ordered
         ccaa = Counter(row[6] or "No determinada" for row in group).most_common(1)[0][0]
         importe = sum(float(row[2] or 0) for row in group)
         alert = {
@@ -2192,13 +2221,17 @@ def self_check() -> None:
     assert "nombre normalizado" in motivo.lower()
     assert days_between("2020-01-01", "2020-06-29") == 180
     assert shift_day("2020-01-01", -1) == "2019-12-31"
-    assert clasificar_umbral(39669.42) == ("obra", OBRA_UMBRAL)
-    assert clasificar_umbral(36000) == ("obra", OBRA_UMBRAL)
-    assert clasificar_umbral(40000) is None
-    assert clasificar_umbral(14999) == ("servicios", SERVICIO_UMBRAL)
-    assert clasificar_umbral(13500) == ("servicios", SERVICIO_UMBRAL)
-    assert clasificar_umbral(13499.99) is None
-    assert clasificar_umbral(15000) is None
+    assert clasificar_umbral(39669.42, "3", "award_tax_exclusive") == ("obra", OBRA_UMBRAL)
+    assert clasificar_umbral(36000, "3", "award_tax_exclusive") == ("obra", OBRA_UMBRAL)
+    assert clasificar_umbral(40000, "3", "award_tax_exclusive") is None
+    assert clasificar_umbral(14999, "2", "award_tax_exclusive") == ("servicios", SERVICIO_UMBRAL)
+    assert clasificar_umbral(13500, "2", "award_tax_exclusive") == ("servicios", SERVICIO_UMBRAL)
+    assert clasificar_umbral(13499.99, "2", "award_tax_exclusive") is None
+    assert clasificar_umbral(15000, "2", "award_tax_exclusive") is None
+    assert clasificar_umbral(39669, "2", "award_tax_exclusive") is None
+    assert clasificar_umbral(14999, "2", "award_payable") is None
+    assert clasificar_umbral(14999, "2", "budget_tax_exclusive") is None
+    assert clasificar_umbral(14999, "", "award_tax_exclusive") is None
     alto = puntuacion_umbral(295, 295, 39669.42 / OBRA_UMBRAL)
     bajo = puntuacion_umbral(5, 1, 0.91)
     assert alto >= 90
@@ -2211,7 +2244,7 @@ def self_check() -> None:
           dir3 TEXT, padres TEXT, tipo_poder TEXT, fecha TEXT, anio INTEGER, importe REAL,
           procedimiento TEXT, procedimiento_nombre TEXT, menor INTEGER, sin_concurrencia INTEGER,
           emergencia INTEGER, titulo TEXT, url TEXT, fuente TEXT, updated TEXT, entrada_id TEXT,
-          fecha_tipo TEXT
+          fecha_tipo TEXT, importe_fuente TEXT DEFAULT 'unknown', tipo_contrato TEXT DEFAULT ''
         )
         """
     )
@@ -2256,6 +2289,7 @@ def self_check() -> None:
         """,
         (canon("Diputación de Ourense"),),
     )
+    probe.execute("UPDATE placsp_contrato SET tipo_contrato = '3', importe_fuente = 'award_tax_exclusive' WHERE expediente LIKE 'EXP-%'")
     found = build_menor_umbral(probe)
     assert found == 1
     stored = probe.execute(

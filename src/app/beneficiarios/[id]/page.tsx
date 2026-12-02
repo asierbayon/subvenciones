@@ -54,8 +54,7 @@ const VinculoBlock = ({ rows }: { rows: VinculoAlert[] }) => {
         </Link>
       </div>
       <AlertBanner>
-        Coincidencia por nombre (≥ 85 % de confianza) con un cargo público del organismo concedente. Puede haber
-        homónimos.
+        Coincidencia por nombre con un cargo público del organismo concedente. Puede haber homónimos y las fechas societarias pueden ser desconocidas.
       </AlertBanner>
       <ul className="grid gap-4">
         {rows.map((alert) => (
@@ -65,9 +64,7 @@ const VinculoBlock = ({ rows }: { rows: VinculoAlert[] }) => {
               badges={
                 <>
                   <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
-                  <Badge tone="accent">
-                    Confianza {Math.round(alert.confianza * 100).toLocaleString("es-ES")} %
-                  </Badge>
+                  <Badge tone="accent">Coincidencia por nombre</Badge>
                 </>
               }
               title={alert.politicoNombre}

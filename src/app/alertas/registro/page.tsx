@@ -113,7 +113,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
         <p>Beneficiarios con distinto NIF que cobran del mismo organismo y comparten persona o domicilio en el BORME.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
-        Dos administradores pueden ser homónimos y una gestoría puede agrupar domicilios sin que exista concertación.
+        Un nombre o domicilio compartido es contexto, no demuestra identidad, propiedad común ni concertación. Una gestoría puede agrupar domicilios de empresas sin relación.
       </AlertBanner>
       <AlertFilterForm
         action="/alertas/registro"

@@ -17,10 +17,11 @@ import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { verifiedExit } from "@/lib/evidence-quality";
 import { listPuertas, type PuertaAlert } from "@/lib/puertas";
 
 const TIPOS = [
-  { value: "despues", label: "Después del cese" },
+  { value: "despues", label: "Después de la fecha usada" },
   { value: "durante", label: "Durante el mandato" },
 ];
 
@@ -44,7 +45,7 @@ const COHERENCIA: Record<string, string> = {
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Patrón detectado",
-    text: "Un cargo deja el órgano y, en los 4 años siguientes, el BORME le nombra administrador o consejero en una sociedad que cobró ayudas o contratos de ese órgano.",
+    text: "Coincidencias de nombre entre cargos públicos y nombramientos en sociedades que recibieron ayudas o contratos; algunas fechas de cese son hipótesis.",
   },
   {
     label: "Ceses supuestos",
@@ -60,7 +61,6 @@ const roleLabel = (rol: string) => ROLES[rol] ?? rol;
 
 const coherenciaLabel = (value: string) => COHERENCIA[value] ?? value;
 
-const scoreLabel = (value: number) => `${Math.round(value * 100).toLocaleString("es-ES")} %`;
 
 const CompanyName = ({ alert }: { alert: PuertaAlert }) => {
   if (!alert.beneficiarioId) {
@@ -75,9 +75,9 @@ const CompanyName = ({ alert }: { alert: PuertaAlert }) => {
 
 const connectorText = (alert: PuertaAlert) => {
   if (alert.tipo === "durante") {
-    return "Durante el mandato";
+    return "Dentro del período usado";
   }
-  return `+${formatNumber(alert.dias)} días tras cese`;
+  return verifiedExit(alert.supuesto) ? `+${formatNumber(alert.dias)} días tras cese publicado` : "Cese no verificado";
 };
 
 const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
@@ -97,13 +97,13 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
               badges={
                 <>
                   {alert.tipo === "durante" ? (
-                    <Badge tone="accent">Durante el mandato</Badge>
+                    <Badge tone="accent">Dentro del período usado</Badge>
                   ) : (
-                    <Badge tone="terra">Después del cese</Badge>
+                    <Badge tone="terra">{verifiedExit(alert.supuesto) ? "Tras cese publicado" : "Cese no verificado"}</Badge>
                   )}
                   <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
                   <Badge>{coherenciaLabel(alert.coherencia)}</Badge>
-                  <Badge>Puntuación {scoreLabel(alert.puntuacion)}</Badge>
+                  <Badge>Coincidencia por nombre</Badge>
                 </>
               }
               title={alert.politicoNombre}
@@ -165,11 +165,11 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
                   left={{
                     eyebrow: "1. Cargo público",
                     title: partyText,
-                    detail: `Cese supuesto: ${formatDate(alert.cese)}`,
+                    detail: `${verifiedExit(alert.supuesto) ? "Cese publicado" : "Fecha supuesta"}: ${formatDate(alert.cese)}`,
                     dates: `Mandato: ${formatDate(alert.mandatoDesde)} – ${formatDate(alert.mandatoHasta)}`,
                   }}
                   right={{
-                    eyebrow: "2. Entra en la sociedad",
+                    eyebrow: "2. Nombramiento societario",
                     title: alert.adminCargo || "Administrador",
                     detail: `${alert.adminNombre} · ${alert.empresa}`,
                     dates: `Nombramiento BORME: ${formatDate(alert.nombramiento)}`,
@@ -225,7 +225,7 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Puertas giratorias" title="Falta calcular este indicador">
+      <PageIntro eyebrow="Trayectorias por verificar" title="Falta calcular este indicador">
         <p>
           Hace falta el índice, los cargos y el extracto del BORME con la tabla <code>acto</code> (fechas de anuncio).
           En la raíz del proyecto: <code>python3 pipeline/puertas_giratorias.py</code>. No reconstruye la base ni vuelve
@@ -237,8 +237,8 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
 
   return (
     <>
-      <PageIntro eyebrow="Puertas giratorias" title="Quien deja el cargo y entra en la empresa que cobró">
-        <p>Cargos públicos nombrados administradores en empresas que cobraron ayudas o contratos de su antiguo órgano.</p>
+      <PageIntro eyebrow="Trayectorias por verificar" title="Coincidencias entre cargos públicos y sociedades">
+        <p>Nombres coincidentes en cargos públicos y sociedades que recibieron ayudas o contratos. El cese puede no estar verificado.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
         Un homónimo puede coincidir en el nombre y quien repitió en 2023 puede salir como cesado. No demuestra que

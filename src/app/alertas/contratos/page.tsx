@@ -9,7 +9,7 @@ import { listContratos } from "@/lib/contratos";
 import { formatNumber } from "@/lib/format";
 
 const TIPOS = [
-  { value: "menor_umbral", label: "Menores bajo el umbral" },
+  { value: "menor_umbral", label: "Patrones de importes de menores" },
   { value: "menor", label: "Contrato menor" },
   { value: "sin_concurrencia", label: "Sin convocatoria abierta" },
   { value: "mismo_organo", label: "Mismo órgano" },
@@ -23,8 +23,8 @@ const BASE_METHODOLOGY: MethodologyItem[] = [
     text: "Mismo NIF con subvención y adjudicación de la PLACSP en menos de 180 días del mismo órgano o su jerarquía (o misma administración si es menor o sin concurrencia).",
   },
   {
-    label: "Menores bajo el umbral",
-    text: "Al menos 5 contratos menores del mismo órgano y adjudicatario en la banda del 90–100 % del tope (40.000 € obras, 15.000 € servicios/suministros sin IVA).",
+    label: "Patrones de importes de menores",
+    text: "Al menos 5 contratos menores del mismo órgano y adjudicatario en una banda numérica. Los datos históricos no identifican de forma fiable el tipo ni si el importe es adjudicación sin IVA; requieren comprobación.",
   },
 ];
 

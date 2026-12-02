@@ -2,6 +2,7 @@ import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
 import { parsePageNumber } from "@/lib/page-number";
+import { grantPatternExplanation, politicalNameExplanation } from "@/lib/evidence-quality";
 
 export const ALERT_PAGE_SIZE = 15;
 
@@ -535,7 +536,7 @@ export const listFraccionamiento = async (filters: AlertFilters) => {
     regla: asString(row.regla),
     umbral: asNumber(row.umbral),
     umbralCodigo: asString(row.umbral_codigo),
-    motivo: asString(row.motivo),
+    motivo: grantPatternExplanation(asNumber(row.n), asString(row.regla)),
     nif: asString(row.nif),
     beneficiarioId: asNumberOrNull(row.beneficiario_id),
     nombre: asString(row.nombre),
@@ -635,7 +636,7 @@ const mapVinculo = (row: Record<string, SQLOutputValue>, items: VinculoItem[]): 
   confianza: asNumber(row.confianza),
   lugares: asNumber(row.lugares),
   modo: asString(row.modo),
-  motivo: asString(row.motivo),
+  motivo: politicalNameExplanation(asString(row.admin_desde), asString(row.admin_hasta)),
   nif: asString(row.nif),
   beneficiarioId: asNumberOrNull(row.beneficiario_id),
   empresa: asString(row.empresa),

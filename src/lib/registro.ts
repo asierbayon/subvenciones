@@ -108,10 +108,8 @@ const withPeso = (where: string, includeVehicles: boolean) => {
   if (includeVehicles) {
     return where;
   }
-  if (where) {
-    return `${where} AND peso >= 1`;
-  }
-  return "WHERE peso >= 1";
+  const condition = "peso >= 1 AND motivo NOT LIKE '%La convocatoria es de IDAE o de incentivos regionales:%'";
+  return where ? `${where} AND ${condition}` : `WHERE ${condition}`;
 };
 
 export const listSociedades = async (filters: AlertFilters, includeVehicles = false) => {
@@ -307,7 +305,7 @@ export const countBormeAlerts = async () => {
   let sociedad = 0;
   try {
     sociedad = asNumber(
-      (db.prepare("SELECT COUNT(*) AS n FROM alert_borme_sociedad WHERE peso >= 1").get() as { n: number }).n,
+      (db.prepare("SELECT COUNT(*) AS n FROM alert_borme_sociedad WHERE peso >= 1 AND motivo NOT LIKE '%La convocatoria es de IDAE o de incentivos regionales:%'").get() as { n: number }).n,
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

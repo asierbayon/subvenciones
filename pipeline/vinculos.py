@@ -412,7 +412,7 @@ def motivo_de(
     frases = [
         f"El nombre del cargo societario «{admin.nombre}» ({sociedad}) coincide con {oficial.nombre}, {rol} de {oficial.cuerpo} ({fecha_es(oficial.desde)} a {fecha_es(oficial.hasta)}{partido}).",
         porque,
-        f"Confianza {confianza:.0%}.",
+        f"Puntuación descriptiva de coincidencia {confianza * 100:.0f}/100; no es una probabilidad de identidad.",
         "Indicador, no prueba: puede tratarse de un homónimo.",
     ]
     if lugares > 1:

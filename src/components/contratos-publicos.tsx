@@ -23,7 +23,7 @@ import {
 
 const nivelLabel = (nivel: string) => {
   if (nivel === "menor_umbral") {
-    return "Menores bajo el umbral";
+    return "Patrón de importes de menores";
   }
   if (nivel === "mismo_organo") {
     return "Mismo órgano";
@@ -39,10 +39,10 @@ const nivelLabel = (nivel: string) => {
 
 const bandaLabel = (codigo: string) => {
   if (codigo === "obra") {
-    return "Obras · tope 40.000 € sin IVA";
+    return "Referencia: 40.000 €";
   }
   if (codigo === "servicios") {
-    return "Servicios y suministros · tope 15.000 € sin IVA";
+    return "Referencia: 15.000 €";
   }
   return "Contrato menor";
 };
@@ -115,7 +115,7 @@ const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
             </AlertDisclosure>
           ) : null}
           <AlertDisclosure label="Explicación detallada">
-            <p className="text-xs leading-relaxed text-muted">{alert.motivo}</p>
+            <p className="text-xs leading-relaxed text-muted">Los datos históricos pueden no identificar el tipo de contrato ni la base del importe. La banda mostrada es descriptiva y no acredita que se aplique un umbral legal.</p>
           </AlertDisclosure>
         </>
       }
@@ -171,7 +171,7 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
         <AlertMetaRow items={[alert.organismo, alert.ccaa, <span key="nif" className="font-mono">{alert.nif}</span>]} />
       }
       metric={formatEuro(alert.importeContrato)}
-      metricLabel={`Adjudicado ${formatDate(alert.fechaContrato)}`}
+      metricLabel={`Importe publicado · ${formatDate(alert.fechaContrato)} (base no verificada)`}
       footer={
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -185,7 +185,7 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
             {alert.dir3 ? <span className="font-mono text-muted">DIR3 {alert.dir3}</span> : null}
           </div>
           {alert.items.length > 0 ? (
-            <AlertDisclosure label="Ver subvenciones en la ventana" count={alert.items.length}>
+            <AlertDisclosure label="Ver muestra de subvenciones en la ventana" count={alert.items.length}>
               <AlertEvidenceList
                 items={alert.items.map((item) => ({
                   key: String(item.concesionId),
@@ -207,10 +207,10 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
         connector={gapLabel(alert.dias)}
         connectorTone={alert.dias <= 30 ? "terra" : "accent"}
         left={{
-          eyebrow: "Contrato adjudicado",
+          eyebrow: "Contrato publicado",
           title: formatEuro(alert.importeContrato),
           detail: `${alert.procedimientoNombre} · ${alert.organoContrato}`,
-          dates: `Adjudicación: ${formatDate(alert.fechaContrato)}`,
+          dates: `Fecha del anuncio o adjudicación: ${formatDate(alert.fechaContrato)}`,
         }}
         right={{
           eyebrow: "Subvenciones del organismo",
@@ -252,7 +252,7 @@ const ContractLine = ({ row }: { row: ContratoRow }) => (
         </div>
       ) : null}
       {row.alerta && row.alerta.items.length > 0 ? (
-        <AlertDisclosure label="Ver concesiones vinculadas" count={row.alerta.items.length}>
+        <AlertDisclosure label="Ver muestra de concesiones vinculadas" count={row.alerta.items.length}>
           <AlertEvidenceList
             items={row.alerta.items.map((item) => ({
               key: String(item.concesionId),
@@ -310,7 +310,7 @@ export const ContratosPublicos = async ({
       <section className="mt-10">
         <h2 className="font-display text-xl font-bold tracking-tight text-ink">Contratos de estos beneficiarios</h2>
         <p className="mt-1 text-xs text-muted sm:text-sm">
-          Indicador, no prueba. Solo entran cruces ligados a una concesión de esta convocatoria, no todos los contratos
+          Indicador, no prueba. Solo entran cruces ligados a una concesión de esta convocatoria por NIF, nombre normalizado y fecha, no todos los contratos
           del organismo.
         </p>
         <ol className="mt-4 grid gap-4">

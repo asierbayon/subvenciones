@@ -4,9 +4,9 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| 1 | Correct contract aggregate/average; exact grant and call evidence; unbounded valid page navigation | In implementation |
-| 2 | Neutral amount patterns; explicit contract type/value provenance; political identity/date/public-ownership uncertainty; contextual low-capital/statistical signals | Pending |
-| 3 | Deduplicated entity/authority/period investigation queue; independent signal families; evidence quality distinct from heuristic priority; review notes/status and versioned exports | Pending |
+| 1 | Correct contract aggregate/average; exact grant and call evidence; unbounded valid page navigation | Live `e7fc2b9`; arithmetic, unrelated grant and page 401 checked |
+| 2 | Neutral amount patterns; explicit contract type/value provenance; political identity/date/public-ownership uncertainty; contextual low-capital/statistical signals | Reviewed; deployment pending. Historic detector rebuilds remain separate |
+| 3 | Deduplicated entity/authority/period investigation queue; independent signal families; evidence quality distinct from heuristic priority; review notes/status and versioned exports | In implementation |
 | 4 | Complete beneficiary/authority profiles; compact mobile navigation and progressive filters; active chips; coverage, aliases and data/build versions | Pending |
 | 5 | Official BDNS incremental reconciliation preserving historical snapshots; validated ownership and PLACSP enrichment; verified political terms; source coverage and failure reporting | Pending |
 | 6 | OCI authorisations, sanctions dates/scope and call documents where publicly retrievable; optional financial accounts with availability reporting | Pending |
@@ -29,3 +29,19 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 - BORME name matches, unknown appointments/cessations, unverified public ownership and corporate reorganisations require distinct uncertainty labels.
 - Legal form, shared director/address, capital ratios, direct-award procedure, calendar proximity and numerical distributions alone do not establish wrongdoing.
 - Financial records and external registers have their own publication, coverage and effective-date limits.
+
+## Detailed acceptance backlog
+
+- Preserve full underlying grant/contract identifiers while rendering bounded samples.
+- Preserve distinct source grant IDs even when their beneficiary, call, date, instrument and amount coincide; expose suspected duplicates instead of silently hiding them.
+- Canonical beneficiary names use a documented source policy and preserve all aliases; a local branch name must not imply that all NIF-wide funding belongs to that branch.
+- Beneficiary profiles surface every attributable detector, including repeated-amount patterns, while authority-only statistics remain authority context.
+- Authority profiles expose programmes, financing concentration and source coverage.
+- Cases disclose their entity, authority, period, distinct evidence, contextual signals, review reason and amount semantics; money is not double-counted across detectors.
+- Case filters include detector and review state; browser-local notes support saved, explained and identity-mismatch states, with versioned evidence export.
+- Navigation groups overview, exploration, investigations and methodology. Mobile filters collapse progressively, show active chips and keep the first result near the viewport.
+- Charts drill into their represented scope; data quality has a separate review queue.
+- Statistical cohorts disclose adequacy and programme/seasonality limitations; partial 2022 and calendar-window limits remain visible.
+- Fresh-source reconciliation stores retrieval time, official identifiers, raw response hash and source URL alongside its effective dates; historical and current names and authorities remain distinguishable.
+- PLACSP enrichment preserves actual contract type, CPV, bid count, deadlines, award amounts and amendments, plus missingness and collection population.
+- OCI authorisations, sanctions, verified terms and ownership never establish identity or historical applicability solely from a name or a current record.

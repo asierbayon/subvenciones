@@ -28,11 +28,11 @@ const ROLES = [
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Qué cruza",
-    text: "Administradores societarios del BORME con cargos electos y altos cargos del organismo que concede la ayuda, en fechas que se solapan.",
+    text: "Administradores societarios del BORME con cargos electos y altos cargos del organismo que concede la ayuda, con fechas societarias que pueden ser desconocidas.",
   },
   {
     label: "Filtro de confianza",
-    text: "Solo se muestran coincidencias con confianza ≥ 85 % y nombres que no aparecen en 3 o más órganos. Quedan fuera empresas municipales o públicas.",
+    text: "Se filtran coincidencias por una puntuación de nombre y frecuencia. No se ha verificado la titularidad pública o privada de las empresas.",
   },
   {
     label: "Límites",
@@ -42,7 +42,6 @@ const METHODOLOGY: MethodologyItem[] = [
 
 const roleLabel = (rol: string) => ROLES.find((item) => item.value === rol)?.label ?? rol;
 
-const confidenceLabel = (value: number) => `${Math.round(value * 100).toLocaleString("es-ES")} %`;
 
 const CompanyName = ({ alert }: { alert: VinculoAlert }) => {
   if (!alert.beneficiarioId) {
@@ -59,7 +58,7 @@ const companyTenure = (alert: VinculoAlert) => {
   if (!alert.adminDesde && !alert.adminHasta) {
     return "Sin fechas de nombramiento";
   }
-  return `${formatDate(alert.adminDesde)} – ${formatDate(alert.adminHasta)}`;
+  return `Eventos publicados: ${alert.adminDesde ? formatDate(alert.adminDesde) : "inicio desconocido"} – ${alert.adminHasta ? formatDate(alert.adminHasta) : "fin desconocido"}`;
 };
 
 const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
@@ -96,7 +95,7 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
   return (
     <>
       <PageIntro eyebrow="Vínculos políticos" title="Ayudas a sociedades de cargos del mismo órgano">
-        <p>Empresas cuyo administrador coincide con un cargo público del mismo organismo en fechas solapadas.</p>
+        <p>Nombres de cargos societarios y públicos coincidentes en el organismo que concede la ayuda; el solapamiento puede ser desconocido.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
         Un homónimo puede compartir nombre y apellidos. Esta coincidencia no implica intervención en el expediente ni
@@ -131,7 +130,7 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                   badges={
                     <>
                       <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
-                      <Badge tone="accent">Confianza {confidenceLabel(alert.confianza)}</Badge>
+                      <Badge tone="accent">Coincidencia por nombre</Badge>
                       {alert.lugares > 1 ? <Badge>Nombre repetido en otro órgano</Badge> : null}
                     </>
                   }

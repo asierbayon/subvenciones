@@ -2,6 +2,7 @@ import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { ALERT_PAGE_SIZE, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
+import { transitionExplanation } from "@/lib/evidence-quality";
 
 export type PuertaItem = {
   clase: string;
@@ -116,7 +117,7 @@ const mapAlert = (row: Record<string, SQLOutputValue>, items: PuertaItem[]): Pue
   confianzaNombre: asNumber(row.confianza_nombre),
   lugares: asNumber(row.lugares),
   modo: asString(row.modo),
-  motivo: asString(row.motivo),
+  motivo: transitionExplanation(asString(row.supuesto)),
   nif: asString(row.nif),
   beneficiarioId: asNumberOrNull(row.beneficiario_id),
   empresa: asString(row.empresa),

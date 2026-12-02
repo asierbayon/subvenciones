@@ -911,7 +911,8 @@ def self_check() -> None:
     assert alta == "2018-01-01" and accion_alta == "nombramiento"
     assert ultimo == "2021-03-01" and accion_ultimo == "reeleccion"
     assert cese == "2019-06-01"
-    assert reduce_acts([cargo_act("2019-01-01", "BORME-A-2019-9-28", "cese")])["cargos"] == []
+    solo_cese = reduce_acts([cargo_act("2019-01-01", "BORME-A-2019-9-28", "cese")])["cargos"]
+    assert len(solo_cese) == 1 and solo_cese[0][2] == "" and solo_cese[0][8] == "2019-01-01"
 
     with tempfile.TemporaryDirectory() as tmp:
         probe = sqlite3.connect(Path(tmp) / "dia.sqlite")
@@ -1084,7 +1085,7 @@ def reduce_acts(acts: list[Acto]) -> dict:
                 slot.cve_cese,
             )
             for (rol, key), slot in cargos.items()
-            if slot.fecha_alta
+            if slot.fecha_alta or slot.fecha_cese
         ],
     }
 
@@ -1849,7 +1850,10 @@ def ensure_match_schema(connection: sqlite3.Connection) -> None:
 
 
 def publish_borme_admins(connection: sqlite3.Connection) -> None:
-    """Names the political-link indicator reads. Dates are not in the aggregated acts."""
+    """Publish observed BORME role dates; absent or superseded events stay unknown."""
+    has_events = connection.execute(
+        "SELECT 1 FROM borme.sqlite_master WHERE type = 'table' AND name = 'persona_cargo'"
+    ).fetchone() is not None
     connection.executescript(
         """
         DROP TABLE IF EXISTS borme_admins;
@@ -1860,18 +1864,39 @@ def publish_borme_admins(connection: sqlite3.Connection) -> None:
           desde TEXT,
           hasta TEXT
         );
-        INSERT INTO borme_admins (nif, nombre, cargo, desde, hasta)
-        SELECT e.nif, p.nombre,
-               CASE WHEN p.rol = 'S' THEN 'Socio único' ELSE 'Administrador' END,
-               '', ''
-        FROM borme_persona p
-        JOIN borme_empresa e ON e.beneficiario_id = p.beneficiario_id
-        WHERE e.confianza IN ('alta', 'media')
-          AND p.kind = 'P'
-          AND e.nif != '';
-        CREATE INDEX IF NOT EXISTS idx_borme_admins_nif ON borme_admins(nif);
         """
     )
+    if has_events:
+        connection.execute(
+            """
+            INSERT INTO borme_admins (nif, nombre, cargo, desde, hasta)
+            SELECT e.nif, p.nombre,
+                   CASE WHEN p.rol = 'S' THEN 'Socio único' ELSE 'Administrador' END,
+                   CASE WHEN COALESCE(c.fecha_cese, '') != '' AND c.fecha_ultimo > c.fecha_cese
+                        THEN c.fecha_ultimo ELSE COALESCE(c.fecha_alta, '') END,
+                   CASE WHEN COALESCE(c.fecha_cese, '') != ''
+                              AND c.fecha_cese > COALESCE(c.fecha_ultimo, '')
+                              AND c.fecha_cese > COALESCE(c.fecha_alta, '')
+                        THEN c.fecha_cese ELSE '' END
+            FROM borme_persona p
+            JOIN borme_empresa e ON e.beneficiario_id = p.beneficiario_id
+            LEFT JOIN borme.persona_cargo c ON c.registro_key = e.registro_key
+              AND c.rol = p.rol AND c.nombre_key = p.nombre_key
+            WHERE e.confianza IN ('alta', 'media') AND p.kind = 'P' AND e.nif != ''
+            """
+        )
+    else:
+        connection.execute(
+            """
+            INSERT INTO borme_admins (nif, nombre, cargo, desde, hasta)
+            SELECT e.nif, p.nombre,
+                   CASE WHEN p.rol = 'S' THEN 'Socio único' ELSE 'Administrador' END, '', ''
+            FROM borme_persona p
+            JOIN borme_empresa e ON e.beneficiario_id = p.beneficiario_id
+            WHERE e.confianza IN ('alta', 'media') AND p.kind = 'P' AND e.nif != ''
+            """
+        )
+    connection.execute("CREATE INDEX idx_borme_admins_nif ON borme_admins(nif)")
     count = connection.execute("SELECT COUNT(*) FROM borme_admins").fetchone()[0]
     log(f"Administradores para vínculos políticos: {count}")
 
@@ -2259,7 +2284,7 @@ def build_sociedad_alerts(connection: sqlite3.Connection) -> None:
                 return (
                     0.25,
                     " La convocatoria es de IDAE o de incentivos regionales: una sociedad de proyecto con capital mínimo "
-                    "es el vehículo habitual, y esta señal pesa menos salvo que se acumule otra.",
+                    "puede ser un vehículo de proyecto; la señal de capital es contextual.",
                 )
             return 1.0, ""
 
@@ -2374,7 +2399,6 @@ def build_sociedad_alerts(connection: sqlite3.Connection) -> None:
         """
     )
     log(f"Sociedades señaladas: {len(alerts)}")
-    restore_stacked_peso(connection)
 
 
 def build_vinculo_alerts(connection: sqlite3.Connection) -> None:
@@ -2609,22 +2633,6 @@ def build_vinculo_alerts(connection: sqlite3.Connection) -> None:
         """
     )
     log(f"Vínculos: {len(alerts)}")
-    restore_stacked_peso(connection)
-
-
-def restore_stacked_peso(connection: sqlite3.Connection) -> None:
-    """A shared administrator is another signal, so the IDAE down-weight comes back."""
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(alert_borme_sociedad)")}
-    if "peso" not in columns or not table_exists(connection, "alert_borme_vinculo_miembro"):
-        return
-    connection.execute(
-        """
-        UPDATE alert_borme_sociedad
-        SET peso = 1
-        WHERE peso < 1
-          AND nif IN (SELECT nif FROM alert_borme_vinculo_miembro WHERE nif != '')
-        """
-    )
 
 
 def _columns(connection: sqlite3.Connection, table: str) -> set[str]:

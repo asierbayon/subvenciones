@@ -34,7 +34,7 @@ const METHODOLOGY: MethodologyItem[] = [
   },
   {
     label: "Vehículos de proyecto",
-    text: "En convocatorias de IDAE e incentivos regionales es habitual crear una sociedad vehículo con capital mínimo; se ocultan por defecto salvo señal adicional.",
+    text: "En convocatorias de IDAE e incentivos regionales es habitual crear una sociedad vehículo con capital mínimo; se incluyen al activar vehículos de proyecto.",
   },
   {
     label: "Cruce por nombre",
@@ -94,7 +94,7 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
         <p>Empresas constituidas poco antes de la ayuda, con capital mínimo o disueltas poco después según el BORME.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
-        El capital social no refleja el patrimonio ni la facturación. Una sociedad limitada con 3.000 € puede operar con
+        El capital social es contexto y no refleja el patrimonio ni la facturación. Una sociedad limitada con 3.000 € puede operar con
         total normalidad.
       </AlertBanner>
       <AlertTabs

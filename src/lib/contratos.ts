@@ -95,7 +95,7 @@ const mapAlert = (row: Record<string, SQLOutputValue>): ContratoAlert => ({
   id: asNumber(row.id),
   nivel: asString(row.nivel),
   via: asString(row.via),
-  motivo: asString(row.motivo),
+  motivo: "Cruce descriptivo por NIF, fecha y nombre de organismo o jerarquía. El nombre puede corresponder a más de una administración. La procedencia del importe y el tipo de fecha deben comprobarse en el anuncio original.",
   nif: asString(row.nif),
   beneficiarioId: asNumberOrNull(row.beneficiario_id),
   nombre: asString(row.nombre),
@@ -251,7 +251,7 @@ export const listContratos = async (filters: AlertFilters) => {
       for (const item of itemRows) {
         const alertId = asNumber(item.alert_id);
         const list = grouped.get(alertId) ?? [];
-        list.push(mapItem(item));
+        if (list.length < 8) list.push(mapItem(item));
         grouped.set(alertId, list);
       }
       for (const alert of alerts) {
@@ -322,7 +322,7 @@ export const contratosDeNif = async (nif: string) => {
       for (const item of itemRows) {
         const alertId = asNumber(item.alert_id);
         const list = grouped.get(alertId) ?? [];
-        list.push(mapItem(item));
+        if (list.length < 8) list.push(mapItem(item));
         grouped.set(alertId, list);
       }
       for (const alert of alerts) {
@@ -403,7 +403,7 @@ const loadAlertRows = (db: Awaited<ReturnType<typeof getDb>>, rows: Record<strin
   for (const item of itemRows) {
     const alertId = asNumber(item.alert_id);
     const list = grouped.get(alertId) ?? [];
-    list.push(mapItem(item));
+    if (list.length < 8) list.push(mapItem(item));
     grouped.set(alertId, list);
   }
   for (const alert of alerts) {

@@ -18,32 +18,12 @@ import { listFraccionamiento, parseAlertFilters, type AlertSearch } from "@/lib/
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
 const METHODOLOGY: MethodologyItem[] = [
-  {
-    label: "Reglas de umbral",
-    text: "Cada ayuda entre el 90 % y el 100 % del de minimis (200.000 €) en 90 días, o piezas de al menos 50.000 € que suman 190.000–200.000 € en 180 días.",
-  },
-  {
-    label: "Filtro de rareza",
-    text: "Misma convocatoria y mismo organismo. La mediana del bloque debe superar el percentil 75 de lo que ese organismo concede a entidades privadas.",
-  },
-  {
-    label: "Qué queda fuera",
-    text: "NIF públicos/asociativos (P, Q, S, R, G), universidades, importes idénticos, pagos de convocatorias distintas y meses con más de 3 beneficiarios en el mismo patrón.",
-  },
+  { label: "Referencia numérica", text: "Importes de 180.000–200.000 € en 90 días, o sumas de 190.000–200.000 € en 180 días. Son bandas exploratorias, no un límite legal acreditado." },
+  { label: "Alcance", text: "Se agrupan concesiones de la misma convocatoria y organismo. Las tablas antiguas pueden excluir entidades públicas, universidades o grupos numerosos; hay que reconstruirlas para ampliar la cobertura." },
+  { label: "Límites", text: "Sin conocer el régimen de la convocatoria y las reglas de acumulación no se puede concluir que sea de minimis ni que exista fraccionamiento." },
 ];
 
-const umbralLabel = (codigo: string, umbral: number) => {
-  if (codigo === "de_minimis") {
-    return `De minimis (${formatEuro(umbral)})`;
-  }
-  if (codigo === "contrato_menor_servicios") {
-    return `Menor servicios (${formatEuro(umbral)})`;
-  }
-  if (codigo === "contrato_menor_obras") {
-    return `Menor obras (${formatEuro(umbral)})`;
-  }
-  return formatEuro(umbral);
-};
+const umbralLabel = (_codigo: string, umbral: number) => `Referencia ${formatEuro(umbral)}`;
 
 const daysBetween = (start: string, end: string) => {
   const from = Date.parse(start);
@@ -75,7 +55,7 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Fraccionamiento" title="Falta calcular este indicador">
+      <PageIntro eyebrow="Patrones de importes" title="Falta calcular este indicador">
         <p>
           El índice de concesiones está, pero todavía no se ha generado la tabla de alertas. En la raíz del proyecto:{" "}
           <code>python3 pipeline/alerts.py fraccionamiento</code>.
@@ -86,12 +66,11 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
 
   return (
     <>
-      <PageIntro eyebrow="Fraccionamiento" title="Varias ayudas justo por debajo de un umbral">
-        <p>Entidades privadas que encadenan ayudas de la misma convocatoria muy cerca del límite de minimis.</p>
+      <PageIntro eyebrow="Patrones de importes" title="Patrones de importes en una misma convocatoria">
+        <p>Concesiones agrupadas por beneficiario y convocatoria cerca de una referencia numérica.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
-        Un beneficiario puede cobrar varias ayudas regulares. Esta señal solo ordena cercanía al umbral y concentración
-        en el tiempo.
+        Un beneficiario puede recibir varias ayudas regulares. La referencia numérica no acredita un límite aplicable.
       </AlertBanner>
       <AlertFilterForm
         action="/alertas/fraccionamiento"
@@ -124,9 +103,9 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
                     <>
                       <Badge tone="terra">{umbralLabel(alert.umbralCodigo, alert.umbral)}</Badge>
                       <Badge tone="accent">
-                        {alert.regla === "suma" ? "Suma cerca del tope" : "Piezas en banda 90–100 %"}
+                        {alert.regla === "suma" ? "Suma en banda" : "Piezas en banda 90–100 %"}
                       </Badge>
-                      <Badge>{Math.round(alert.puntuacion)}/100 pts</Badge>
+                      <Badge>Índice descriptivo: {Math.round(alert.puntuacion)} pts</Badge>
                     </>
                   }
                   title={
@@ -170,9 +149,9 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
                     <AlertMeter
                       percent={proximityPct}
                       tone="terra"
-                      label={alert.regla === "suma" ? "Suma frente al umbral" : "Importe medio frente al umbral"}
+                      label={alert.regla === "suma" ? "Suma frente a la referencia" : "Importe medio frente a la referencia"}
                       valueLabel={`${Math.round(proximityPct)} % de ${formatEuro(alert.umbral)}`}
-                      ariaLabel={`Cercanía al umbral: ${Math.round(proximityPct)} por ciento`}
+                      ariaLabel={`Cercanía a la referencia: ${Math.round(proximityPct)} por ciento`}
                     />
                     <AlertFactStrip
                       columns={4}
@@ -195,7 +174,7 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
                         {
                           label: "Habitual organismo (p75)",
                           value: alert.medianaOrganismo > 0 ? formatEuro(alert.medianaOrganismo) : "—",
-                          hint: "Referencia a privados",
+                          hint: "Referencia histórica a privados",
                         },
                       ]}
                     />
