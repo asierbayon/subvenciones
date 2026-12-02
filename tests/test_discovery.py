@@ -1,0 +1,79 @@
+import sqlite3
+import unittest
+from pipeline.discovery import informative_title, materialize
+
+
+class DiscoveryTest(unittest.TestCase):
+    def setUp(self):
+        self.db=sqlite3.connect(':memory:')
+        self.db.executescript('''CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT);
+          INSERT INTO meta VALUES ('source_record_policy','distinct_id_v1'),('detectors_stale','0'),('detector_generation','g'),('case_detector_generation','g'),('case_projection_version','authority-year-case-v3'),('case_projection_at','c'),('programme_share_generation','g'),('programme_share_revision','p'),('case_programme_share_revision','p'),('case_procurement_lead_revision','l');
+          CREATE TABLE placsp_meta(key TEXT PRIMARY KEY,value TEXT);
+          INSERT INTO placsp_meta VALUES ('generado','x'),('procurement_legacy_lead_source_generation','x'),('procurement_legacy_lead_version','title-dir3-90d-v2'),('procurement_legacy_lead_revision','l');
+          CREATE TABLE borme_meta(clave TEXT,valor TEXT); INSERT INTO borme_meta VALUES ('generado_en','b');
+          CREATE TABLE case_grant(case_key TEXT,concesion_id INTEGER);
+          CREATE TABLE case_record(key TEXT,nombre TEXT,organismo TEXT,nif TEXT);
+          CREATE TABLE case_procurement_lead(case_key TEXT,lead_key TEXT);
+          CREATE TABLE procurement_legacy_lead(key TEXT,nif TEXT,dir3 TEXT);
+          CREATE TABLE procurement_legacy_lead_window(window_key TEXT,lead_key TEXT,desde TEXT,hasta TEXT,n INTEGER);
+          CREATE TABLE procurement_legacy_lead_window_item(window_key TEXT,entrada_id TEXT);
+          CREATE TABLE procurement_legacy_lead_item(lead_key TEXT,entrada_id TEXT,fecha TEXT,titulo TEXT,url TEXT,fecha_tipo TEXT);
+          CREATE TABLE programme_share(key TEXT,call_id INTEGER,nif TEXT,beneficiario_id INTEGER,anio_anterior INTEGER,anio_actual INTEGER,importe_anterior REAL,importe_actual REAL,total_anterior REAL,total_actual REAL,cuota_anterior REAL,cuota_actual REAL);
+          CREATE TABLE programme_share_item(pattern_key TEXT,grant_id INTEGER);
+          CREATE TABLE beneficiario(id INTEGER,persona_id INTEGER); CREATE TABLE lut_persona(id INTEGER,nif TEXT);
+          CREATE TABLE lut_instrumento(id INTEGER,slug TEXT); INSERT INTO lut_instrumento VALUES (1,'subvencion');
+          CREATE TABLE concesion(id INTEGER,id_convocatoria INTEGER,anio INTEGER,beneficiario_id INTEGER,importe REAL,instrumento_id INTEGER,fecha TEXT);
+          CREATE INDEX idx_con_conv ON concesion(id_convocatoria,fecha);
+          CREATE TABLE borme_empresa(beneficiario_id INTEGER,nif TEXT,confianza TEXT,n_candidatas INTEGER,registro_key TEXT,fecha_constitucion TEXT,fuente_const TEXT,fecha_disolucion TEXT,fuente_dis TEXT,cierre TEXT);
+          CREATE TABLE convocatoria(id INTEGER,titulo TEXT,codigo_bdns TEXT);
+          INSERT INTO case_record VALUES ('p','Empresa útil','Organismo','B44728491'),('old','Empresa útil','Organismo','B44728491'),('new','Empresa útil','Organismo','B44728491');
+          INSERT INTO case_procurement_lead VALUES ('p','lead'); INSERT INTO procurement_legacy_lead VALUES ('lead','B44728491','A12345678');
+          INSERT INTO procurement_legacy_lead_window VALUES ('w','lead','2020-01-01','2020-01-10',3);
+          INSERT INTO procurement_legacy_lead_window_item VALUES ('w','a'),('w','b'),('w','c');
+          INSERT INTO procurement_legacy_lead_item VALUES ('lead','a','2020-01-01','Servicio conserjería edificio escolar','https://example.org/a','adjudicacion'),('lead','b','2020-01-02','Servicio conserjería edificio escolar','https://example.org/b','publicacion'),('lead','c','2020-01-10','Servicio conserjería edificio escolar','https://example.org/c','publicacion');
+          INSERT INTO lut_persona VALUES (1,'B44728491'),(2,'B98932379'),(3,'A58818501');
+          INSERT INTO beneficiario VALUES (1,1),(2,2),(3,3);
+          INSERT INTO concesion VALUES (1,10,2020,1,10000,1,'2020-01-01'),(2,10,2020,2,45000,1,'2020-01-01'),(3,10,2020,3,45000,1,'2020-01-01'),
+            (4,10,2021,1,60000,1,'2021-01-01'),(5,10,2021,2,20000,1,'2021-01-01'),(6,10,2021,3,20000,1,'2021-01-01');
+          INSERT INTO programme_share VALUES ('share',10,'B44728491',1,2020,2021,10000,60000,100000,100000,.1,.6);
+          INSERT INTO programme_share_item VALUES ('share',1),('share',4);
+          INSERT INTO case_grant VALUES ('old',1),('new',4);''')
+    def tearDown(self): self.db.close()
+    def test_distinct_evidence_and_growth_with_two_year_links(self):
+        self.assertEqual(materialize(self.db),2)
+        self.assertEqual(self.db.execute('SELECT kind,case_key,other_case_key FROM discovery_lead ORDER BY rank').fetchall(),[('programme','new','old'),('procurement','p','')])
+    def test_pool_collapse_and_generic_title_are_excluded(self):
+        self.db.execute('UPDATE programme_share SET total_actual=40000')
+        self.db.execute("UPDATE procurement_legacy_lead_item SET titulo='Cuota fija mensual'")
+        self.assertEqual(materialize(self.db),0)
+    def test_title_alone_is_not_an_identity(self):
+        self.assertFalse(informative_title('Aurea Energia SL B65552432','Aurea Energia'))
+        self.assertFalse(informative_title('Facturación de copias','Empresa útil'))
+        self.assertTrue(informative_title('Conserjería edificio escolar','Empresa útil'))
+        self.assertFalse(informative_title('Consumo de Aquaservice 20 litros','Empresa útil'))
+
+    def test_two_registry_dates_can_qualify_without_large_award(self):
+        self.db.execute("INSERT INTO borme_empresa VALUES (1,'B44728491','alta',1,'HOJA','2019-12-01','BORME-A-2019-1','2020-12-01','BORME-A-2020-2','voluntaria')")
+        self.db.execute("INSERT INTO convocatoria VALUES (10,'Ayuda a nuevas empresas','42')")
+        self.assertEqual(materialize(self.db),3)
+        import json
+        row=self.db.execute("SELECT info_json FROM discovery_lead WHERE kind='young'").fetchone()
+        info=json.loads(row[0]);self.assertEqual(info['grant_amount'],10000)
+        self.assertEqual(info['dissolution_cve'],'BORME-A-2020-2')
+        self.assertEqual(info['identity'],'name_match_unverified')
+        self.assertTrue(info['expected_scheme_terms'])
+        self.assertEqual([r[0] for r in self.db.execute('SELECT kind FROM discovery_lead ORDER BY rank LIMIT 3')],['programme','procurement','young'])
+
+    def test_merger_is_not_scored_as_dissolution(self):
+        self.db.execute("INSERT INTO borme_empresa VALUES (1,'B44728491','alta',1,'HOJA','2019-12-01','BORME-A-2019-1','2020-12-01','BORME-A-2020-2','fusion')")
+        materialize(self.db)
+        import json
+        info=json.loads(self.db.execute("SELECT info_json FROM discovery_lead WHERE kind='young'").fetchone()[0])
+        self.assertEqual(info['dissolution_cve'],'')
+
+    def test_source_generation_mismatch_fails_closed(self):
+        self.db.execute("UPDATE meta SET value='different' WHERE key='programme_share_generation'")
+        with self.assertRaises(ValueError): materialize(self.db)
+
+
+if __name__=='__main__': unittest.main()
