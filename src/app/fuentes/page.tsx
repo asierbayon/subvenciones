@@ -5,7 +5,7 @@ import { guard } from "@/lib/db";
 import { sourceStatus } from "@/lib/official-sources";
 
 const names: Record<string,string> = {grants:"BDNS · concesiones recientes",call:"BDNS · convocatoria y documentos",sanctions:"BDNS · sanciones",invente:"INVENTE · entidades",oci:"OCI · autorizaciones"};
-const dateTime = (value:string) => {const parsed=new Date(value);return Number.isNaN(parsed.valueOf()) ? value : new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeStyle:'short'}).format(parsed);};
+const dateTime = (value:string) => {const parsed=new Date(value);return Number.isNaN(parsed.valueOf()) ? value : `${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(parsed)} UTC`;};
 const coverageText = (coverage: Record<string,unknown>) => {
   const count = typeof coverage.returned === "number" ? coverage.returned.toLocaleString("es-ES") : "—";
   if (coverage.bounded) return `${count} registros en la página consultada; el servicio declara ${Number(coverage.reported_total ?? 0).toLocaleString("es-ES")} en total. Se conservaron ${Number(coverage.retained_legal_entities ?? 0).toLocaleString("es-ES")} registros con identificador de entidad jurídica válido.`;

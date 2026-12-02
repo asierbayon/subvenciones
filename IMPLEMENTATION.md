@@ -19,9 +19,9 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 - [x] Run reviewed official adapters against live endpoints on staging and verify request-scoped coverage, reconciliation, snapshots and UI (31 current corporate grants, one call, four sanctions, 10,084 inventory observations and 644 authorisations).
 - [x] Implement compact mobile navigation/filters, chart drilldowns, methodology and separate data-quality views. Staged 390 px check passed; final release smoke remains.
 - [x] Implement and review repeated similar-object episodes, strict CPV windows, peer comparisons, programme share changes, bounded registry recovery and sanction interval checks, with eligibility coverage and positive/negative fixtures.
-- [ ] Complete staged additive execution and independently inspect actual coverage. CPV and peer case/export presentation is implemented and reviewed; legacy data remains ineligible for those producers.
+- [x] Complete staged additive execution and independent source/count checks. CPV and peer case/export presentation is implemented and reviewed; legacy data remains ineligible for those producers.
 - [x] Preserve CPV, bid counts, deadlines, award-value basis and amendments in the reviewed fresh importer; blocked PLACSP refresh means these detectors remain unevaluated on legacy data.
-- [x] Expose dated inventory observations and complete BORME alias-aware rematching/reconciliation; current snapshots do not establish earlier ownership or uninterrupted appointments. Baseline-to-final audit: 8,591 gained, 344 lost, 0 changed registry, 94 changed details, 0 contradictory NIFs; independent sample review pending.
+- [x] Expose dated inventory observations and complete BORME alias-aware rematching/reconciliation; current snapshots do not establish earlier ownership or uninterrupted appointments. Baseline-to-final audit: 8,591 gained, 344 lost, 0 changed registry, 94 changed details, 0 contradictory NIFs; independent gained/lost/changed samples reviewed; the comparison covers all changes since the baseline, not just aliases.
 - [x] Implement deterministic stratified flagged/unflagged review exports and documented local outcomes. Precision and recall remain **unmeasured** until adjudicated labels exist; unflagged is not a truth label.
 - [x] Expose financial-account non-coverage and test official-term access limitations without inventing accounts, dates or eligibility.
 
@@ -81,3 +81,12 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 - Smoke-test the pinned release against the staged database before changing service overrides. Save the prior `release.conf` and `db.conf`, update both for the reviewed deployment, reload systemd and restart `faro`, then verify external responses and actual evidence examples.
 - The immutable initial backup is `/opt/faro-deployments/20261202-baseline`. Previous release overrides are also retained per deployment. Rollback restores the paired previous release and database overrides, reloads systemd and restarts the service; do not modify the baseline in place.
 - Final live SHA and database path: pending the release lead's cutover verification.
+
+## Staged additive acceptance (2026-12-02)
+
+- 3,914 procurement episodes preserve 7,340 original windows, 39,774 window memberships and 24,549 unique episode references. Independent validation found no missing references, incorrect dates or windows exceeding 90 days. A merged episode may span longer.
+- 63 observed programme-share changes from 101,107 eligible beneficiary pairs preserve 362 grant references; independent checks found no mismatched beneficiary, call, year, instrument, amount or denominator.
+- All 22 selected BORME documents were fetched and their hashes independently verified. None of 25 selected associations established the exact NIF/act evidence required for an extinction lead. This was bounded source verification, not a comprehensive registry clearance.
+- Four captured sanction intervals begin in March 2024, with zero overlaps in the historical grant snapshot. Legal scope is not inferred.
+- Current municipal service: maintenance response; two election-source checks: HTTP 403. No term dates inferred. Legacy procurement lacks the documented enriched fields needed to evaluate CPV or peer detectors.
+- Final case materialization, calibration export and production acceptance remain separate release steps.
