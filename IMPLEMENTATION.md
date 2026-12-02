@@ -80,7 +80,7 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 - Once the base is validated, set its nonempty `detector_generation` once and `detectors_stale=0`. Run source-scoped additive detectors and their revision capture, then coverage, cases, and optional calibration. Changing the base generation afterwards invalidates the derived materializations.
 - Smoke-test the pinned release against the staged database before changing service overrides. Save the prior `release.conf` and `db.conf`, update both for the reviewed deployment, reload systemd and restart `faro`, then verify external responses and actual evidence examples.
 - The immutable initial backup is `/opt/faro-deployments/20261202-baseline`. Previous release overrides are also retained per deployment. Rollback restores the paired previous release and database overrides, reloads systemd and restarts the service; do not modify the baseline in place.
-- Live application: `7f8091598ca666077a844382ab46e8288ec4df05`; `BDNS_DB=/opt/faro-deployments/distinct-source-records/bdns.sqlite`. Cutover verified 2026-12-02 at 11:39 UTC. Paired rollback overrides: `/opt/faro-deployments/7f80915-production`. Documentation-only commits after this revision do not change the running application.
+- Live application: `238672d68f43bdd92ce4344cc8ea55fac7a7b35c`; `BDNS_DB=/opt/faro-deployments/discovery-20261202/bdns.sqlite`. Discovery cutover verified on 2026-12-02. Paired rollback overrides: `/opt/faro-deployments/discovery-20261202/previous-release.conf` and `previous-db.conf`. The prior corrected-data release was `7f80915`, verified at 11:39 UTC, with its own rollback at `/opt/faro-deployments/7f80915-production`. Documentation-only commits do not change the running application.
 
 ## Staged additive acceptance (2026-12-02)
 
@@ -100,8 +100,35 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 - The first case build was interrupted and rolled back after a view-expanded query plan scanned the grant corpus. Reviewed `7f80915` replaces it with source-first primary-key lookups and stage progress reporting; no detector rules or base generation changed. The optimized unique-grant stage completed in 3.8 seconds.
 - Live application revision is `7f80915`. Staged local review status/notes persisted across reload, saved filtering worked, and a procurement case export retained complete references, windows, hashes and versions; temporary acceptance notes were removed.
 
-## Production acceptance
+## Initial production acceptance
 
 The deployment lead verified the live Caddy endpoint and application at 11:39 UTC on 2026-12-02. `/fuentes` returned HTTP 200 and the exact application revision; the default verification queue showed 52,141 cases, beneficiary 232237 showed 13 attributable cases, and the live 320 px layout had no horizontal overflow. The prior release/database overrides are preserved together for rollback.
 
 There are no qualified high/normal-priority cases in this generation. Source-verification candidates remain unverified, and the 2,834-row calibration sample has no adjudicated labels or measured precision/recall. Bulk PLACSP refresh remains blocked by the tested endpoint/network failures; verified current municipal terms remain unavailable from maintenance/403 responses. The enriched CPV/peer importers and projections are implemented and tested but not evaluated on the retained legacy procurement capture. Financial accounts were not incorporated or evaluated.
+
+## Discovery-first revision (requested after initial rollout)
+
+The initial queue made confidence a prerequisite for the first screen and hid useful investigative leads. The follow-up separates editorial relevance from evidence confidence: the homepage and default investigations feed surface concrete, scoped questions, while the full case catalogue and aggregate dashboard remain accessible.
+
+- Reviewed additive producer `8e6a350` creates versioned discovery leads without changing case keys, detector outputs, existing notes or calibration labels. Real-data ranking passed independent review; final mobile/interface acceptance and rollout are pending.
+- Procurement narratives use one actual short window, its distinct source folders and recorded date roles; they never substitute the longer episode's count or amount. Routine billing and identity-only titles do not drive the featured feed. Support is capped and families/entities interleaved.
+- Programme comparisons require recipient amount growth, populated cohorts in both years and at least half the previous observed pool. Each card preserves the actual denominator change; this is an editorial heuristic, not a legal or confidence threshold.
+- Dated registry leads retain the name-match uncertainty, exact grant, recorded event dates/types and source CVEs. Expected startup programmes reduce prominence; merger/scission does not receive a dissolution bonus. Low capital or absolute spending alone does not qualify a story.
+- First two isolated rankings were rejected for ordinary supplies, institutional transfers and weak date narratives. The final selection uses positive object specificity, exact buyer/object and beneficiary diversity, source date roles, transparent context discounts and a separate foreground band; broad eligible leads remain browsable.
+- Bounded official enrichment captured 30 of 30 selected CVEs. Independent checks verified all hashes and document metadata and 28 exact article/sheet/date-role matches. Three associations did not match. Featured timelines use the same article; seven dates corrected the earlier compact extract by separating inscription from publication. Name-to-NIF identity remains unverified.
+- Validated projection: 3,614 discovery leads, including 61 in the foreground band (2 programme comparisons, 24 procurement windows, 35 source-supported registry timelines). These are editorial leads, not risk probabilities or legal conclusions. Existing 63,075 cases and calibration labels remain unchanged.
+- Reviewed examples: AGALSA’s observed share rises from 3.0% to 58.5% with nine recipients in both years; Astilleros Armón rises from 7.0% to 53.5% with eight recipients; a hospital has 14 anaesthesiology dossiers in one actual window; DOITPLENOPTIC has an exact €76,320 grant followed 38 days later by a verified voluntary-dissolution inscription in a name-matched registry sheet.
+- Full Python suite: 96 distinct tests. TypeScript, relevant lint and local production build checks are part of final acceptance. The default mobile feed collapses filters/review controls; a selected lead keeps its scoped narrative and sources ahead of collapsed full-case context.
+- Live discovery application: `238672d68f43bdd92ce4344cc8ea55fac7a7b35c`; discovery projection and capture code: `91858cec5eb3bb180dfac8102770daf4327482a2`. Live database: `/opt/faro-deployments/discovery-20261202/bdns.sqlite`. Mobile/interface acceptance and production cutover passed. Caddy and external HTTP returned200 with the three featured leads; the service is active with zero unexpected restarts.
+- Discovery rollback preserves the paired overrides at `/opt/faro-deployments/discovery-20261202/previous-release.conf` and `previous-db.conf`; restore both together, reload systemd and restart `faro`. The original baseline and prior distinct-record database remain unchanged.
+
+### Discovery interface acceptance
+
+- At 390 px the default feed's first lead moved from 820 px to 404 px. No horizontal overflow at 320/390 px; the homepage's first card begins at 426 px at 320 px. All three featured desktop cards are visible in the first viewport.
+- Search, type filters, recent sorting/pagination, browser-local notes/status, the three legacy case scopes, detector catalogue and moved `/explorar/panel` passed. Case note keys and old deep links remain unchanged.
+- Selected procurement export preserved 14 unique source dossiers from the exact award-date window; the programme export preserved 11 selected grant IDs from both years; the registry export preserved its exact-act receipt and producer SHA. Wider case context is collapsed on selected-lead pages and retained in full exports.
+- Supported registry source copy shows the announcement number, actual event type(s), inscription/publication role and dates and official link. Only the cross-source name-to-NIF identity remains uncertain; unsourced rows retain the extract caveat.
+
+### Discovery production acceptance
+
+The release owner verified application `238672d` paired with the discovery database through Caddy and external HTTP. The complete index retains 63,075 cases and 3,614 discovery leads (2,938 procurement, 7 programme comparisons, 669 registry), with zero orphan case references. The homepage now opens with concrete leads, and `/alertas` defaults to investigative discovery rather than the empty documented-priority category. The original detector pages, case links, review state and calibration remain available.
