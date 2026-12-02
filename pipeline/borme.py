@@ -39,6 +39,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import groupby
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1728,6 +1729,7 @@ def drop_alert_tables(connection: sqlite3.Connection) -> None:
         DROP TABLE IF EXISTS alert_borme_sociedad_item;
         DROP TABLE IF EXISTS alert_borme_sociedad;
         DROP TABLE IF EXISTS borme_fuente;
+        DROP TABLE IF EXISTS borme_alias_match;
         DROP TABLE IF EXISTS borme_persona;
         DROP TABLE IF EXISTS borme_empresa;
         DROP TABLE IF EXISTS borme_meta;
@@ -1782,6 +1784,11 @@ def ensure_match_schema(connection: sqlite3.Connection) -> None:
         CREATE TABLE borme_meta (
           clave TEXT PRIMARY KEY,
           valor TEXT
+        );
+        CREATE TABLE borme_alias_match (
+          beneficiario_id INTEGER NOT NULL, nombre TEXT NOT NULL, nombre_key TEXT NOT NULL,
+          registro_key TEXT NOT NULL, fecha_min TEXT NOT NULL, fecha_max TEXT NOT NULL,
+          PRIMARY KEY (beneficiario_id,nombre,nombre_key,registro_key)
         );
         CREATE TABLE alert_borme_sociedad (
           id INTEGER PRIMARY KEY,
@@ -1901,6 +1908,51 @@ def publish_borme_admins(connection: sqlite3.Connection) -> None:
     log(f"Administradores para vínculos políticos: {count}")
 
 
+def assign_observed_aliases(connection: sqlite3.Connection) -> list[tuple]:
+    """Resolve all observed name keys together, without choosing between sheets."""
+    connection.execute('CREATE TEMP TABLE ben_alias (id INTEGER NOT NULL,nombre TEXT NOT NULL,nombre_key TEXT NOT NULL,fecha_min TEXT NOT NULL,fecha_max TEXT NOT NULL,PRIMARY KEY(id,nombre,nombre_key))')
+    connection.execute("INSERT INTO ben_alias SELECT id,nombre,nombre_key,'','' FROM ben WHERE nombre_key!=''")
+    if table_exists(connection, 'beneficiario_alias'):
+        aliases=connection.execute('''SELECT b.id,a.nombre,COALESCE(a.fecha_min,''),COALESCE(a.fecha_max,'')
+          FROM ben b JOIN beneficiario x ON x.id=b.id JOIN beneficiario_alias a ON a.persona_id=x.persona_id''')
+        batch=[]
+        for beneficiary,name,first,last in aliases:
+            key=company_key(name or '')
+            if key: batch.append((beneficiary,name,key,first,last))
+            if len(batch)>=5000:
+                connection.executemany('''INSERT INTO ben_alias VALUES (?,?,?,?,?) ON CONFLICT(id,nombre,nombre_key)
+                  DO UPDATE SET fecha_min=excluded.fecha_min,fecha_max=excluded.fecha_max''',batch); batch.clear()
+        if batch:
+            connection.executemany('''INSERT INTO ben_alias VALUES (?,?,?,?,?) ON CONFLICT(id,nombre,nombre_key)
+              DO UPDATE SET fecha_min=excluded.fecha_min,fecha_max=excluded.fecha_max''',batch)
+    connection.execute('CREATE INDEX idx_ben_alias_key ON ben_alias(nombre_key)')
+    key_counts = dict(connection.execute('SELECT nombre_key,COUNT(DISTINCT id) FROM ben_alias GROUP BY nombre_key'))
+    sheet_counts = dict(connection.execute('''SELECT n.registro_key,COUNT(DISTINCT b.nif) FROM ben_alias a
+      JOIN ben b ON b.id=a.id JOIN borme.sociedad_nombre n ON n.nombre_key=a.nombre_key GROUP BY n.registro_key'''))
+    rows=connection.execute('''SELECT b.id,b.nif,b.nombre,b.nombre_key,a.nombre_key,n.registro_key
+      FROM ben_alias a JOIN ben b ON b.id=a.id JOIN borme.sociedad_nombre n ON n.nombre_key=a.nombre_key
+      ORDER BY b.id,a.nombre_key,n.registro_key''')
+    assigned=[]
+    rank={'ambigua':0,'debil':1,'media':2,'alta':3}
+    for beneficiary, matches in groupby(rows, key=lambda row: row[0]):
+        matches=list(matches)
+        _,nif,name,canonical_key,_,_=matches[0]
+        sheets={row[5] for row in matches}
+        levels=[confidence(row[4],len(sheets),key_counts.get(row[4],1)) for row in matches]
+        level=max(levels,key=lambda value:rank[value])
+        if any(sheet_counts.get(sheet,0) != 1 for sheet in sheets): level='ambigua'
+        registry=next(iter(sheets)) if len(sheets)==1 and level!='ambigua' else None
+        assigned.append((beneficiary,nif,name,canonical_key,level,len(sheets),registry))
+    connection.execute('''INSERT INTO borme_alias_match
+      SELECT DISTINCT a.id,a.nombre,a.nombre_key,n.registro_key,a.fecha_min,a.fecha_max
+      FROM ben_alias a JOIN borme.sociedad_nombre n ON n.nombre_key=a.nombre_key''')
+    return assigned
+
+
+def registry_nif_conflicts(nif: str, registry_nifs: list[str]) -> bool:
+    return bool(registry_nifs) and set(registry_nifs) != {nif}
+
+
 def match() -> None:
     borme = connect_borme()
     try:
@@ -1932,10 +1984,8 @@ def match() -> None:
         for beneficiario_id, nif, nombre in beneficiaries:
             universe_nif += 1
             key = company_key(nombre or "")
-            if not key:
-                continue
-            batch.append((beneficiario_id, nif, nombre, key))
-            universe += 1
+            batch.append((beneficiario_id, nif, nombre or '', key))
+            if key: universe += 1
             if len(batch) >= 5000:
                 connection.executemany("INSERT INTO ben (id, nif, nombre, nombre_key) VALUES (?,?,?,?)", batch)
                 batch.clear()
@@ -1943,28 +1993,12 @@ def match() -> None:
             connection.executemany("INSERT INTO ben (id, nif, nombre, nombre_key) VALUES (?,?,?,?)", batch)
         connection.execute("CREATE INDEX idx_ben_key ON ben(nombre_key)")
         connection.commit()
-        log(f"Sociedades de capital en la BDNS (NIF A/B/C/D) con nombre utilizable: {universe}")
-
-        key_counts = {
-            key: count
-            for key, count in connection.execute("SELECT nombre_key, COUNT(*) FROM ben GROUP BY nombre_key")
-        }
-        rows = connection.execute(
-            """
-            SELECT b.id, b.nif, b.nombre, b.nombre_key,
-                   COUNT(DISTINCT n.registro_key) AS n_hojas,
-                   MIN(n.registro_key) AS registro_key
-            FROM ben b
-            JOIN borme.sociedad_nombre n ON n.nombre_key = b.nombre_key
-            GROUP BY b.id
-            """
-        )
-        assigned: list[tuple] = []
+        assigned = assign_observed_aliases(connection)
+        universe = connection.execute('SELECT COUNT(DISTINCT id) FROM ben_alias').fetchone()[0]
+        log(f"Sociedades de capital en la BDNS (NIF A/B/C/D) con al menos un nombre utilizable: {universe}")
         counts = {"alta": 0, "media": 0, "debil": 0, "ambigua": 0}
-        for beneficiario_id, nif, nombre, key, n_hojas, registro_key in rows:
-            level = confidence(key, int(n_hojas), int(key_counts.get(key, 1)))
+        for _beneficiario_id, _nif, _nombre, _key, level, _n_hojas, _registro_key in assigned:
             counts[level] = counts.get(level, 0) + 1
-            assigned.append((beneficiario_id, nif, nombre, key, level, int(n_hojas), registro_key if level != "ambigua" else None))
         log(
             "Cruces por nombre: "
             + ", ".join(f"{label} {counts.get(label, 0)}" for label in ("alta", "media", "debil", "ambigua"))
@@ -2004,8 +2038,8 @@ def match() -> None:
                 fecha_dis, fuente_dis, disuelta, domicilio, domicilio_norm, fuente_dom, capital,
                 capital_fecha, fuente_capital, capitales, n_anuncios, _fecha_ultimo, nif_borme, cierre,
             ) = profile
-            borme_nifs = [item for item in (nif_borme or "").split(",") if item]
-            if borme_nifs and nif not in borme_nifs:
+            borme_nifs = [item.strip().upper() for item in (nif_borme or "").split(",") if item.strip()]
+            if registry_nif_conflicts(nif, borme_nifs):
                 level = "ambigua"
                 empresas.append(
                     (
@@ -2014,8 +2048,6 @@ def match() -> None:
                     )
                 )
                 continue
-            if borme_nifs and nif in borme_nifs:
-                level = "alta"
             empresas.append(
                 (
                     beneficiario_id, nif, nombre, key, level, n_hojas, reg, hoja, provincia,
