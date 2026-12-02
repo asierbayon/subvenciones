@@ -559,7 +559,7 @@ def emparejar(
                 mandato_hasta=oficial.hasta,
                 precision_fechas=oficial.precision_fechas,
                 items=[
-                    Item(item.id, item.fecha, item.importe, item.titulo, item.codigo_bdns) for item in items[:40]
+                    Item(item.id, item.fecha, item.importe, item.titulo, item.codigo_bdns) for item in items
                 ],
             )
         )

@@ -1394,59 +1394,32 @@ def load_sizes(connection: sqlite3.Connection) -> dict[str, float]:
 
 
 def movimientos_de(connection: sqlite3.Connection, nif: str) -> list[Movimiento]:
-    count = connection.execute("SELECT COUNT(*) FROM pg_ayuda WHERE nif = ?", (nif,)).fetchone()[0]
     rows: list[Movimiento] = []
-    if count > HUGE_NIF:
-        query = """
-            SELECT organismo_norm, MIN(organismo), MIN(administracion), MIN(departamento),
-                   MIN(organo), MIN(ccaa), substr(fecha, 1, 7) || '-01', SUM(importe), SUM(1)
-            FROM pg_ayuda
-            WHERE nif = ?
-            GROUP BY organismo_norm, substr(fecha, 1, 7)
+    for row in connection.execute(
         """
-        for row in connection.execute(query, (nif,)):
-            rows.append(
-                Movimiento(
-                    clase="ayuda",
-                    ref="",
-                    fecha=text_of(row[6]),
-                    importe=float_of(row[7]),
-                    titulo=f"{int(row[8])} subvenciones en el mes",
-                    url="",
-                    administracion=text_of(row[2]),
-                    departamento=text_of(row[3]),
-                    organo=text_of(row[4]),
-                    organismo=text_of(row[1]),
-                    organismo_norm=text_of(row[0]),
-                    ccaa=text_of(row[5]),
-                )
+        SELECT ref, fecha, importe, administracion, departamento, organo, organismo,
+               organismo_norm, ccaa, titulo, codigo_bdns
+        FROM pg_ayuda WHERE nif = ?
+        """,
+        (nif,),
+    ):
+        rows.append(
+            Movimiento(
+                clase="ayuda",
+                ref=text_of(row[0]),
+                fecha=text_of(row[1]),
+                importe=float_of(row[2]),
+                titulo=text_of(row[9]),
+                url="",
+                administracion=text_of(row[3]),
+                departamento=text_of(row[4]),
+                organo=text_of(row[5]),
+                organismo=text_of(row[6]),
+                organismo_norm=text_of(row[7]),
+                ccaa=text_of(row[8]),
+                extra=text_of(row[10]),
             )
-    else:
-        for row in connection.execute(
-            """
-            SELECT ref, fecha, importe, administracion, departamento, organo, organismo,
-                   organismo_norm, ccaa, titulo, codigo_bdns
-            FROM pg_ayuda WHERE nif = ?
-            """,
-            (nif,),
-        ):
-            rows.append(
-                Movimiento(
-                    clase="ayuda",
-                    ref=text_of(row[0]),
-                    fecha=text_of(row[1]),
-                    importe=float_of(row[2]),
-                    titulo=text_of(row[9]),
-                    url="",
-                    administracion=text_of(row[3]),
-                    departamento=text_of(row[4]),
-                    organo=text_of(row[5]),
-                    organismo=text_of(row[6]),
-                    organismo_norm=text_of(row[7]),
-                    ccaa=text_of(row[8]),
-                    extra=text_of(row[10]),
-                )
-            )
+        )
     for row in connection.execute(
         """
         SELECT ref, fecha, importe, administracion, departamento, organo, organismo,
@@ -1505,7 +1478,7 @@ def items_de(movs: list[Movimiento], desde: str, hasta: str) -> list[Item]:
         key=lambda mov: (mov.fecha < desde or mov.fecha > hasta, -mov.importe, mov.fecha, mov.ref),
     )
     items: list[Item] = []
-    for mov in ordered[:8]:
+    for mov in ordered:
         items.append(
             Item(
                 clase=mov.clase,

@@ -61,9 +61,9 @@ const MemberRow = ({ alertId, miembro }: { alertId: number; miembro: VinculoMiem
     </div>
     {miembro.items.length > 0 ? (
       <div className="mt-2">
-        <AlertDisclosure label="Ver concesiones" count={miembro.items.length}>
+        <AlertDisclosure label="Ver muestra de concesiones" count={miembro.items.length}>
           <AlertEvidenceList
-            items={miembro.items.map((item) => ({
+            items={miembro.items.slice(0, 12).map((item) => ({
               key: String(item.concesionId),
               amount: item.importe,
               date: item.fecha,

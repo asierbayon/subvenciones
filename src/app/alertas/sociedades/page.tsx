@@ -192,9 +192,9 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                         </div>
                       ) : null}
                       {alert.items.length > 0 ? (
-                        <AlertDisclosure label="Ver concesiones" count={alert.items.length}>
+                        <AlertDisclosure label="Ver muestra de concesiones" count={alert.items.length}>
                           <AlertEvidenceList
-                            items={alert.items.map((item) => ({
+                            items={alert.items.slice(0, 12).map((item) => ({
                               key: String(item.concesionId),
                               amount: item.importe,
                               date: item.fecha,

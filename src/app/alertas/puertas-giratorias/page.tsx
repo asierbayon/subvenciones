@@ -133,9 +133,9 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
                     ) : null}
                   </div>
                   {movementsCount > 0 ? (
-                    <AlertDisclosure label="Ver subvenciones y contratos" count={movementsCount}>
+                    <AlertDisclosure label="Ver muestra de subvenciones y contratos" count={movementsCount}>
                       <AlertEvidenceList
-                        items={alert.items.map((item) => ({
+                        items={alert.items.slice(0, 12).map((item) => ({
                           key: `${item.clase}-${item.ref}-${item.fecha}`,
                           amount: item.importe,
                           date: item.fecha,

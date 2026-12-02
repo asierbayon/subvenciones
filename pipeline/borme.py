@@ -2220,7 +2220,7 @@ def build_sociedad_alerts(connection: sqlite3.Connection) -> None:
                 peso,
             )
         )
-        for grant in chosen[:15]:
+        for grant in chosen:
             items.append((alert_id, grant[7], grant[4], grant[5], grant[8], grant[9][:240]))
 
     def consume(group: list[tuple]) -> None:
@@ -2597,31 +2597,18 @@ def build_vinculo_alerts(connection: sqlite3.Connection) -> None:
             "INSERT INTO vinculo_par (alert_id, beneficiario_id, organismo_norm) VALUES (?,?,?)",
             [(row[0], row[1], organismo_por_alerta[row[0]]) for row in members_out],
         )
-        tops: dict[tuple[int, int], list[tuple]] = {}
-        for row in connection.execute(
+        connection.execute(
             """
-            SELECT p.alert_id, c.beneficiario_id, c.id, c.fecha, c.importe, COALESCE(c.titulo, ''), COALESCE(c.codigo_bdns, '')
+            INSERT INTO alert_borme_vinculo_item (
+              alert_id, beneficiario_id, concesion_id, fecha, importe, titulo, codigo_bdns
+            )
+            SELECT p.alert_id, c.beneficiario_id, c.id, c.fecha, c.importe,
+                   substr(COALESCE(c.titulo, ''), 1, 240), COALESCE(c.codigo_bdns, '')
             FROM vinculo_par p
             JOIN alert_borme_vinculo v ON v.id = p.alert_id
             JOIN concesiones c ON c.beneficiario_id = p.beneficiario_id AND c.organismo_norm = v.organismo_norm
             WHERE c.instrumento_slug = 'subvencion' AND c.importe > 0
             """
-        ):
-            slot = tops.setdefault((int(row[0]), int(row[1])), [])
-            slot.append((row[4], row[2], row[3], row[5], row[6]))
-            slot.sort(reverse=True)
-            del slot[4:]
-        flat = []
-        for (alert_id, beneficiario_id), slot in tops.items():
-            for importe, concesion_id, fecha, titulo, codigo in slot:
-                flat.append((alert_id, beneficiario_id, concesion_id, fecha, importe, titulo[:240], codigo))
-        connection.executemany(
-            """
-            INSERT INTO alert_borme_vinculo_item (
-              alert_id, beneficiario_id, concesion_id, fecha, importe, titulo, codigo_bdns
-            ) VALUES (?,?,?,?,?,?,?)
-            """,
-            flat,
         )
     connection.executescript(
         """
