@@ -23,10 +23,10 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
   </>;
   return <>
     <PageIntro eyebrow="Revisión" title={loaded.scope === "context" ? "Contexto descriptivo" : loaded.scope === "verify" ? "Fuentes por verificar" : "Casos para revisar"}>
-      <p>Cada caso agrupa concesiones del mismo beneficiario y organismo en un año, o una agrupación histórica de contratos menores. No acredita irregularidad.</p>
+      <p>Casos por beneficiario, organismo y año; las agrupaciones de contratos se muestran por separado.</p>
     </PageIntro>
     <div className="rounded-xl border border-line bg-subtle p-4 text-sm text-muted">
-      La identidad, el organismo y las fechas pueden necesitar comprobación. Las señales descriptivas no se suman como pruebas independientes; solo hechos externos verificados sobre una misma concesión pueden elevar la prioridad.
+      Las señales de una misma fuente no son corroboración independiente. Las relaciones externas necesitan comprobación.
     </div>
     <div className="mt-4 flex flex-wrap gap-4 text-sm"><Link className="text-accent underline" href="/alertas">Prioridad de revisión</Link><Link className="text-accent underline" href="/alertas?scope=verify">Fuentes por verificar</Link><Link className="text-accent underline" href="/alertas?scope=context">Contexto descriptivo</Link></div>
     {loaded.scope === "review" && loaded.total === 0 ? <p className="mt-4 text-sm text-muted">No hay casos con prioridad de revisión. Las fuentes externas y su aplicabilidad aún pueden requerir comprobación; consulta las fuentes por verificar, el contexto descriptivo y el catálogo de detectores y el <Link className="text-accent underline" href="/fuentes">estado de las fuentes</Link>.</p> : null}

@@ -29,7 +29,7 @@ const CasePage = async ({ params }: { params: Promise<{key:string}> }) => {
     </li>)}</ul>
     {verifiedFacts.length ? <section className="mt-6"><h2 className="font-display text-lg font-bold">Hechos externos verificados</h2>
       <ul className="mt-2 grid gap-1 text-sm">{verifiedFacts.map((fact, index) => <li key={`${String(fact.source_id)}-${index}`}>
-        {String(fact.kind)} · concesión {String(fact.grant_id)} · {formatDate(String(fact.fecha))} · <ExternalLink href={String(fact.source_url)}>{String(fact.source_id)}</ExternalLink>
+        {String(fact.kind)} · concesión {String(fact.grant_id)} · {formatDate(String(fact.fecha))} · {fact.source_url ? <ExternalLink href={String(fact.source_url)}>{String(fact.source_id)}</ExternalLink> : <span>Fuente omitida por privacidad</span>}
       </li>)}</ul>
     </section> : null}
     {(sourceRefs.some((ref) => ref.url.startsWith("https://")) || contractRefs.some((ref) => String(ref.url ?? "").startsWith("https://"))) ? <section className="mt-6">

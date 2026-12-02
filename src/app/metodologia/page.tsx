@@ -1,0 +1,10 @@
+import Link from "next/link";
+import { PageIntro } from "@/components/setup-needed";
+const Page=()=> <><PageIntro eyebrow="Metodología" title="Cómo leer Faro"><p>Las coincidencias ayudan a decidir qué comprobar; no prueban una irregularidad.</p></PageIntro>
+  <div className="grid gap-4 md:grid-cols-2">
+    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Importes e identidades</h2><p className="mt-2 text-sm text-muted">Cada ID de origen cuenta una vez. IDs distintos pueden compartir atributos sin ser copias. Las subvenciones concedidas, garantías nominales y contratos se presentan por separado; no acreditan pagos.</p></section>
+    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Evidencia y prioridad</h2><p className="mt-2 text-sm text-muted">Los patrones de una misma fuente no son corroboración independiente. Nombres compartidos, fechas estimadas y titularidad desconocida requieren verificación en fuentes originales.</p></section>
+    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Cobertura</h2><p className="mt-2 text-sm text-muted">El volcado histórico y las consultas recientes tienen periodos y alcances diferentes. La ausencia en una consulta parcial no demuestra ausencia en la fuente.</p><Link className="mt-2 inline-block text-sm text-accent underline" href="/fuentes">Estado y alcance de las fuentes</Link></section>
+    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Calidad de datos</h2><p className="mt-2 text-sm text-muted">Revisa coincidencias entre IDs distintos, conflictos de observación y denominaciones de organismos ambiguas.</p><Link className="mt-2 inline-block text-sm text-accent underline" href="/calidad">Consultar calidad de datos</Link></section>
+  </div><p className="mt-5 text-sm"><Link className="text-accent underline" href="/alertas/detectores">Consultar métodos de los detectores</Link></p></>;
+export default Page;

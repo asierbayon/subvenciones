@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { AlertSubNav, PrimaryNav } from "@/components/nav-links";
+import { PrimaryNav } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const BrandMark = () => (
@@ -83,7 +83,6 @@ export const SiteFrame = ({ children }: { children: React.ReactNode }) => (
         </div>
       </div>
 
-      <AlertSubNav />
     </header>
 
     <main id="contenido" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">

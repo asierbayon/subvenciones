@@ -80,7 +80,6 @@ const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
         <>
           <Badge tone="terra">{nivelLabel(alert.nivel)}</Badge>
           <Badge tone="accent">{bandaLabel(alert.umbralCodigo || alert.via)}</Badge>
-          <Badge>{Math.round(alert.puntuacion)}/100 pts</Badge>
         </>
       }
       title={

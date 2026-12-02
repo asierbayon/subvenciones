@@ -105,7 +105,6 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
                       <Badge tone="accent">
                         {alert.regla === "suma" ? "Suma en banda" : "Piezas en banda 90–100 %"}
                       </Badge>
-                      <Badge>Índice descriptivo: {Math.round(alert.puntuacion)} pts</Badge>
                     </>
                   }
                   title={
@@ -140,7 +139,7 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
                         </AlertDisclosure>
                       ) : null}
                       <AlertDisclosure label="Explicación detallada">
-                        <p className="text-xs leading-relaxed text-muted">{alert.motivo}</p>
+                        <p className="text-xs leading-relaxed text-muted">{alert.motivo} Índice descriptivo: {Math.round(alert.puntuacion)} puntos.</p>
                       </AlertDisclosure>
                     </>
                   }

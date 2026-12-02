@@ -6,10 +6,10 @@ import { redactPersonalIdentifiers } from "@/lib/redact-identifiers";
 
 export const BeneficiarySourceContext = async ({nif}:{nif:string}) => {
   const data=await beneficiarySources(nif);
-  if (!data) return null;
+  if (!data || !(data.inventory.total || data.sanctions.total || data.grants.total)) return null;
   return <section className="mt-8 rounded-xl border border-line bg-subtle p-4 text-sm">
     <h2 className="font-display text-lg font-bold">Fuentes oficiales adicionales</h2>
-    <p className="mt-1 text-muted">Coincidencias por NIF en las consultas guardadas. Pueden ser parciales; una ausencia no demuestra que no existan otros registros. <Link className="text-accent underline" href="/fuentes">Ver cobertura</Link>.</p>
+    <p className="mt-1 text-muted">Coincidencias por NIF en consultas guardadas; la cobertura puede ser parcial. <Link className="text-accent underline" href="/fuentes">Ver cobertura</Link>.</p>
     {data.inventory.total ? <div className="mt-3"><p className="font-medium">INVENTE · {formatNumber(data.inventory.total)} coincidencias; se muestran hasta 12</p>
       <ul className="mt-1 text-muted">{data.inventory.rows.map((r) => <li key={`${String(r.source_id)}-${String(r.requested_asof)}`}>{redactPersonalIdentifiers(String(r.name))} · {String(r.source_id)} · {r.requested_asof ? `fecha solicitada ${String(r.requested_asof)}` : "consulta actual"} · consulta {String(r.attempted_at)}{r.dir3 ? ` · DIR3 ${String(r.dir3)}` : ""}</li>)}</ul>
       <p className="text-muted">Es una observación puntual; no determina porcentaje de titularidad ni continuidad histórica.</p></div> : null}

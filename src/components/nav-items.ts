@@ -5,12 +5,9 @@ export type NavItem = {
 
 export const MAIN_LINKS: NavItem[] = [
   { href: "/", label: "Inicio" },
-  { href: "/buscar", label: "Buscador" },
-  { href: "/convocatorias", label: "Convocatorias" },
-  { href: "/concesiones", label: "Concesiones" },
-  { href: "/beneficiarios", label: "Beneficiarios" },
-  { href: "/alertas", label: "Alertas" },
-  { href: "/fuentes", label: "Fuentes" },
+  { href: "/explorar", label: "Explorar" },
+  { href: "/alertas", label: "Investigaciones" },
+  { href: "/metodologia", label: "Metodología" },
 ];
 
 export const ALERT_LINKS: NavItem[] = [

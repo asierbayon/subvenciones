@@ -1,7 +1,7 @@
 import { CleanGetForm } from "@/components/clean-get-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
-import type { Filters } from "@/lib/params";
+import { toQuery, type Filters } from "@/lib/params";
 import type { Facets } from "@/lib/queries";
 import { compareCcaa } from "@/lib/utils";
 
@@ -52,6 +52,18 @@ export const FilterForm = ({
   const territorios = [...facets.ccaa].sort(compareCcaa);
   const keepsSort = filters.sort !== defaultSort;
   const keepsAscending = filters.dir === "asc";
+  const active: { label:string; patch:Partial<Filters> }[] = [];
+  if (showQuery && filters.q) active.push({label:`Texto: ${filters.q}`,patch:{q:""}});
+  if (showCcaa && filters.ccaa) active.push({label:`Territorio: ${filters.ccaa}`,patch:{ccaa:""}});
+  if (showSector && filters.sector) active.push({label:`Sector: ${filters.sector}`,patch:{sector:""}});
+  if (showTipo && filters.tipo) active.push({label:`Tipo: ${filters.tipo}`,patch:{tipo:""}});
+  if (showInstrumento && filters.instrumento) active.push({label:`Instrumento: ${filters.instrumento}`,patch:{instrumento:""}});
+  if (showOrganismo && filters.organismo) active.push({label:`Organismo: ${filters.organismo}`,patch:{organismo:""}});
+  if (showFechas && filters.desde) active.push({label:`Desde: ${filters.desde}`,patch:{desde:""}});
+  if (showFechas && filters.hasta) active.push({label:`Hasta: ${filters.hasta}`,patch:{hasta:""}});
+  if (showImporte && filters.importeMin) active.push({label:`Mínimo: ${filters.importeMin}`,patch:{importeMin:""}});
+  if (showImporte && filters.importeMax) active.push({label:`Máximo: ${filters.importeMax}`,patch:{importeMax:""}});
+  if (showMrr && filters.mrr) active.push({label:"MRR",patch:{mrr:false}});
 
   return (
     <CleanGetForm action={action} className="mb-6" omitValues={{ sort: defaultSort, dir: "desc" }}>
@@ -60,7 +72,10 @@ export const FilterForm = ({
       {Object.entries(extraHidden ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
-      <fieldset className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
+      {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={`${action}${toQuery(filters,{...item.patch,page:1},defaultSort)}`} className="rounded-full border border-line bg-subtle px-2.5 py-1 text-xs text-ink" aria-label={`Quitar filtro ${item.label}`}>{item.label} ×</a>)}</div> : null}
+      <details className="rounded-xl border border-line bg-elev shadow-2xs">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Filtros{active.length ? ` (${active.length})` : ""}</summary>
+      <fieldset className="border-t border-line p-4 sm:p-5">
         <legend className="px-1.5 text-xs font-semibold tracking-wider text-muted uppercase">
           Filtros
         </legend>
@@ -179,6 +194,7 @@ export const FilterForm = ({
           </a>
         </div>
       </fieldset>
+      </details>
     </CleanGetForm>
   );
 };

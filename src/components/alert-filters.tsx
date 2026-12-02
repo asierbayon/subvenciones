@@ -53,6 +53,17 @@ export const AlertFilterForm = ({
     filters.ccaa || filters.anio || filters.organismo || (showTipos && filters.tipo),
   );
   const resetHref = clearHref ?? action;
+  const active: {label:string; patch:Partial<AlertFilters>}[] = [];
+  if (filters.ccaa) active.push({label:`Territorio: ${filters.ccaa}`,patch:{ccaa:""}});
+  if (filters.anio) active.push({label:`Año: ${filters.anio}`,patch:{anio:""}});
+  if (filters.organismo) active.push({label:`Organismo: ${filters.organismo}`,patch:{organismo:""}});
+  if (showTipos && filters.tipo) active.push({label:`Señal: ${tipos?.find((item) => item.value===filters.tipo)?.label ?? filters.tipo}`,patch:{tipo:""}});
+  const removeHref = (patch:Partial<AlertFilters>) => {
+    const query=alertQuery(filters,{...patch,page:1,pagina:1});
+    const params=new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
+    for (const [key,value] of Object.entries(hiddenFields ?? {})) params.set(key,value);
+    return `${action}${params.size ? `?${params}` : ""}`;
+  };
 
   return (
     <CleanGetForm action={action} className="mb-5">
@@ -61,7 +72,10 @@ export const AlertFilterForm = ({
             <input key={name} type="hidden" name={name} value={value} />
           ))
         : null}
-      <fieldset className="rounded-xl border border-line bg-elev p-4 shadow-2xs sm:p-5">
+      {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={removeHref(item.patch)} className="rounded-full border border-line bg-subtle px-2.5 py-1 text-xs text-ink" aria-label={`Quitar filtro ${item.label}`}>{item.label} ×</a>)}</div> : null}
+      <details className="rounded-xl border border-line bg-elev shadow-2xs">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Filtros{active.length ? ` (${active.length})` : ""}</summary>
+      <fieldset className="border-t border-line p-4 sm:p-5">
         <legend className="px-1.5 text-xs font-semibold tracking-wider text-muted uppercase">
           Filtros
         </legend>
@@ -146,6 +160,7 @@ export const AlertFilterForm = ({
           ) : null}
         </div>
       </fieldset>
+      </details>
     </CleanGetForm>
   );
 };

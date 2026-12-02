@@ -11,12 +11,13 @@ export const PrimaryNav = () => {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Secciones" className="flex items-center gap-1">
+    <nav aria-label="Secciones" className="flex items-center gap-0 sm:gap-1">
       {MAIN_LINKS.map((link) => {
-        const active =
-          link.href === "/alertas"
-            ? pathname === "/alertas" || pathname.startsWith("/alertas/")
-            : isCurrent(link.href, pathname);
+        const active = link.href === "/explorar"
+          ? ["/explorar", "/buscar", "/convocatorias", "/concesiones", "/beneficiarios", "/organismos"].some((path) => isCurrent(path, pathname))
+          : link.href === "/metodologia"
+            ? ["/metodologia", "/fuentes", "/calidad"].some((path) => isCurrent(path, pathname))
+            : isCurrent(link.href, pathname) || (link.href === "/alertas" && pathname.startsWith("/alertas/"));
 
         return (
           <Link
@@ -24,7 +25,7 @@ export const PrimaryNav = () => {
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+              "rounded-lg px-1 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 min-[351px]:px-2 sm:px-3 sm:text-sm",
               active
                 ? "bg-accent-soft text-accent"
                 : "text-muted hover:bg-highlight hover:text-ink",
