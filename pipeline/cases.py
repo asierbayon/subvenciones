@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Materialize a review queue from attributable grant evidence in an offline index.
+
+Cases are keyed by source grant ID, NIF, and exact indexed authority ID. Detector
+families are context, not proof of independent corroboration. All references are
+retained in case_evidence; the queue only renders a short sample. Atomic SQLite
+publication keeps the prior projection if any source query fails.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import sqlite3
+import time
+from datetime import date
+from pathlib import Path
+
+VERSION = 'authority-year-case-v2'
+
+# Sources without a reliably attributable grant ID remain on detector pages.
+# Registry networks require both alert and member ID when joining items.
+SOURCES = {
+    'importe': ('alert_fraccion', 'alert_fraccion_item', '''
+        SELECT DISTINCT c.id, 'importe', 'alert_fraccion', a.id
+        FROM alert_fraccion a JOIN alert_fraccion_item i ON i.alert_id=a.id
+        JOIN concesiones c ON c.id=i.concesion_id AND c.nif=a.nif
+        WHERE c.nif != '' '''),
+    'estadistica': ('alert_outlier', None, '''
+        SELECT DISTINCT c.id, 'estadistica', 'alert_outlier', a.id
+        FROM alert_outlier a JOIN concesiones c ON c.id=a.concesion_id AND c.nif=a.nif
+        WHERE c.nif != '' '''),
+    'sociedad': ('alert_borme_sociedad', 'alert_borme_sociedad_item', '''
+        SELECT DISTINCT c.id, 'registro', 'alert_borme_sociedad', a.id
+        FROM alert_borme_sociedad a JOIN alert_borme_sociedad_item i ON i.alert_id=a.id
+        JOIN concesiones c ON c.id=i.concesion_id AND c.nif=a.nif
+        WHERE c.nif != '' '''),
+    'registro': ('alert_borme_vinculo_miembro', None, '''
+        SELECT DISTINCT c.id, 'registro', 'alert_borme_vinculo', m.alert_id
+        FROM alert_borme_vinculo_miembro m CROSS JOIN alert_borme_vinculo a ON a.id=m.alert_id
+        CROSS JOIN concesion c INDEXED BY idx_con_beneficiario ON c.beneficiario_id=m.beneficiario_id
+        CROSS JOIN lut_organismo o ON o.id=c.organismo_id AND o.organismo_norm=a.organismo_norm
+        CROSS JOIN lut_instrumento i ON i.id=c.instrumento_id AND i.slug='subvencion'
+        CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=m.nif
+        WHERE m.nif != '' AND c.importe > 0 '''),
+    'politica': ('alert_vinculo', 'alert_vinculo_item', '''
+        SELECT DISTINCT c.id, 'registro', 'alert_vinculo', a.id
+        FROM alert_vinculo a JOIN alert_vinculo_item i ON i.alert_id=a.id
+        JOIN concesiones c ON c.id=i.concesion_id AND c.nif=a.nif
+        WHERE c.nif != '' '''),
+    'trayectoria': ('alert_puerta', 'alert_puerta_item', '''
+        SELECT DISTINCT c.id, 'registro', 'alert_puerta', a.id
+        FROM alert_puerta a JOIN alert_puerta_item i ON i.alert_id=a.id AND i.clase='ayuda'
+        JOIN concesiones c ON c.id=CAST(i.ref AS INTEGER) AND CAST(c.id AS TEXT)=i.ref AND c.nif=a.nif
+          AND c.organismo_norm=a.organismo_norm AND c.fecha BETWEEN a.mandato_desde AND a.mandato_hasta
+        WHERE c.nif != '' AND (SELECT COUNT(*) FROM lut_organismo o WHERE o.organismo_norm=c.organismo_norm)=1 '''),
+    'recurrente': ('alert_recurrente', 'alert_recurrente_anio', '''
+        SELECT DISTINCT c.id, 'recurrencia', 'alert_recurrente', a.id
+        FROM alert_recurrente a CROSS JOIN alert_recurrente_anio y ON y.recurrente_id=a.id
+        CROSS JOIN concesion c INDEXED BY idx_con_beneficiario ON c.beneficiario_id=a.beneficiario_id AND c.anio=y.anio
+        CROSS JOIN lut_organismo o ON o.id=c.organismo_id AND o.organismo_norm=a.organismo_norm
+        CROSS JOIN lut_instrumento i ON i.id=c.instrumento_id AND i.slug='subvencion'
+        CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=a.nif
+        WHERE a.nif != '' '''),
+    'contrato': ('alert_contrato', None, '''
+        SELECT DISTINCT c.id, 'contrato', 'alert_contrato', a.id
+        FROM alert_contrato a CROSS JOIN lut_persona p ON p.nif=a.nif
+        CROSS JOIN concesion c INDEXED BY idx_con_persona ON c.persona_id=p.id
+          AND c.fecha BETWEEN date(a.fecha_contrato, '-180 days') AND date(a.fecha_contrato, '+180 days')
+        CROSS JOIN lut_organismo o ON o.id=c.organismo_id AND o.organismo_norm=a.organismo_norm
+        CROSS JOIN lut_instrumento i ON i.id=c.instrumento_id AND i.slug='subvencion'
+        WHERE a.nivel != 'menor_umbral' AND a.nif != '' '''),
+}
+
+
+def table_exists(db: sqlite3.Connection, name: str) -> bool:
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+
+
+def case_key(kind: str, *parts: object) -> str:
+    # Natural source identity only: no detector ID, DB-local ID or projection version.
+    import json
+    value = json.dumps([kind, *parts], ensure_ascii=False, separators=(',', ':'))
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def materialize(db: sqlite3.Connection) -> int:
+    policy = db.execute("SELECT value FROM meta WHERE key='source_record_policy'").fetchone()
+    stale = db.execute("SELECT value FROM meta WHERE key='detectors_stale'").fetchone()
+    generation = db.execute("SELECT value FROM meta WHERE key='detector_generation'").fetchone()
+    if policy != ('distinct_id_v1',) or stale != ('0',) or not generation or not generation[0]:
+        raise ValueError('Restore source IDs and record a current detector generation before materializing cases')
+    db.create_function('faro_case_key', -1, case_key, deterministic=True)
+    def valid_day(value: object) -> int:
+        try:
+            return int(isinstance(value, str) and len(value) == 10 and date.fromisoformat(value).isoformat() == value)
+        except ValueError:
+            return 0
+    db.create_function('faro_valid_day', 1, valid_day, deterministic=True)
+    db.execute('DROP TABLE IF EXISTS temp.case_source')
+    db.execute('CREATE TEMP TABLE case_source (grant_id INTEGER NOT NULL, family TEXT NOT NULL, detector TEXT NOT NULL, detector_id INTEGER NOT NULL, PRIMARY KEY(grant_id,family,detector,detector_id)) WITHOUT ROWID')
+    installed = []
+    for label, (parent, child, query) in SOURCES.items():
+        extra = ['alert_borme_vinculo'] if label == 'registro' else []
+        if not all(table_exists(db, t) for t in [parent, *([child] if child else []), *extra]):
+            continue
+        db.execute('INSERT OR IGNORE INTO case_source ' + query)
+        installed.append(label)
+    if table_exists(db, 'case_verified_fact'):
+        required = {'grant_id','nif','administracion','departamento','organo','kind','source_id','source_url','fecha','verified','amount_basis','identity_basis','issuer_dir3','contract_type','source_qualification','fecha_fin'}
+        actual = {r[1] for r in db.execute('PRAGMA table_info(case_verified_fact)')}
+        if not required.issubset(actual): raise ValueError('case_verified_fact schema is incomplete')
+        db.execute("INSERT OR IGNORE INTO case_source SELECT DISTINCT grant_id,'fuente_verificada','case_verified_fact',0 FROM case_verified_fact WHERE verified=1")
+    for name in ('case_record_next', 'case_evidence_next', 'case_grant_next', 'case_qualified_fact_next'):
+        db.execute(f'DROP TABLE IF EXISTS {name}')
+    db.execute('''CREATE TABLE case_record_next (
+        key TEXT PRIMARY KEY, tipo TEXT NOT NULL, concesion_id INTEGER, beneficiario_id INTEGER,
+        nif TEXT NOT NULL, nombre TEXT NOT NULL, organismo_id INTEGER, organismo TEXT NOT NULL,
+        fecha TEXT NOT NULL, fecha_fin TEXT NOT NULL, importe REAL, n_concesiones INTEGER NOT NULL,
+        familias TEXT NOT NULL, prioridad TEXT NOT NULL, calidad TEXT NOT NULL, razon TEXT NOT NULL)''')
+    db.execute('''CREATE TABLE case_evidence_next (
+        case_key TEXT NOT NULL, familia TEXT NOT NULL, detector TEXT NOT NULL,
+        detector_id INTEGER NOT NULL, concesion_id INTEGER NOT NULL,
+        PRIMARY KEY(case_key, familia, detector, detector_id, concesion_id)) WITHOUT ROWID''')
+    db.execute('CREATE TABLE case_grant_next (case_key TEXT NOT NULL, concesion_id INTEGER NOT NULL, PRIMARY KEY(case_key,concesion_id)) WITHOUT ROWID')
+    db.execute('DROP TABLE IF EXISTS temp.case_grant_stage')
+    db.execute('''CREATE TEMP TABLE case_grant_stage AS SELECT DISTINCT c.id, c.nif,
+        c.beneficiario_id, COALESCE(b.nombre,c.beneficiario_nombre) AS beneficiario_nombre, raw.organismo_id, c.organismo,
+        c.administracion, c.departamento, c.organo, COALESCE(c.fecha,'') AS fecha, c.importe,
+        faro_case_key('grant',c.nif,c.administracion,c.departamento,c.organo,
+          CASE WHEN c.fecha IS NULL OR c.fecha='' OR (c.administracion='' AND c.departamento='' AND c.organo='')
+               THEN 'unknown:' || c.id ELSE substr(c.fecha,1,4) END) AS case_key
+        FROM case_source s JOIN concesiones c ON c.id=s.grant_id JOIN concesion raw ON raw.id=c.id
+        LEFT JOIN beneficiarios b ON b.id=c.beneficiario_id''')
+    db.execute('CREATE INDEX idx_case_grant_stage_id ON case_grant_stage(id)')
+    db.execute('CREATE TABLE case_qualified_fact_next (case_key TEXT NOT NULL, grant_id INTEGER NOT NULL, kind TEXT NOT NULL, source_id TEXT NOT NULL, source_url TEXT NOT NULL, fecha TEXT NOT NULL, amount_basis TEXT NOT NULL, identity_basis TEXT NOT NULL, issuer_dir3 TEXT NOT NULL, contract_type TEXT NOT NULL, source_qualification TEXT NOT NULL, fecha_fin TEXT NOT NULL, PRIMARY KEY(case_key,grant_id,kind,source_id)) WITHOUT ROWID')
+    # Optional audited source facts. A producer must verify exact NIF, exact
+    # authority tuple, grant ID, source URL and dates before setting verified=1.
+    # BDNS detectors and name-only registry matches cannot create these facts.
+    if table_exists(db, 'case_verified_fact'):
+        required = {'grant_id','nif','administracion','departamento','organo','kind','source_id','source_url','fecha','verified','amount_basis','identity_basis','issuer_dir3','contract_type','source_qualification','fecha_fin'}
+        actual = {r[1] for r in db.execute('PRAGMA table_info(case_verified_fact)')}
+        if not required.issubset(actual):
+            raise ValueError('case_verified_fact schema is incomplete')
+        db.execute('''INSERT OR IGNORE INTO case_qualified_fact_next
+          SELECT g.case_key,g.id,f.kind,f.source_id,f.source_url,f.fecha,
+            COALESCE(f.amount_basis,''),COALESCE(f.identity_basis,''),COALESCE(f.issuer_dir3,''),COALESCE(f.contract_type,''),COALESCE(f.source_qualification,''),COALESCE(f.fecha_fin,'')
+          FROM case_grant_stage g JOIN case_verified_fact f ON f.grant_id=g.id
+          WHERE f.verified=1 AND f.nif=g.nif AND f.administracion=g.administracion
+            AND f.departamento=g.departamento AND f.organo=g.organo
+            AND f.source_id!='' AND f.source_url LIKE 'https://%'
+            AND faro_valid_day(g.fecha)=1 AND faro_valid_day(f.fecha)=1
+            AND ((f.kind='registral_extinction' AND f.source_id LIKE 'BORME-%'
+                   AND f.source_url LIKE 'https://www.boe.es/%' AND f.identity_basis='borme_published_nif'
+                   AND f.fecha < g.fecha AND f.source_qualification='extincion_sin_sucesion_confirmada')
+              OR (f.kind='sanction_ineligibility' AND f.source_id LIKE 'BDNS-SANCION-%'
+                   AND f.source_url LIKE 'https://www.subvenciones.gob.es/%'
+                   AND f.identity_basis='sanction_exact_nif' AND faro_valid_day(f.fecha_fin)=1 AND f.fecha <= g.fecha AND f.fecha_fin >= g.fecha
+                   AND f.source_qualification='sancion_vigente_aplicable_confirmada')
+              OR (f.kind='procurement_noncompetitive_award' AND f.source_id LIKE 'PLACSP-%'
+                   AND f.identity_basis='dir3_official' AND f.issuer_dir3!='' AND f.contract_type IN ('1','2','3')
+                   AND f.fecha BETWEEN date(g.fecha,'-180 days') AND date(g.fecha,'+180 days')
+                   AND f.amount_basis='award_tax_exclusive_eur'))''')
+        db.execute('DROP TABLE IF EXISTS temp.case_fact_strength')
+        db.execute('''CREATE TEMP TABLE case_fact_strength AS SELECT case_key,grant_id,COUNT(DISTINCT kind) AS n,
+          MAX(CASE WHEN kind IN ('registral_extinction','sanction_ineligibility') THEN 1 ELSE 0 END) AS contradiction
+          FROM case_qualified_fact_next GROUP BY case_key,grant_id''')
+    db.execute("DELETE FROM case_source WHERE detector='case_verified_fact' AND grant_id NOT IN (SELECT grant_id FROM case_qualified_fact_next)")
+    db.execute("DELETE FROM case_grant_stage WHERE id NOT IN (SELECT grant_id FROM case_source)")
+    db.execute('''INSERT INTO case_record_next
+        SELECT case_key, 'grant', MIN(id), MAX(beneficiario_id), nif, MAX(beneficiario_nombre),
+          MIN(organismo_id), MAX(organismo), MIN(fecha), MAX(fecha), SUM(importe), COUNT(*), '',
+          'contexto', 'fuentes_por_comprobar',
+          'Importes y fechas proceden de concesiones distintas. Los indicadores son contexto; no se ha comprobado corroboración independiente.'
+        FROM case_grant_stage GROUP BY case_key,nif''')
+    db.execute('INSERT INTO case_grant_next SELECT case_key,id FROM case_grant_stage')
+    db.execute('''INSERT INTO case_evidence_next SELECT g.case_key,s.family,s.detector,s.detector_id,s.grant_id
+        FROM case_source s JOIN case_grant_stage g ON g.id=s.grant_id''')
+    # Standalone threshold clusters have no grant: retain them separately, with
+    # the original contracting authority and multi-year dates, as unverified context.
+    if table_exists(db, 'alert_contrato'):
+        db.execute('''INSERT OR IGNORE INTO case_record_next
+          SELECT faro_case_key('minor',nif,organo_contrato,fecha_concesion_min,fecha_contrato,umbral_codigo),
+            'minor', NULL, beneficiario_id,nif,nombre,NULL,organo_contrato,
+            fecha_concesion_min,fecha_contrato,importe_concesiones,0,'contrato',
+            'contexto','tipo_y_base_no_verificados',
+            'Agrupación histórica de contratos menores; el tipo de contrato y la base de los importes pueden no estar verificados.'
+          FROM alert_contrato WHERE nivel='menor_umbral' AND length(nif)>0''')
+        db.execute('''INSERT OR IGNORE INTO case_evidence_next
+          SELECT faro_case_key('minor',nif,organo_contrato,fecha_concesion_min,fecha_contrato,umbral_codigo),
+            'contrato','alert_contrato',id,0 FROM alert_contrato WHERE nivel='menor_umbral' AND length(nif)>0''')
+    db.execute('''UPDATE case_record_next SET familias = COALESCE((SELECT group_concat(familia, ',') FROM
+      (SELECT DISTINCT familia FROM case_evidence_next e WHERE e.case_key=case_record_next.key ORDER BY familia)), familias)''')
+    db.execute('''UPDATE case_record_next SET calidad = CASE
+      WHEN tipo='minor' THEN 'tipo_y_base_no_verificados'
+      WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' THEN 'concesion_identificada_relacion_por_comprobar'
+      ELSE 'concesion_identificada' END,
+      razon = CASE
+      WHEN tipo='minor' THEN razon
+      WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' THEN
+        'La concesión, NIF y organismo constan en el índice. La relación externa y la identidad de organismo requieren comprobación; no se acredita corroboración independiente.'
+      ELSE 'La concesión, NIF y organismo constan en el índice. Las reglas de importes, recurrencia y estadística usan la misma fuente BDNS y no son corroboración independiente.' END''')
+    if table_exists(db, 'case_verified_fact'):
+        db.execute('''UPDATE case_record_next SET prioridad=CASE
+          WHEN EXISTS (SELECT 1 FROM case_fact_strength f WHERE f.case_key=case_record_next.key AND (f.n>=2 OR f.contradiction=1)) THEN 'alta'
+          WHEN EXISTS (SELECT 1 FROM case_fact_strength f WHERE f.case_key=case_record_next.key AND f.n=1) THEN 'normal'
+          ELSE prioridad END,
+          calidad=CASE WHEN EXISTS (SELECT 1 FROM case_fact_strength f WHERE f.case_key=case_record_next.key AND f.n>=1) THEN 'hecho_externo_verificado' ELSE calidad END,
+          razon=CASE
+          WHEN EXISTS (SELECT 1 FROM case_fact_strength f WHERE f.case_key=case_record_next.key AND (f.n>=2 OR f.contradiction=1))
+            THEN 'Una contradicción documentada o dos hechos externos verificados se vinculan a la misma concesión y organismo. Prioridad de revisión, no prueba de irregularidad.'
+          WHEN EXISTS (SELECT 1 FROM case_fact_strength f WHERE f.case_key=case_record_next.key AND f.n=1)
+            THEN 'Un hecho externo verificado se vincula a una concesión y organismo. No hay corroboración externa independiente suficiente para prioridad alta.'
+          ELSE razon END WHERE tipo='grant' ''')
+    for name in ('case_evidence', 'case_grant', 'case_record', 'case_qualified_fact'):
+        db.execute(f'DROP TABLE IF EXISTS {name}')
+    for name in ('case_record', 'case_grant', 'case_evidence', 'case_qualified_fact'):
+        db.execute(f'ALTER TABLE {name}_next RENAME TO {name}')
+    db.execute('CREATE INDEX case_record_date ON case_record(fecha DESC, key)')
+    db.execute('CREATE INDEX case_record_beneficiario ON case_record(beneficiario_id, fecha DESC)')
+    count = db.execute('SELECT COUNT(*) FROM case_record').fetchone()[0]
+    for key, val in [('case_projection_version', VERSION), ('case_projection_sources', ','.join(installed)),
+                     ('case_detector_generation', generation[0]),
+                     ('case_projection_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))]:
+        db.execute('INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, val))
+    return count
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--db', type=Path, required=True)
+    args = parser.parse_args()
+    if not args.db.is_file(): parser.error('--db must name an existing index')
+    db = sqlite3.connect(args.db)
+    db.execute('PRAGMA busy_timeout=8000')
+    db.execute('PRAGMA temp_store=FILE')
+    try:
+        db.execute('BEGIN IMMEDIATE')
+        count = materialize(db)
+        db.commit()
+        print(f'Proyección lista: {count} concesiones con contexto')
+    except BaseException:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+if __name__ == '__main__': main()

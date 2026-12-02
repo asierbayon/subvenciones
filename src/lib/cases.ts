@@ -1,0 +1,108 @@
+import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
+import type { SQLOutputValue } from "node:sqlite";
+
+const plainRows = (rows: Record<string, SQLOutputValue>[]) => rows.map((row) => ({...row}));
+
+export type CaseRecord = {
+  key: string; kind: string; grantId: number | null; beneficiaryId: number | null; nif: string; name: string;
+  authorityId: number | null; authority: string; date: string; endDate: string; amount: number | null; grantCount: number; families: string[];
+  priority: string; quality: string; reason: string;
+};
+export type CaseEvidence = { family: string; detector: string; detectorId: number; grantId: number };
+const map = (r: Record<string, SQLOutputValue>): CaseRecord => ({
+  key: asString(r.key), kind: asString(r.tipo), grantId: asNumberOrNull(r.concesion_id), beneficiaryId: asNumberOrNull(r.beneficiario_id),
+  nif: asString(r.nif), name: asString(r.nombre), authorityId: asNumberOrNull(r.organismo_id),
+  authority: asString(r.organismo), date: asString(r.fecha), endDate: asString(r.fecha_fin), amount: asNumberOrNull(r.importe), grantCount: asNumber(r.n_concesiones),
+  families: asString(r.familias).split(",").filter(Boolean), priority: asString(r.prioridad), quality: asString(r.calidad), reason: asString(r.razon),
+});
+export { FAMILY_LABELS, DETECTOR_LINKS } from "@/lib/case-labels";
+import { DETECTOR_LINKS } from "@/lib/case-labels";
+const available = async () => {
+  const db = await getDb();
+  const tableCount = db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('case_record','case_evidence','case_grant','case_qualified_fact')").get() as {n:number};
+  const stale = db.prepare("SELECT value FROM meta WHERE key='detectors_stale'").get() as {value: string} | undefined;
+  const generation = db.prepare("SELECT value FROM meta WHERE key='detector_generation'").get() as {value:string} | undefined;
+  const projection = db.prepare("SELECT value FROM meta WHERE key='case_detector_generation'").get() as {value:string} | undefined;
+  return tableCount.n === 4 && stale?.value === "0" && Boolean(generation?.value) && generation?.value === projection?.value;
+};
+export const listCases = async (page: number, detector: string, selection?: {keys: string[]; exclude: boolean}, scope: string = "review") => {
+  if (!(await available())) return null;
+  const db = await getDb();
+  const selected = Object.hasOwn(DETECTOR_LINKS, detector) ? detector : "";
+  const actualScope = scope === "context" || scope === "verify" ? scope : "review";
+  const clauses: string[] = [actualScope === "review" ? "c.prioridad IN ('alta','normal')" : actualScope === "verify"
+    ? "c.prioridad = 'contexto' AND c.calidad IN ('concesion_identificada_relacion_por_comprobar','tipo_y_base_no_verificados')"
+    : "c.prioridad = 'contexto' AND c.calidad = 'concesion_identificada'"];
+  const params: string[] = [];
+  if (selected) { clauses.push("EXISTS (SELECT 1 FROM case_evidence e WHERE e.case_key=c.key AND e.detector=?)"); params.push(selected); }
+  if (selection) {
+    const keys = [...new Set(selection.keys)];
+    if (keys.length > 5000 || keys.some((key) => !/^[a-f0-9]{64}$/.test(key))) throw new Error("invalid case selection");
+    if (keys.length === 0 && !selection.exclude) clauses.push("0");
+    const groups: string[] = [];
+    for (let i = 0; i < keys.length; i += 400) {
+      const chunk = keys.slice(i, i + 400);
+      groups.push(`c.key ${selection.exclude ? "NOT IN" : "IN"} (${chunk.map(() => "?").join(",")})`);
+      params.push(...chunk);
+    }
+    if (groups.length) clauses.push(`(${groups.join(selection.exclude ? " AND " : " OR ")})`);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM case_record c ${where}`).get(...params) as {n:number}).n);
+  const pages = Math.max(1, Math.ceil(total / 20));
+  const actualPage = Math.min(page, pages);
+  const rows = db.prepare(`SELECT c.* FROM case_record c ${where} ORDER BY CASE c.prioridad WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, c.fecha DESC, c.key LIMIT 20 OFFSET ?`)
+    .all(...params, (actualPage - 1) * 20) as Record<string, SQLOutputValue>[];
+  return { rows: rows.map(map), total, page: actualPage, pages, detector: selected, scope: actualScope };
+};
+export const getCase = async (key: string) => {
+  if (!/^[a-f0-9]{64}$/.test(key) || !(await available())) return null;
+  const db = await getDb();
+  const row = db.prepare("SELECT * FROM case_record WHERE key=?").get(key) as Record<string, SQLOutputValue> | undefined;
+  if (!row) return null;
+  const refs = db.prepare("SELECT * FROM case_evidence WHERE case_key=? ORDER BY familia, detector, detector_id").all(key) as Record<string, SQLOutputValue>[];
+  const metadata = db.prepare("SELECT key,value FROM meta WHERE key IN ('case_projection_version','case_projection_at','case_projection_sources','case_detector_generation')").all() as {key:string;value:string}[];
+  const sourceTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fuente_observacion'").get();
+  const sourceFiles = sourceTable ? plainRows(db.prepare("SELECT archivo,sha256 FROM fuente_observacion ORDER BY archivo").all()) : [];
+  const grants = plainRows(db.prepare(`SELECT c.id, c.id_convocatoria, c.codigo_bdns, c.fecha, c.importe, c.titulo,
+    CASE WHEN c.codigo_bdns != '' THEN 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/' || c.codigo_bdns ELSE '' END AS fuente_url
+    FROM case_grant g JOIN concesiones c ON c.id=g.concesion_id WHERE g.case_key=? ORDER BY c.fecha,c.id`).all(key));
+  const minor = asString(row.tipo) === "minor";
+  const contractTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='alert_contrato'").get();
+  const contractRefs = contractTable ? plainRows(db.prepare(`SELECT DISTINCT a.id,a.expediente,a.lote,a.fecha_contrato,a.url,a.fuente,a.importe_contrato
+    FROM case_evidence e JOIN alert_contrato a ON a.id=e.detector_id WHERE e.case_key=? AND e.detector='alert_contrato'`).all(key)) : [];
+  const lineageTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_minor_lineage'").get();
+  const lineage = minor && lineageTable ? plainRows(db.prepare(`SELECT l.original_id,l.restored_id FROM legacy_minor_lineage l
+    JOIN case_evidence e ON e.detector_id=l.restored_id WHERE e.case_key=? AND e.detector='alert_contrato'`).all(key)) : [];
+  const legacyMetaTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_minor_meta'").get();
+  const legacyMeta = minor && legacyMetaTable ? plainRows(db.prepare("SELECT key,value FROM legacy_minor_meta").all()) : [];
+  const piecesTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='alert_contrato_pieza'").get();
+  const pieces = minor && piecesTable ? plainRows(db.prepare(`SELECT p.alert_id,p.expediente,p.lote,p.fecha,p.importe,p.titulo,p.url,p.organo
+    FROM alert_contrato_pieza p JOIN case_evidence e ON e.detector_id=p.alert_id WHERE e.case_key=? AND e.detector='alert_contrato' ORDER BY p.fecha`).all(key)) : [];
+  const sourceRefs: {detector:string; id:number; cve:string; url:string; sample:boolean}[] = [];
+  const refConfig = [
+    ["alert_borme_sociedad", "fuente_cve", "fuente_url", true],
+    ["alert_vinculo", "", "fuente_url", true],
+    ["alert_puerta", "fuente_borme", "fuente_url", true],
+  ] as const;
+  for (const [table, cveColumn, urlColumn, sample] of refConfig) {
+    const exists = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
+    if (!exists) continue;
+    const columns = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as {name:string}[]).map((r) => r.name));
+    const cve = cveColumn && columns.has(cveColumn) ? `a.${cveColumn}` : "''";
+    const url = columns.has(urlColumn) ? `a.${urlColumn}` : "''";
+    const data = db.prepare(`SELECT DISTINCT a.id, ${cve} AS cve, ${url} AS url FROM case_evidence e JOIN ${table} a ON a.id=e.detector_id WHERE e.case_key=? AND e.detector=?`).all(key,table) as {id:number;cve:string;url:string}[];
+    sourceRefs.push(...data.map((r) => ({detector:table,id:r.id,cve:r.cve ?? "",url:r.url ?? "",sample})));
+  }
+  const memberTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='alert_borme_vinculo_miembro'").get();
+  const memberColumns = memberTable ? new Set((db.prepare("PRAGMA table_info(alert_borme_vinculo_miembro)").all() as {name:string}[]).map((r) => r.name)) : new Set<string>();
+  if (memberColumns.has("fuente_url")) {
+    const rows = db.prepare(`SELECT DISTINCT m.alert_id,m.fuente_url FROM case_evidence e
+      JOIN case_record c ON c.key=e.case_key JOIN alert_borme_vinculo_miembro m
+      ON m.alert_id=e.detector_id AND m.beneficiario_id=c.beneficiario_id
+      WHERE e.case_key=? AND e.detector='alert_borme_vinculo'`).all(key) as {alert_id:number;fuente_url:string}[];
+    sourceRefs.push(...rows.map((r) => ({detector:"alert_borme_vinculo",id:r.alert_id,cve:"",url:r.fuente_url ?? "",sample:true})));
+  }
+  const verifiedFacts = plainRows(db.prepare("SELECT * FROM case_qualified_fact WHERE case_key=? ORDER BY grant_id,kind,source_id").all(key));
+  return { record: map(row), grants, contractRefs, pieces, lineage, legacyMeta, sourceRefs, verifiedFacts, evidence: refs.map((r): CaseEvidence => ({family:asString(r.familia),detector:asString(r.detector),detectorId:asNumber(r.detector_id),grantId:asNumber(r.concesion_id)})), metadata: { ...Object.fromEntries(metadata.map((r) => [r.key,r.value])), sourceFiles } };
+};
