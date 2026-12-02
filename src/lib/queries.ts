@@ -327,11 +327,10 @@ const hydrate = async (view: string, ids: number[]) => {
   return ordered;
 };
 
-const hasDuplicateTable = async () => {
-  const row = await queryGet(
-    "SELECT 1 AS n FROM sqlite_master WHERE type = 'table' AND name = 'concesion_dup'",
-  );
-  return row !== null;
+// Old indexes still hide heuristic matches from their published totals and view.
+const usesDistinctSourceIds = async () => {
+  const row = await queryGet("SELECT value FROM meta WHERE key = 'source_record_policy'");
+  return asString(row?.value ?? null) === "distinct_id_v1";
 };
 
 const whereSql = (clauses: string[]) => {
@@ -469,8 +468,9 @@ export const searchConcesiones = async (
     params.push(scope.convocatoriaId);
   }
   const unfiltered = !fts && clauses.length === 0;
-  if (await hasDuplicateTable()) {
-    clauses.push("NOT EXISTS (SELECT 1 FROM concesion_dup d WHERE d.concesion_id = c.id)");
+  if (!(await usesDistinctSourceIds())) {
+    const table = await queryGet("SELECT 1 AS n FROM sqlite_master WHERE type = 'table' AND name = 'concesion_dup'");
+    if (table) clauses.push("NOT EXISTS (SELECT 1 FROM concesion_dup d WHERE d.concesion_id = c.id)");
   }
   const from = "FROM concesion c";
   if (fts) {
@@ -597,14 +597,25 @@ export const getConcesion = async (id: number) => {
   }
 };
 
+export const getPossibleMatchingGrants = async (id: number) => {
+  if (!(await usesDistinctSourceIds())) return [];
+  const table = await queryGet("SELECT 1 AS n FROM sqlite_master WHERE type = 'table' AND name = 'concesion_dup'");
+  if (!table) return [];
+  const rows = await queryAll(`SELECT concesion_id AS id FROM concesion_dup
+    WHERE canon_id = COALESCE((SELECT canon_id FROM concesion_dup WHERE concesion_id = ?), ?)
+    UNION SELECT COALESCE((SELECT canon_id FROM concesion_dup WHERE concesion_id = ?), ?) AS id
+    ORDER BY id LIMIT 21`, [id, id, id, id]);
+  return rows.map((row) => asNumber(row.id)).filter((other) => other !== id).slice(0, 20);
+};
+
 export const getBeneficiario = async (id: number) => {
   const row = await queryGet("SELECT * FROM beneficiarios WHERE id = ?", [id]);
   if (!row) {
     return null;
   }
-  const skipDup = (await hasDuplicateTable())
-    ? "AND NOT EXISTS (SELECT 1 FROM concesion_dup d WHERE d.concesion_id = concesion.id)"
-    : "";
+  const duplicateTable = !(await usesDistinctSourceIds()) && await queryGet("SELECT 1 AS n FROM sqlite_master WHERE type = 'table' AND name = 'concesion_dup'");
+  const skipDup = duplicateTable ? "AND NOT EXISTS (SELECT 1 FROM concesion_dup d WHERE d.concesion_id = concesion.id)" : "";
+  const skipDupAlias = duplicateTable ? "AND NOT EXISTS (SELECT 1 FROM concesion_dup d WHERE d.concesion_id = c.id)" : "";
   const years = await queryAll(
     `SELECT anio, COUNT(*) AS n, COALESCE(SUM(importe), 0) AS importe
      FROM concesion
@@ -614,9 +625,6 @@ export const getBeneficiario = async (id: number) => {
      ORDER BY anio`,
     [id],
   );
-  const skipDupAlias = (await hasDuplicateTable())
-    ? "AND NOT EXISTS (SELECT 1 FROM concesion_dup d WHERE d.concesion_id = c.id)"
-    : "";
   const territorios = await queryAll(
     `SELECT ca.nombre AS label, COUNT(*) AS n, COALESCE(SUM(c.importe), 0) AS importe
      FROM concesion c
@@ -628,8 +636,13 @@ export const getBeneficiario = async (id: number) => {
      LIMIT 8`,
     [id],
   );
+  const aliasTable = await queryGet("SELECT 1 AS n FROM sqlite_master WHERE type = 'table' AND name = 'beneficiario_alias'");
+  const aliases = aliasTable ? await queryAll(`SELECT a.nombre, a.n_concesiones, a.fecha_min, a.fecha_max
+    FROM beneficiario_alias a JOIN beneficiario b ON b.persona_id = a.persona_id
+    WHERE b.id = ? ORDER BY a.n_concesiones DESC, a.nombre COLLATE BINARY`, [id]) : [];
   return {
     beneficiario: mapBeneficiario(row),
+    aliases: aliases.map((alias) => ({ nombre: asString(alias.nombre), n: asNumber(alias.n_concesiones), desde: asString(alias.fecha_min), hasta: asString(alias.fecha_max) })),
     years: years.map((item) => ({
       anio: asNumber(item.anio),
       n: asNumber(item.n),

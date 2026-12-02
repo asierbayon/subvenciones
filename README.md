@@ -14,7 +14,7 @@ El repositorio upstream está **archivado** (nota de octubre de 2025). La licenc
 | `juridicas_1.csv.gz` | 74 MB | Concesiones a personas jurídicas |
 | `juridicas_2.csv.gz` | 72 MB | Resto de concesiones a personas jurídicas |
 
-Entre los dos ficheros de concesiones se leen 3.810.368 filas y quedan **3.794.474** identificadores distintos (unos 16.000 se repiten y se conserva la última copia). Cubren del 1 ene 2018 al 24 mar 2022. Hay **894.548** beneficiarios con NIF. El índice SQLite ocupaba unos 4,9 GB antes de dejar de duplicar el texto; el tamaño esperado tras reconstruir está en [Tamaño del índice](#tamaño-del-índice).
+Entre los dos ficheros de concesiones se leen 3.810.368 filas y quedan **3.794.474** identificadores distintos (15.894 IDs aparecen en dos observaciones; el total cuenta cada ID una sola vez y conserva ambas observaciones). Las coincidencias de importe, fecha, beneficiario y convocatoria entre IDs distintos se conservan; no establecen que sean copias. El nombre de perfil es la denominación observada en más IDs, con desempate alfabético binario; se conserva el nombre de cada concesión y las variantes son buscables. Cubren del 1 ene 2018 al 24 mar 2022. Hay **894.548** beneficiarios con NIF. El índice SQLite ocupaba unos 4,9 GB antes de dejar de duplicar el texto; el tamaño esperado tras reconstruir está en [Tamaño del índice](#tamaño-del-índice).
 
 No hay JSON, SQL ni Parquet. No hay ficheros de personas físicas: el README de origen habla de 10,5 millones de concesiones, pero en `main` solo están las de personas jurídicas. El volcado es una foto, no una serie que se actualice: los CSV entraron con el scrape de 2022 (registros sobre todo de 2014 a marzo de 2022) y los commits de 2025 solo tocan documentación.
 
@@ -65,6 +65,9 @@ No hay columna de procedimiento, de concesión directa, de plazo, de comunidad a
 | 16 | `id_interna` | Secuencia dentro de la tanda. |
 
 No hay columna de reintegro, de sanción, de tipo de procedimiento ni de «concesión directa». La vía directa solo se puede aproximar leyendo el título (`CONCESIÓN DIRECTA` aparece en 2.744 convocatorias; `NOMINATIV` en 53.554). Esa lectura es un proxy, no un campo de la BDNS. El enlace concesión → convocatoria sí está, por `id_convocatoria` y por `codigo_bdns`.
+
+
+Para migrar una copia existente con las fuentes originales, ejecutar `python3 pipeline/source_records.py --db /ruta/copia.sqlite --rawdir /ruta/raw`. El proceso conserva observaciones, hashes del archivo y de la fila CSV normalizada, detecta contenido divergente para un mismo ID y reconstruye totales, índices de nombres y estadísticas en una transacción. La copia necesita espacio para los registros de auditoría y el diario de SQLite. Las tablas de indicadores quedan marcadas como pendientes de actualización; deben regenerarse antes de publicar la copia.
 
 ## Arquitectura
 
@@ -416,7 +419,7 @@ python3 pipeline/alerts.py directa
 python3 pipeline/contratos.py --alerts-only
 ```
 
-El paso 7 repite el detector de menores. Si se acaba de ejecutar el 1 y no se quiere rehacer todo el cruce, se puede omitir el 7 solo cuando no haga falta la criba de NIF A/B; en este cambio sí hace falta. `directa` no cambió de regla, pero conviene repetirlo para que lea la vista ya deduplicada.
+El paso 7 repite el detector de menores. Si se acaba de ejecutar el 1 y no se quiere rehacer todo el cruce, se puede omitir el 7 solo cuando no haga falta la criba de NIF A/B; en este cambio sí hace falta. `directa` no cambió de regla, pero conviene repetirlo para que lea la vista de IDs de origen.
 
 ## Arranque
 

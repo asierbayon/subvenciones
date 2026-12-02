@@ -43,7 +43,6 @@ const columns: Column<Concesion>[] = [
         <Link href={`/concesiones/${row.id}`} className={`${linkClass} font-semibold tabular-nums`}>
           {formatEuro(row.importe)}
         </Link>
-        {row.esDuplicado ? <Badge tone="terra">Repetida, no suma</Badge> : null}
       </span>
     ),
   },

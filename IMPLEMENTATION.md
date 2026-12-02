@@ -5,8 +5,9 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 | Stage | Scope | Status |
 | --- | --- | --- |
 | 1 | Correct contract aggregate/average; exact grant and call evidence; unbounded valid page navigation | Live `e7fc2b9`; arithmetic, unrelated grant and page 401 checked |
-| 2 | Neutral amount patterns; explicit contract type/value provenance; political identity/date/public-ownership uncertainty; contextual low-capital/statistical signals | Reviewed; deployment pending. Historic detector rebuilds remain separate |
-| 3 | Deduplicated entity/authority/period investigation queue; independent signal families; evidence quality distinct from heuristic priority; review notes/status and versioned exports | In implementation |
+| 2 | Neutral amount patterns; explicit contract type/value provenance; political identity/date/public-ownership uncertainty; contextual low-capital/statistical signals | Live `b85ac20`; six affected routes checked. Historic detector rebuilds remain separate |
+| 2a | Restore distinct official grant identifiers, recalculate totals and preserve source aliases and observations | In implementation; isolated database rehearsal required |
+| 3 | Deduplicated entity/authority/period investigation queue; independent signal families; evidence quality distinct from heuristic priority; review notes/status and versioned exports | Pending after identifier correction |
 | 4 | Complete beneficiary/authority profiles; compact mobile navigation and progressive filters; active chips; coverage, aliases and data/build versions | Pending |
 | 5 | Official BDNS incremental reconciliation preserving historical snapshots; validated ownership and PLACSP enrichment; verified political terms; source coverage and failure reporting | Pending |
 | 6 | OCI authorisations, sanctions dates/scope and call documents where publicly retrievable; optional financial accounts with availability reporting | Pending |
@@ -45,3 +46,11 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 - Fresh-source reconciliation stores retrieval time, official identifiers, raw response hash and source URL alongside its effective dates; historical and current names and authorities remain distinguishable.
 - PLACSP enrichment preserves actual contract type, CPV, bid count, deadlines, award amounts and amendments, plus missingness and collection population.
 - OCI authorisations, sanctions, verified terms and ownership never establish identity or historical applicability solely from a name or a current record.
+
+## Validated source inputs for the next ingestion stage
+
+- Official BDNS API returned call 498146, document metadata and four sanction records. Preserve official grant ID, internal call ID and BDNS call number as different fields. A current authority name must not replace its historical name.
+- INVENTE public SOAP returned 4,789 current entities and 5,295 entities at 2020-12-31. Snapshot/entity code is the primary key; NIF can be blank or repeated. An entity's appearance does not supply an ownership percentage or prove continuity between snapshots.
+- OCI's official export returned 644 authorisation records. It contains names and dated roles/activities, without a unique person identifier. Authorisation is not misconduct, and name matches require identity review.
+- The current municipal officeholder service was under maintenance and the tested 2023 election download returned HTTP 403. No verified 2023 term dates have been ingested from those responses.
+- These are successful source validations, not a claim that production has ingested the sources or that any source population is complete.

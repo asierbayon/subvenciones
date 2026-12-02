@@ -218,6 +218,15 @@ const BeneficiarioPage = async ({
           El tipo sale de la letra del NIF.
         </p>
       </PageIntro>
+      {loaded.found.aliases.length > 1 ? (
+        <details className="mb-5 rounded-xl border border-line bg-subtle p-4 text-sm">
+          <summary className="cursor-pointer font-medium text-ink">Ver denominaciones observadas ({formatNumber(loaded.found.aliases.length)})</summary>
+          <p className="mt-2 text-muted">El nombre de esta ficha es el observado en más IDs de concesión. Una concesión puede tener más de una denominación en las fuentes.</p>
+          <ul className="mt-2 grid gap-1 text-muted">
+            {loaded.found.aliases.map((alias) => <li key={alias.nombre}>{alias.nombre} · {formatNumber(alias.n)} IDs · {formatDate(alias.desde)} – {formatDate(alias.hasta)}</li>)}
+          </ul>
+        </details>
+      ) : null}
       <div className="mb-5">
         <Badge tone="accent">{row.tipo}</Badge>
       </div>

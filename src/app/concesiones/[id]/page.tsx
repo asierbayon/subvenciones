@@ -7,7 +7,7 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuroExact } from "@/lib/format";
 import { ContratosPublicos } from "@/components/contratos-publicos";
-import { getConcesion, getConvocatoria } from "@/lib/queries";
+import { getConcesion, getConvocatoria, getPossibleMatchingGrants } from "@/lib/queries";
 import { bdnsConvocatoriaUrl } from "@/lib/utils";
 
 type Params = { id: string };
@@ -40,7 +40,8 @@ const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
       return null;
     }
     const convocatoria = concesion.codigoBdns ? await getConvocatoria(concesion.codigoBdns) : null;
-    return { concesion, convocatoria };
+    const posibles = await getPossibleMatchingGrants(numeric);
+    return { concesion, convocatoria, posibles };
   });
   if (loaded === "missing") {
     return <SetupNeeded />;
@@ -60,14 +61,12 @@ const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
           convocatoria, no a cada pago.
         </p>
       </PageIntro>
-      {row.esDuplicado ? (
-        <p className="mb-5 rounded-xl border border-terra-border bg-terra-soft px-4 py-3 text-sm leading-relaxed text-terra">
-          Esta fila repite otra concesión con el mismo beneficiario, la misma convocatoria, la misma fecha, el mismo
-          importe y el mismo instrumento. Los totales y las alertas cuentan solo{" "}
-          <Link href={`/concesiones/${row.canonId ?? row.id}`} className={linkClass}>
-            la primera
-          </Link>
-          .
+      {loaded.posibles.length > 0 ? (
+        <p className="mb-5 rounded-xl border border-line bg-subtle px-4 py-3 text-sm text-muted">
+          Otras concesiones comparten beneficiario, convocatoria, fecha, importe e instrumento. Son IDs distintos y cada uno cuenta por separado; esto no demuestra que sean copias. Hasta 20 IDs relacionados:{" "}
+          {loaded.posibles.map((id, index) => (
+            <span key={id}>{index > 0 ? ", " : ""}<Link className={linkClass} href={`/concesiones/${id}`}>{id}</Link></span>
+          ))}.
         </p>
       ) : null}
       <div className="mb-5 flex flex-wrap gap-2">
@@ -120,7 +119,7 @@ const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
           }
         />
       </dl>
-      <ContratosPublicos concesionId={row.canonId ?? row.id} />
+      <ContratosPublicos concesionId={row.id} />
       {loaded.convocatoria ? (
         <p className="mt-6 text-sm text-muted">
           Esta convocatoria acumula {formatEuroExact(loaded.convocatoria.convocatoria.importeTotal)} en{" "}

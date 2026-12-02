@@ -846,6 +846,10 @@ def create_schema(connection: sqlite3.Connection) -> None:
         DROP VIEW IF EXISTS concesiones_brutas;
         DROP VIEW IF EXISTS beneficiarios;
         DROP TABLE IF EXISTS concesion_dup;
+        DROP TABLE IF EXISTS concesion_alias;
+        DROP TABLE IF EXISTS beneficiario_alias;
+        DROP TABLE IF EXISTS concesion_observacion;
+        DROP TABLE IF EXISTS fuente_observacion;
         DROP TABLE IF EXISTS meta;
         DROP TABLE IF EXISTS convocatoria;
         DROP TABLE IF EXISTS concesion;
@@ -1002,13 +1006,16 @@ def create_schema(connection: sqlite3.Connection) -> None:
         JOIN lut_ccaa ca ON ca.id = c.ccaa_id
         JOIN lut_sector s ON s.id = c.sector_id;
 
+        CREATE TABLE concesion_alias (
+          concesion_id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, nombre_norm TEXT NOT NULL, ben_key TEXT NOT NULL
+        );
+
         CREATE TABLE concesion_dup (
           concesion_id INTEGER PRIMARY KEY,
           canon_id INTEGER NOT NULL
         );
 
-        -- Every physical row, including copies. Sums use `concesiones`, which
-        -- keeps one row per (persona, convocatoria, fecha, importe, instrumento).
+        -- Every distinct official ID is one record; attribute matches are not duplicates.
         CREATE VIEW concesiones_brutas AS
         SELECT
           c.id,
@@ -1025,8 +1032,8 @@ def create_schema(connection: sqlite3.Connection) -> None:
           c.fecha,
           c.anio,
           p.nif,
-          p.nombre AS beneficiario_nombre,
-          p.nombre_norm,
+          COALESCE(ca_nombre.nombre, p.nombre) AS beneficiario_nombre,
+          COALESCE(ca_nombre.nombre_norm, p.nombre_norm) AS nombre_norm,
           t.nombre AS tipo_beneficiario,
           c.importe,
           i.nombre AS instrumento,
@@ -1036,8 +1043,8 @@ def create_schema(connection: sqlite3.Connection) -> None:
           s.nombre AS sector,
           p.ben_key,
           c.beneficiario_id,
-          CASE WHEN d.concesion_id IS NULL THEN 0 ELSE 1 END AS es_duplicado,
-          COALESCE(d.canon_id, c.id) AS canon_id
+          0 AS es_duplicado,
+          c.id AS canon_id
         FROM concesion c
         JOIN lut_organismo o ON o.id = c.organismo_id
         JOIN lut_persona p ON p.id = c.persona_id
@@ -1046,10 +1053,10 @@ def create_schema(connection: sqlite3.Connection) -> None:
         JOIN lut_ccaa ca ON ca.id = c.ccaa_id
         JOIN lut_sector s ON s.id = c.sector_id
         LEFT JOIN convocatoria cv ON cv.id = c.id_convocatoria
-        LEFT JOIN concesion_dup d ON d.concesion_id = c.id;
+        LEFT JOIN concesion_alias ca_nombre ON ca_nombre.concesion_id = c.id;
 
         CREATE VIEW concesiones AS
-        SELECT * FROM concesiones_brutas WHERE es_duplicado = 0;
+        SELECT * FROM concesiones_brutas;
 
         CREATE VIEW beneficiarios AS
         SELECT
@@ -1273,14 +1280,8 @@ def create_indexes(connection: sqlite3.Connection) -> None:
 
 
 def mark_duplicates(connection: sqlite3.Connection) -> int:
-    """Keep one row per identical grant in the sum view. Raw rows stay.
-
-    The key is beneficiario (persona_id), convocatoria, fecha, importe and
-    instrumento. The lowest id is the one that remains in `concesiones`.
-    The grouping index is dropped afterwards so the file does not keep it.
-    """
-    log("Marcando concesiones idénticas")
-    connection.execute("PRAGMA temp_store = FILE")
+    """Record attribute coincidences for inspection; all source IDs remain in totals."""
+    log("Marcando posibles coincidencias entre IDs distintos (se conservan en los totales)")
     connection.execute(
         """
         CREATE INDEX IF NOT EXISTS idx_con_dupkey
@@ -1308,14 +1309,28 @@ def mark_duplicates(connection: sqlite3.Connection) -> int:
         """
     )
     connection.execute("DROP INDEX IF EXISTS idx_con_dupkey")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_concesion_dup_canon ON concesion_dup(canon_id)")
     count = connection.execute("SELECT COUNT(*) FROM concesion_dup").fetchone()[0]
     groups = connection.execute("SELECT COUNT(DISTINCT canon_id) FROM concesion_dup").fetchone()[0]
-    log(f"Filas repetidas apartadas de los totales: {count} (en {groups} grupos)")
+    log(f"Posibles coincidencias: {count} (en {groups} grupos); todos los IDs cuentan")
     return int(count)
 
 
+def execute_statements(connection: sqlite3.Connection, script: str) -> None:
+    """Run SQL without sqlite3.executescript's implicit transaction commit."""
+    statement = ""
+    for line in script.splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            connection.execute(statement)
+            statement = ""
+    if statement.strip():
+        raise ValueError("Incomplete SQL script")
+
+
 def reinstall_sum_views(connection: sqlite3.Connection) -> None:
-    """Replace the sum view on an index that was built before duplicates were marked."""
+    """Make every distinct source grant ID visible in sum and detail views."""
+    connection.execute("CREATE TABLE IF NOT EXISTS concesion_alias (concesion_id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, nombre_norm TEXT NOT NULL, ben_key TEXT NOT NULL)")
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS concesion_dup (
@@ -1324,7 +1339,7 @@ def reinstall_sum_views(connection: sqlite3.Connection) -> None:
         )
         """
     )
-    connection.executescript(
+    execute_statements(connection,
         """
         DROP VIEW IF EXISTS concesiones;
         DROP VIEW IF EXISTS concesiones_brutas;
@@ -1344,8 +1359,8 @@ def reinstall_sum_views(connection: sqlite3.Connection) -> None:
           c.fecha,
           c.anio,
           p.nif,
-          p.nombre AS beneficiario_nombre,
-          p.nombre_norm,
+          COALESCE(ca_nombre.nombre, p.nombre) AS beneficiario_nombre,
+          COALESCE(ca_nombre.nombre_norm, p.nombre_norm) AS nombre_norm,
           t.nombre AS tipo_beneficiario,
           c.importe,
           i.nombre AS instrumento,
@@ -1355,8 +1370,8 @@ def reinstall_sum_views(connection: sqlite3.Connection) -> None:
           s.nombre AS sector,
           p.ben_key,
           c.beneficiario_id,
-          CASE WHEN d.concesion_id IS NULL THEN 0 ELSE 1 END AS es_duplicado,
-          COALESCE(d.canon_id, c.id) AS canon_id
+          0 AS es_duplicado,
+          c.id AS canon_id
         FROM concesion c
         JOIN lut_organismo o ON o.id = c.organismo_id
         JOIN lut_persona p ON p.id = c.persona_id
@@ -1365,10 +1380,10 @@ def reinstall_sum_views(connection: sqlite3.Connection) -> None:
         JOIN lut_ccaa ca ON ca.id = c.ccaa_id
         JOIN lut_sector s ON s.id = c.sector_id
         LEFT JOIN convocatoria cv ON cv.id = c.id_convocatoria
-        LEFT JOIN concesion_dup d ON d.concesion_id = c.id;
+        LEFT JOIN concesion_alias ca_nombre ON ca_nombre.concesion_id = c.id;
 
         CREATE VIEW concesiones AS
-        SELECT * FROM concesiones_brutas WHERE es_duplicado = 0;
+        SELECT * FROM concesiones_brutas;
         """
     )
 
@@ -1393,7 +1408,7 @@ def ensure_split_columns(connection: sqlite3.Connection) -> None:
 
 
 def reinstall_lookup_views(connection: sqlite3.Connection) -> None:
-    connection.executescript(
+    execute_statements(connection,
         """
         DROP VIEW IF EXISTS convocatorias;
         DROP VIEW IF EXISTS beneficiarios;
@@ -1568,8 +1583,14 @@ def refresh_meta_counts(connection: sqlite3.Connection) -> None:
     log(f"Concesiones en los totales: {kept}")
 
 
+def require_distinct_source_policy(connection: sqlite3.Connection) -> None:
+    row = connection.execute("SELECT value FROM meta WHERE key = 'source_record_policy'").fetchone()
+    if not row or row[0] != "distinct_id_v1":
+        raise SystemExit("Este índice requiere la migración completa: python3 pipeline/source_records.py --db RUTA --rawdir RUTA_RAW")
+
+
 def dedupe_existing() -> None:
-    """Mark duplicate grants on an index that is already built. Does not reload CSVs."""
+    """Mark possible attribute matches without excluding any source IDs."""
     if not DB_PATH.exists():
         raise SystemExit(f"No hay índice en {DB_PATH}.")
     connection = sqlite3.connect(DB_PATH)
@@ -1578,6 +1599,7 @@ def dedupe_existing() -> None:
     connection.execute("PRAGMA cache_size = -20000")
     connection.execute("PRAGMA mmap_size = 0")
     try:
+        require_distinct_source_policy(connection)
         reinstall_sum_views(connection)
         mark_duplicates(connection)
         refresh_published_totals(connection)
@@ -1635,8 +1657,6 @@ def build_beneficiarios(connection: sqlite3.Connection) -> None:
           COALESCE(SUM(c.importe), 0)
         FROM concesion c
         JOIN lut_persona p ON p.id = c.persona_id
-        LEFT JOIN concesion_dup d ON d.concesion_id = c.id
-        WHERE d.concesion_id IS NULL
         GROUP BY c.persona_id
         """
     )
@@ -1664,7 +1684,7 @@ def build_beneficiarios(connection: sqlite3.Connection) -> None:
 
 def build_stats(connection: sqlite3.Connection) -> None:
     log("Precalculando el panel")
-    connection.executescript(
+    execute_statements(connection,
         """
         DELETE FROM stats_anio;
         DELETE FROM stats_ccaa;
@@ -1690,7 +1710,7 @@ def build_stats(connection: sqlite3.Connection) -> None:
         WHERE convocatoria.id = agg.id
         """
     )
-    connection.executescript(
+    execute_statements(connection,
         """
         INSERT INTO stats_anio (ambito, anio, n, importe)
         SELECT 'todos', anio, COUNT(*), COALESCE(SUM(importe), 0)
@@ -1862,7 +1882,7 @@ def write_meta(connection: sqlite3.Connection) -> None:
             "No se puede saber qué convocatorias siguen abiertas."
         ),
     }
-    connection.executemany("INSERT INTO meta(key, value) VALUES (?, ?)", values.items())
+    connection.executemany("INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", values.items())
     log("Cobertura territorial (convocatorias)")
     for ccaa, count in connection.execute(
         "SELECT ccaa, COUNT(*) FROM convocatorias GROUP BY ccaa ORDER BY COUNT(*) DESC"
@@ -1901,13 +1921,14 @@ def build() -> None:
         load_concesiones(connection, geo, catalog)
         create_indexes(connection)
         connection.commit()
-        mark_duplicates(connection)
-        connection.commit()
         build_beneficiarios(connection)
         connection.commit()
-        fill_instrument_splits(connection)
-        connection.commit()
-        build_stats(connection)
+        try:
+            from .source_records import restore
+        except ImportError:
+            from source_records import restore
+        connection.execute("BEGIN IMMEDIATE")
+        restore(connection, RAW_DIR)
         write_meta(connection)
         connection.commit()
         log("Optimizando el planificador")
@@ -2019,10 +2040,9 @@ def main() -> None:
         connection.execute("PRAGMA cache_size = -20000")
         connection.execute("PRAGMA mmap_size = 0")
         try:
+            require_distinct_source_policy(connection)
             reinstall_sum_views(connection)
-            fill_instrument_splits(connection)
-            build_stats(connection)
-            refresh_meta_counts(connection)
+            refresh_published_totals(connection)
             connection.commit()
         finally:
             connection.close()
