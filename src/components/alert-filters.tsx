@@ -73,9 +73,7 @@ export const AlertFilterForm = ({
           ))
         : null}
       {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={removeHref(item.patch)} className="rounded-full border border-line bg-subtle px-2.5 py-1 text-xs text-ink" aria-label={`Quitar filtro ${item.label}`}>{item.label} ×</a>)}</div> : null}
-      <details className="rounded-xl border border-line bg-elev shadow-2xs">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Filtros{active.length ? ` (${active.length})` : ""}</summary>
-      <fieldset className="border-t border-line p-4 sm:p-5">
+      <fieldset className="rounded-xl border border-line bg-elev p-4 shadow-2xs sm:p-5">
         <legend className="px-1.5 text-xs font-semibold tracking-wider text-muted uppercase">
           Filtros
         </legend>
@@ -160,7 +158,6 @@ export const AlertFilterForm = ({
           ) : null}
         </div>
       </fieldset>
-      </details>
     </CleanGetForm>
   );
 };
