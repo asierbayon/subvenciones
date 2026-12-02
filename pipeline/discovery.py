@@ -26,10 +26,31 @@ def informative_title(value: str, beneficiary: str) -> bool:
     return not (bwords and meaningful.issubset(bwords))
 
 
+def folded(value: str) -> str:
+    return ''.join(c for c in unicodedata.normalize('NFKD',(value or '').casefold()) if not unicodedata.combining(c))
+
+
+def specific_object(value: str) -> bool:
+    text=re.split(r'esta administracion no dispone|para el normal funcionamiento|para cubrir el objeto del contrato|no puede ser ejecutado por el personal',folded(value),maxsplit=1)[0]
+    action=r'rehabilit|reparac|adaptacion|conserjer|climatiz|instalacion|mantenimiento|organiza|construcc|renovac|actuacion|trabajos|profesional|servicio|asistencia tecnica|soporte tecnico|obras?\b'
+    if not re.search(action,text): return False
+    if re.search(r'\b[a-z]{1,3}\d{3,}[a-z0-9]{2,}\b',text): return True
+    site=r'maquina|edificio|centro|hospital|colegio|escuela|parque|infraestructura|instalacion|museo|auditorio|teatro|vehiculo|calle|plaza|finca|informatica|software|aplicacion|festival|congreso|feria|evento|proyecto'
+    if not re.search(site,text): return False
+    generic=GENERIC | {'realizacion','necesidad','administracion','suficientes','contratacion','municipal','municipales','trabajo','trabajos','general','especifico','catering','evento','servicio','proyecto','edificio','centro','hospital','colegio','escuela','parque','finca','instalacion','maquina','vehiculo','mantenimiento','asistencia','tecnica','obras','obra'}
+    return any(word not in generic and not re.search(action,word) for word in re.findall(r'[a-z]{4,}',text))
+
+
 def routine_title(value: str) -> bool:
-    text=''.join(c for c in unicodedata.normalize('NFKD',(value or '').casefold()) if not unicodedata.combining(c))
-    if re.search(r'aquaservice|medline|factur|\bcuota\b|\bconsumo\b|\bpeaje\b|\brecibo\b|fotocopi|copiadora|impresora|gasolina|gasoleo|combustible',text): return True
+    text=folded(value)
+    if re.search(r'aquaservice|factur|\bcuota\b|\bconsumo\b|\bpeaje\b|\brecibo\b|fotocopi|copiadora|impresora|gasolina|gasoleo|combustible|material sanitario|mat[. ]*quir[. ]*asist[. ]*curas',text): return True
+    if not specific_object(value) and re.search(r'reprograf|pintura|drogueria|catering|\blibros\b|\bpienso\b|alimentacion',text): return True
     return bool(re.search(r'transporte',text) and re.search(r'deport|futbol|equipo',text))
+
+
+def expected_scheme(value: str) -> bool:
+    text=folded(value)
+    return bool(re.search(r'neotec|start[ -]?up|emprend|autoempleo|creacion de empresas|nuevas empresas|covid|pandemia|contratacion indefinida|fomento de (?:la )?contratacion|(?:fomento|incentiv|creacion|apoyo).{0,30}empleo',text))
 
 
 def key(*parts: object) -> str:
@@ -86,8 +107,9 @@ def _materialize(db: sqlite3.Connection, revision: str) -> int:
             routine=routine_title(title)
             shared=shared_titles.get((dir3,normalized_title),0)
             buyer_name=authority_names.get(dir3,authority)
-            band=0 if n>=5 and award_dates==n and not routine and shared<3 else 1
-            info={'window_key':wid,'source_key':source,'window_start':start,'window_end':end,'distinct_folders':n,'distinct_dates':days,'source_links':urls,'award_dates':award_dates,'publication_dates':publication_dates,'other_dates':n-award_dates-publication_dates,'object':title,'routine_context':routine,'retained_counterparties_same_title':shared,'dir3':dir3,'authority_label_source':'placsp_dir3' if dir3 in authority_names else 'dir3_only','amount_basis':'unknown','next_check':'Comprobar los expedientes y si describen el mismo objeto.'}
+            specific=specific_object(title)
+            band=0 if n>=5 and award_dates==n and specific and not routine and shared<3 else 1
+            info={'window_key':wid,'source_key':source,'window_start':start,'window_end':end,'distinct_folders':n,'distinct_dates':days,'source_links':urls,'award_dates':award_dates,'publication_dates':publication_dates,'other_dates':n-award_dates-publication_dates,'object':title,'specific_object_terms':specific,'routine_context':routine,'retained_counterparties_same_title':shared,'dir3':dir3,'authority_label_source':'placsp_dir3' if dir3 in authority_names else 'dir3_only','amount_basis':'unknown','next_check':'Comprobar los expedientes y si describen el mismo objeto.'}
             leads.append({'key':key('procurement',source),'case':case,'other':'','kind':'procurement','nif':nif,'authority':buyer_name,'buyer':'placsp:'+dir3,'object_cluster':'placsp:'+dir3+':'+normalized_title,'name':name,'start':start,'end':end,'evidence':n,'impact':min(n,20),'discount':int(routine or shared>=3),'band':band,'info':info})
         for source,call,nif,beneficiary,y1,y2,a1,a2,t1,t2,s1,s2 in db.execute('SELECT key,call_id,nif,beneficiario_id,anio_anterior,anio_actual,importe_anterior,importe_actual,total_anterior,total_actual,cuota_anterior,cuota_actual FROM programme_share'):
             if a2<=a1 or t2<0.5*t1: continue
@@ -129,7 +151,7 @@ def _materialize(db: sqlite3.Connection, revision: str) -> int:
                 closes = bool(closure_cause not in ('fusion','escision') and close_cve and close_cve.startswith('BORME-') and date.fromisoformat(closed).isoformat()==closed and date.fromisoformat(day)<=date.fromisoformat(closed) and (date.fromisoformat(closed)-date.fromisoformat(day)).days<=1096)
             except (ValueError,TypeError): closes=False
             if not closes and (date.fromisoformat(day)-date.fromisoformat(formed)).days>90: continue
-            expected=bool(re.search(r'neotec|start[ -]?up|emprend|autoempleo|creaci[oó]n de empresas|nuevas empresas',grant_title or '',re.IGNORECASE))
+            expected=expected_scheme(grant_title)
             info={'grant_id':gid,'grant_date':day,'grant_amount':amount,'grant_title':grant_title,'call_id':call_id,'call_code':call_code,'registry_sheet':registry,'registry_date':formed,'registry_cve':cve,'dissolution_date':closed if closes else '', 'dissolution_cve':close_cve if closes else '', 'dissolution_cause_in_aggregate':closure_cause if closes else '', 'registry_date_precision':'extractor_date_may_be_publication','dissolution_date_precision':'extractor_date_may_be_publication','expected_scheme_terms':expected, 'identity':'name_match_unverified','amount_basis':'cash_grant_awarded','next_check':'Comparar los anuncios registrales con la identidad, las fechas y las bases de la convocatoria.'}
             gap=(date.fromisoformat(closed)-date.fromisoformat(day)).days if closes else 99999
             temporal=3 if gap<=90 else 2 if gap<=365 else 1 if gap<=730 else 0
@@ -160,7 +182,7 @@ def _materialize(db: sqlite3.Connection, revision: str) -> int:
                 try: previous_gap=(date.fromisoformat(previous['info']['dissolution_date'])-date.fromisoformat(previous['info']['grant_date'])).days
                 except (ValueError,TypeError): previous_gap=99999
                 if previous_gap<=gap: continue
-            expected=bool(re.search(r'neotec|start[ -]?up|emprend|autoempleo|creaci[oó]n de empresas|nuevas empresas|covid|pandemia',grant_title or '',re.IGNORECASE))
+            expected=expected_scheme(grant_title)
             info={'grant_id':gid,'grant_date':day,'grant_amount':amount,'grant_title':grant_title,'call_id':call_id,'call_code':call_code,'registry_sheet':registry,'registry_date':formed or '', 'registry_cve':cve or '', 'dissolution_date':closed,'dissolution_cve':close_cve,'dissolution_cause_in_aggregate':closure_cause,'registry_date_precision':'extractor_date_may_be_publication','dissolution_date_precision':'extractor_date_may_be_publication','expected_scheme_terms':expected,'identity':'name_match_unverified','amount_basis':'cash_grant_awarded','next_check':'Comparar el anuncio registral con la identidad, la fecha del acto y las bases de la convocatoria.'}
             temporal=3 if gap<=90 else 2 if gap<=365 else 1
             materiality=2 if amount>=50000 else 1 if amount>=5000 else 0
@@ -203,7 +225,7 @@ def _materialize(db: sqlite3.Connection, revision: str) -> int:
         db.execute('DROP TABLE IF EXISTS discovery_lead')
         db.execute('ALTER TABLE discovery_lead_next RENAME TO discovery_lead')
         db.execute('CREATE INDEX discovery_lead_rank ON discovery_lead(rank)')
-        method={'programme_eligibility':'positive recipient growth, >=3 recipients/grants both years, >=50% prior pool','programme_featured':'>=5 recipients both years, >=70% prior pool, no public fiscal prefix','procurement_featured':'>=5 folders, all award dates, >=2 dates, no routine or shared title across >=3 retained counterparties','registry_featured':'nonstructural registry event <=365 days after award, >=5000 EUR, no creation/employment/covid context','ordering':'interleave families within featured bands; diversify entities, exact source authorities and buyer/object clusters; cap procurement support at 20','limits':'editorial ordering, not confidence, legal eligibility or wrongdoing'}
+        method={'programme_eligibility':'positive recipient growth, >=3 recipients/grants both years, >=50% prior pool','programme_featured':'>=5 recipients both years, >=70% prior pool, no public fiscal prefix','procurement_featured':'>=5 folders, all award dates, >=2 dates, specific object terms, no routine or shared title across >=3 retained counterparties','registry_featured':'nonstructural registry event <=365 days after award, >=5000 EUR, no creation/employment/covid context','ordering':'interleave families within featured bands; diversify entities, exact source authorities and buyer/object clusters; cap procurement support at 20','limits':'editorial ordering, not confidence, legal eligibility or wrongdoing'}
         values={'discovery_version':VERSION,'discovery_algorithm_build':revision,'discovery_method':json.dumps(method,ensure_ascii=False,separators=(',',':')),'discovery_at':datetime.now(timezone.utc).isoformat(),'discovery_case_at':meta.get('case_projection_at',''),'discovery_generation':meta['detector_generation'],'discovery_programme_revision':meta['programme_share_revision'],'discovery_procurement_revision':placsp['procurement_legacy_lead_revision'],'discovery_borme_generation':borme.get('generado_en','')}
         db.executemany('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)',values.items())
         db.execute('RELEASE discovery')

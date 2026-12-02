@@ -43,7 +43,7 @@ export const CaseQueueRows = ({initial}:{initial:Page}) => {
       if (sequence.current === current) setResult(value);
     } catch {if (sequence.current === current) {setResult(null);setError("No se pudo aplicar el filtro de estado.");}} finally {if (sequence.current === current) setBusy(false);}
   };
-  const pageUrl = (n:number) => {const q=new URLSearchParams();if(initial.detector) q.set("detector",initial.detector);if(initial.scope !== "review") q.set("scope",initial.scope);if(n>1) q.set("page",String(n));return `/alertas${q.size ? `?${q}` : ""}`;};
+  const pageUrl = (n:number) => {const q=new URLSearchParams();if(initial.detector) q.set("detector",initial.detector);q.set("scope",initial.scope);if(n>1) q.set("page",String(n));return `/alertas${q.size ? `?${q}` : ""}`;};
   return <>
     <label className="mt-4 block text-sm font-medium">Estado en este navegador
       <select className="ml-2 rounded-lg border border-line bg-elev p-2" value={filter} onChange={(e) => {const next=e.target.value;setFilter(next);void request(next,1);}}>

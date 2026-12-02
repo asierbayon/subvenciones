@@ -1,6 +1,6 @@
 import sqlite3
 import unittest
-from pipeline.discovery import informative_title, materialize, routine_title
+from pipeline.discovery import informative_title, materialize, routine_title, specific_object, expected_scheme
 
 
 class DiscoveryTest(unittest.TestCase):
@@ -52,6 +52,12 @@ class DiscoveryTest(unittest.TestCase):
         self.assertFalse(informative_title('Facturación de copias','Empresa útil'))
         self.assertTrue(informative_title('Conserjería edificio escolar','Empresa útil'))
         self.assertTrue(routine_title('Consumo de Aquaservice 20 litros'))
+        self.assertTrue(routine_title('Material reprografía según recibos'))
+        self.assertFalse(specific_object('Material reprografía según recibos'))
+        self.assertTrue(specific_object('Trabajos de adaptación climática de edificio escolar'))
+        self.assertTrue(expected_scheme('Fomento de la contratación indefinida'))
+        self.assertTrue(expected_scheme('Ayudas extraordinarias COVID'))
+        self.assertFalse(expected_scheme('Servicio de inspección laboral'))
 
     def test_two_registry_dates_can_qualify_without_large_award(self):
         self.db.execute("INSERT INTO borme_empresa VALUES (1,'B44728491','alta',1,'HOJA','2019-12-01','BORME-A-2019-1','2020-12-01','BORME-A-2020-2','voluntaria')")

@@ -18,7 +18,7 @@ const map = (r: Record<string, SQLOutputValue>): CaseRecord => ({
 });
 export { FAMILY_LABELS, DETECTOR_LINKS } from "@/lib/case-labels";
 import { DETECTOR_LINKS } from "@/lib/case-labels";
-const available = async () => {
+export const caseProjectionAvailable = async () => {
   const db = await getDb();
   const tableCount = db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('case_record','case_evidence','case_grant','case_qualified_fact')").get() as {n:number};
   const stale = db.prepare("SELECT value FROM meta WHERE key='detectors_stale'").get() as {value: string} | undefined;
@@ -53,7 +53,7 @@ const available = async () => {
   return intact && tableCount.n === 4 && stale?.value === "0" && Boolean(generation?.value) && generation?.value === projection?.value && version?.value === "authority-year-case-v3" && (leadRevision?.value || '') === (projectedRevision?.value || '') && (!leadRevision?.value || leadVersion?.value === 'title-dir3-90d-v2' && Boolean(sourceGeneration?.value) && sourceGeneration?.value === leadGeneration?.value) && (bidderRevision?.value || '') === (projectedBidder?.value || '') && (!bidderRevision?.value || Boolean(sourceGeneration?.value) && sourceGeneration?.value === bidderGeneration?.value) && (cpvRevision?.value || '') === (projectedCpv?.value || '') && (!cpvRevision?.value || cpvVersion?.value === 'minor-cpv-90d-v2' && Boolean(sourceGeneration?.value) && sourceGeneration?.value === cpvGeneration?.value) && programme === (revisions.get('case_programme_share_revision') || '') && registry === (revisions.get('case_registry_extinction_revision') || '') && (!bounded || String(lastScope) === revisions.get('registry_extinction_recovery_scope')) && sanction === (revisions.get('case_sanction_overlap_revision') || '') && (!revisions.has('sanction_overlap_revision') || String(sanctionMarker) === revisions.get('sanction_overlap_source_marker'));
 };
 export const listCases = async (page: number, detector: string, selection?: {keys: string[]; exclude: boolean}, scope: string = "review") => {
-  if (!(await available())) return null;
+  if (!(await caseProjectionAvailable())) return null;
   const db = await getDb();
   const selected = Object.hasOwn(DETECTOR_LINKS, detector) ? detector : "";
   const actualScope = scope === "context" || scope === "verify" ? scope : "review";
@@ -83,7 +83,7 @@ export const listCases = async (page: number, detector: string, selection?: {key
   return { rows: rows.map(map), total, page: actualPage, pages, detector: selected, scope: actualScope };
 };
 export const getCase = async (key: string) => {
-  if (!/^[a-f0-9]{64}$/.test(key) || !(await available())) return null;
+  if (!/^[a-f0-9]{64}$/.test(key) || !(await caseProjectionAvailable())) return null;
   const db = await getDb();
   const row = db.prepare("SELECT * FROM case_record WHERE key=?").get(key) as Record<string, SQLOutputValue> | undefined;
   if (!row) return null;
@@ -152,7 +152,7 @@ export const getCase = async (key: string) => {
 };
 
 export const listBeneficiaryCases = async (beneficiaryId: number, page: number, pageSize = 20) => {
-  if (!(await available())) return null;
+  if (!(await caseProjectionAvailable())) return null;
   const db=await getDb();
   const total=asNumber((db.prepare('SELECT COUNT(*) AS n FROM case_record WHERE beneficiario_id=?').get(beneficiaryId) as {n:number}).n);
   const pages=Math.max(1,Math.ceil(total/pageSize));const current=Math.min(page,pages);
