@@ -11,10 +11,11 @@ import {
 import { ExternalLink } from "@/components/facts";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { minorContractAmounts } from "@/lib/contract-evidence";
 import {
   alertasDeConvocatoria,
   alertasDeOrganismo,
-  alertasDePar,
+  alertasDeConcesion,
   contratosDeNif,
   type ContratoAlert,
   type ContratoRow,
@@ -70,8 +71,7 @@ const gapLabel = (dias: number) => {
 };
 
 const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
-  const avgContract =
-    alert.importeContrato !== null && alert.nContratos > 0 ? alert.importeContrato / alert.nContratos : null;
+  const amounts = minorContractAmounts(alert.importeConcesiones, alert.nContratos);
 
   return (
     <AlertCard
@@ -95,7 +95,7 @@ const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
       subtitle={
         <AlertMetaRow items={[alert.organismo, alert.ccaa, <span key="nif" className="font-mono">{alert.nif}</span>]} />
       }
-      metric={formatEuro(alert.importeContrato)}
+      metric={formatEuro(amounts.total)}
       metricLabel={`${formatNumber(alert.nContratos)} contratos menores`}
       footer={
         <>
@@ -124,8 +124,8 @@ const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
         columns={4}
         items={[
           { label: "Contratos en banda", value: formatNumber(alert.nContratos), highlight: true },
-          { label: "Importe acumulado", value: formatEuro(alert.importeContrato) },
-          { label: "Media por contrato", value: formatEuro(avgContract) },
+          { label: "Importe acumulado", value: formatEuro(amounts.total) },
+          { label: "Media por contrato", value: formatEuro(amounts.average) },
           {
             label: "Periodo",
             value: `${formatDate(alert.fechaConcesionMin)} – ${formatDate(alert.fechaContrato)}`,
@@ -288,6 +288,7 @@ type ContratosPublicosProps = {
   organismo?: string;
   exact?: boolean;
   convocatoriaId?: number;
+  concesionId?: number;
 };
 
 export const ContratosPublicos = async ({
@@ -295,6 +296,7 @@ export const ContratosPublicos = async ({
   organismo,
   exact = false,
   convocatoriaId,
+  concesionId,
 }: ContratosPublicosProps) => {
   if (convocatoriaId) {
     const loaded = await alertasDeConvocatoria(convocatoriaId);
@@ -320,15 +322,15 @@ export const ContratosPublicos = async ({
         </ol>
         {loaded.total > loaded.alerts.length ? (
           <p className="mt-3 text-sm text-muted">
-            {formatNumber(loaded.total)} cruces con beneficiarios de esta convocatoria. Se muestran los más próximos.
+            {formatNumber(loaded.total)} cruces con beneficiarios de esta convocatoria. Se muestran ocho cruces.
           </p>
         ) : null}
       </section>
     );
   }
 
-  if (nif && organismo) {
-    const loaded = await alertasDePar(nif, organismo);
+  if (concesionId) {
+    const loaded = await alertasDeConcesion(concesionId);
     if (!loaded) {
       return <Missing />;
     }
@@ -336,7 +338,7 @@ export const ContratosPublicos = async ({
       <section className="mt-10">
         <h2 className="font-display text-xl font-bold tracking-tight text-ink">Contratos públicos</h2>
         <p className="mt-1 text-xs text-muted sm:text-sm">
-          Indicador, no prueba. Contratos de este NIF en el mismo organismo en una ventana de 180 días.
+          Indicador, no prueba. Contratos vinculados a esta concesión en una ventana de 180 días.
         </p>
         {loaded.alerts.length === 0 ? (
           <p className="mt-4 text-sm text-muted">Ningún contrato de la PLACSP dispara ese cruce con este organismo.</p>
@@ -350,11 +352,7 @@ export const ContratosPublicos = async ({
           </ol>
         )}
         {loaded.total > loaded.alerts.length ? (
-          <p className="mt-3 text-sm">
-            <Link href={`/alertas/contratos?organismo=${encodeURIComponent(organismo)}`} className={alertLinkClass}>
-              Ver los {formatNumber(loaded.total)} indicadores de este organismo
-            </Link>
-          </p>
+          <p className="mt-3 text-sm text-muted">{formatNumber(loaded.total)} cruces vinculados a esta concesión. Se muestran ocho cruces.</p>
         ) : null}
       </section>
     );

@@ -1,3 +1,5 @@
+import { parsePageNumber } from "@/lib/page-number";
+
 export type Direction = "asc" | "desc";
 export type Vista = "subvencion" | "garantia" | "todos";
 
@@ -30,8 +32,7 @@ const first = (params: SearchParams, key: string) => {
 };
 
 export const parseFilters = (params: SearchParams, fallbackSort = "fecha"): Filters => {
-  const pageRaw = Number.parseInt(first(params, "page") || "1", 10);
-  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.min(pageRaw, 400) : 1;
+  const page = parsePageNumber(first(params, "page"));
   const dir: Direction = first(params, "dir") === "asc" ? "asc" : "desc";
   const vistaRaw = first(params, "vista");
   const vista: Vista = vistaRaw === "todos" || vistaRaw === "garantia" ? vistaRaw : "subvencion";

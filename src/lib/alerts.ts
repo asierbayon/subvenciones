@@ -1,6 +1,7 @@
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
+import { parsePageNumber } from "@/lib/page-number";
 
 export const ALERT_PAGE_SIZE = 15;
 
@@ -55,10 +56,8 @@ const first = (params: AlertSearch, key: string) => {
 };
 
 export const parseAlertFilters = (params: AlertSearch): AlertFilters => {
-  const pageRaw = Number.parseInt(first(params, "page") || "1", 10);
-  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.min(pageRaw, 400) : 1;
-  const paginaRaw = Number.parseInt(first(params, "pagina") || "1", 10);
-  const pagina = Number.isFinite(paginaRaw) && paginaRaw > 0 ? Math.min(paginaRaw, 400) : 1;
+  const page = parsePageNumber(first(params, "page"));
+  const pagina = parsePageNumber(first(params, "pagina"));
   return {
     ccaa: first(params, "ccaa").trim(),
     organismo: first(params, "organismo").trim(),

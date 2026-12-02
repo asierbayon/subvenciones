@@ -19,12 +19,11 @@ const pagerDisabledClass =
 
 export const PaginationBar = ({ path, filters, total, pageSize, defaultSort = "fecha" }: PaginationBarProps) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(filters.page, pages);
-  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = Math.min(total, page * pageSize);
-  const previousHref = page > 1 ? `${path}${toQuery(filters, { page: page - 1 }, defaultSort)}` : null;
+  const page = filters.page;
+  const from = total === 0 || page > pages ? 0 : (page - 1) * pageSize + 1;
+  const to = page > pages ? 0 : Math.min(total, page * pageSize);
+  const previousHref = page > 1 ? `${path}${toQuery(filters, { page: Math.min(page - 1, pages) }, defaultSort)}` : null;
   const nextHref = page < pages ? `${path}${toQuery(filters, { page: page + 1 }, defaultSort)}` : null;
-  const capped = page >= 400 && total > page * pageSize;
 
   return (
     <nav
@@ -33,7 +32,6 @@ export const PaginationBar = ({ path, filters, total, pageSize, defaultSort = "f
     >
       <p className="text-sm text-muted tabular-nums">
         Mostrando {formatNumber(from)}–{formatNumber(to)} de {formatNumber(total)}
-        {capped ? " · Acota los filtros para pasar de la página 400." : ""}
       </p>
       <div className="flex items-center gap-2">
         {previousHref ? (

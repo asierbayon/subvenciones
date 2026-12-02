@@ -2,6 +2,7 @@ import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { ALERT_PAGE_SIZE, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
+import { contractEvidenceIds } from "@/lib/contract-evidence";
 
 export type ContratoItem = {
   concesionId: number;
@@ -429,37 +430,33 @@ const selectAlerts = (
   }
 };
 
-export const alertasDeConvocatoria = async (convocatoriaId: number) => {
+const alertasDeEvidencia = async (target: "grant" | "convocatoria", id: number) => {
   const db = await getDb();
-  const where = `WHERE id IN (
-    SELECT i.alert_id FROM alert_contrato_item i
-    JOIN concesion c ON c.id = i.concesion_id
-    WHERE c.id_convocatoria = ?
-  )`;
+  const ids = contractEvidenceIds(target);
+  const where = `WHERE id IN (${ids})`;
   try {
-    const total = asNumber(
-      (
-        db
-          .prepare(
-            `SELECT COUNT(*) AS n FROM alert_contrato a
-             WHERE EXISTS (
-               SELECT 1 FROM alert_contrato_item i
-               JOIN concesion c ON c.id = i.concesion_id
-               WHERE i.alert_id = a.id AND c.id_convocatoria = ?
-             )`,
-          )
-          .get(convocatoriaId) as { n: number }
-      ).n,
-    );
-    const rows = selectAlerts(db, where, [convocatoriaId], 8);
-    return { total, alerts: loadAlertRows(db, rows) };
-  } catch (error) {
-    if (missingTable(error)) {
-      return null;
+    const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_contrato ${where}`).get(id) as { n: number }).n);
+    const alerts = loadAlertRows(db, selectAlerts(db, where, [id], 8));
+    // Include matching records even when they were outside the pipeline's eight-item sample.
+    for (const alert of alerts) {
+      const targetColumn = target === "grant" ? "c.id" : "c.id_convocatoria";
+      const matching = db.prepare(`SELECT c.id AS concesion_id, c.fecha, c.importe, c.codigo_bdns, c.titulo, c.instrumento
+        FROM concesiones c WHERE ${targetColumn} = ? AND c.nif = ? AND c.organismo_norm = ?
+          AND c.instrumento_slug = 'subvencion'
+          AND c.fecha BETWEEN date(?, '-180 days') AND date(?, '+180 days')`)
+        .all(id, alert.nif, fold(alert.organismo), alert.fechaContrato, alert.fechaContrato) as Record<string, SQLOutputValue>[];
+      const seen = new Set(alert.items.map((item) => item.concesionId));
+      alert.items.push(...matching.map(mapItem).filter((item) => !seen.has(item.concesionId)).slice(0, 12));
     }
+    return { total, alerts };
+  } catch (error) {
+    if (missingTable(error)) return null;
     throw error;
   }
 };
+
+export const alertasDeConvocatoria = (id: number) => alertasDeEvidencia("convocatoria", id);
+export const alertasDeConcesion = (id: number) => alertasDeEvidencia("grant", id);
 
 export const alertasDeOrganismo = async (organismo: string, exact: boolean) => {
   const folded = fold(organismo);
@@ -483,54 +480,6 @@ export const alertasDeOrganismo = async (organismo: string, exact: boolean) => {
       .all(param) as Record<string, SQLOutputValue>[];
     const alerts = loadAlertRows(db, rows);
     return { total, alerts, organismo };
-  } catch (error) {
-    if (missingTable(error)) {
-      return null;
-    }
-    throw error;
-  }
-};
-
-export const alertasDePar = async (nif: string, organismo: string) => {
-  const folded = fold(organismo);
-  if (!nif || !folded) {
-    return null;
-  }
-  const db = await getDb();
-  try {
-    const total = asNumber(
-      (
-        db.prepare("SELECT COUNT(*) AS n FROM alert_contrato WHERE nif = ? AND organismo_norm = ?").get(nif, folded) as {
-          n: number;
-        }
-      ).n,
-    );
-    const rows = db
-      .prepare(
-        `SELECT * FROM alert_contrato WHERE nif = ? AND organismo_norm = ?
-         ORDER BY menor DESC, dias ASC LIMIT 8`,
-      )
-      .all(nif, folded) as Record<string, SQLOutputValue>[];
-    const alerts = rows.map(mapAlert);
-    const ids = alerts.map((alert) => alert.id);
-    if (ids.length > 0) {
-      const marks = ids.map(() => "?").join(", ");
-      const itemRows = db
-        .prepare(`SELECT * FROM alert_contrato_item WHERE alert_id IN (${marks}) ORDER BY fecha`)
-        .all(...ids) as Record<string, SQLOutputValue>[];
-      const grouped = new Map<number, ContratoItem[]>();
-      for (const item of itemRows) {
-        const alertId = asNumber(item.alert_id);
-        const list = grouped.get(alertId) ?? [];
-        list.push(mapItem(item));
-        grouped.set(alertId, list);
-      }
-      for (const alert of alerts) {
-        alert.items = grouped.get(alert.id) ?? [];
-      }
-    }
-    attachPiezas(db, alerts);
-    return { total, alerts };
   } catch (error) {
     if (missingTable(error)) {
       return null;

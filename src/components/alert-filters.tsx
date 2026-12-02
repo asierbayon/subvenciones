@@ -166,9 +166,9 @@ export const AlertPager = ({
   extraParams?: Record<string, string>;
 }) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(field === "pagina" ? filters.pagina : filters.page, pages);
-  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = Math.min(total, page * pageSize);
+  const page = field === "pagina" ? filters.pagina : filters.page;
+  const from = total === 0 || page > pages ? 0 : (page - 1) * pageSize + 1;
+  const to = page > pages ? 0 : Math.min(total, page * pageSize);
 
   const buildHref = (targetPage: number) => {
     const patch = field === "pagina" ? { pagina: targetPage } : { page: targetPage };
@@ -183,7 +183,7 @@ export const AlertPager = ({
     return `${path}?${params.toString()}`;
   };
 
-  const previousHref = page > 1 ? buildHref(page - 1) : null;
+  const previousHref = page > 1 ? buildHref(Math.min(page - 1, pages)) : null;
   const nextHref = page < pages ? buildHref(page + 1) : null;
 
   return (

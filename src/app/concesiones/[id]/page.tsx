@@ -120,7 +120,7 @@ const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
           }
         />
       </dl>
-      <ContratosPublicos nif={row.nif} organismo={row.organismo} />
+      <ContratosPublicos concesionId={row.canonId ?? row.id} />
       {loaded.convocatoria ? (
         <p className="mt-6 text-sm text-muted">
           Esta convocatoria acumula {formatEuroExact(loaded.convocatoria.convocatoria.importeTotal)} en{" "}
