@@ -29,7 +29,7 @@ const SourcesPage = async () => {
     </li>)}</ol> : <p className="mt-5 text-sm text-muted">Las fuentes oficiales adicionales aún no se han consultado.</p>}
     <p className="mt-5 text-sm"><Link href="/fuentes/concesiones" className="text-accent underline">Explorar la página de concesiones recientes</Link></p>
     <p className="mt-5 text-sm text-muted">INVENTE no acredita porcentaje de titularidad ni continuidad histórica. OCI publica autorizaciones por nombre sin NIF; no se usan como identidad confirmada. Los documentos de convocatoria enlazados son referencias, no descargas verificadas.</p>
-    <p className="mt-4 text-sm"><Link href="/alertas" className="text-accent underline">Volver a revisión</Link></p>
+    <p className="mt-4 text-sm"><Link href="/alertas" className="text-accent underline">Volver a investigaciones</Link></p>
   </>;
 };
 export default SourcesPage;

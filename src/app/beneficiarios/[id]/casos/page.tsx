@@ -15,7 +15,7 @@ const Page = async ({params,searchParams}:{params:Promise<{id:string}>;searchPar
   if (!loaded.beneficiary) notFound();
   if (!loaded.cases) return <PageIntro eyebrow="Casos" title="Proyección pendiente"><p>Los casos deben actualizarse antes de consultarlos.</p></PageIntro>;
   const {cases}=loaded;
-  return <><PageIntro eyebrow="Casos del beneficiario" title={loaded.beneficiary.beneficiario.nombre}><p>{formatNumber(cases.total)} casos de revisión, fuentes por verificar y contexto.</p></PageIntro>
+  return <><PageIntro eyebrow="Casos del beneficiario" title={loaded.beneficiary.beneficiario.nombre}><p>{formatNumber(cases.total)} casos con patrones observados y fuentes relacionadas.</p></PageIntro>
     <ol className="grid gap-2">{cases.rows.map((row) => <li key={row.key} className="rounded-lg border border-line p-4 text-sm">
       <Link className="font-medium text-accent underline" href={`/alertas/casos/${row.key}`}>{row.authority}</Link> · {formatDate(row.date)} – {formatDate(row.endDate)} · {row.kind === 'procurement_lead' ? 'Títulos de expedientes por verificar' : row.kind === 'single_bidder' ? 'Ofertas frente a pares por verificar' : row.kind === 'procurement_cpv' ? <>{formatEuro(row.amount)} adjudicado sin IVA</> : <>{formatEuro(row.amount)} · {row.kind === "minor" ? "contratos (base no verificada)" : `${formatNumber(row.grantCount)} concesiones`}</>}
     </li>)}</ol>
