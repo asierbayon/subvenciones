@@ -60,6 +60,8 @@ class CasesTest(unittest.TestCase):
           INSERT INTO placsp_meta VALUES ('generado','v1'),('procurement_legacy_lead_source_generation','v1'),('procurement_legacy_lead_version','title-dir3-90d-v2'),('procurement_legacy_lead_revision','r1');
           CREATE TABLE procurement_legacy_lead(key TEXT PRIMARY KEY,dir3 TEXT,nif TEXT,titulo_norm TEXT,desde TEXT,hasta TEXT,n INTEGER);
           CREATE TABLE procurement_legacy_lead_item(lead_key TEXT,entrada_id TEXT);
+          CREATE TABLE procurement_legacy_lead_window(window_key TEXT,lead_key TEXT);
+          CREATE TABLE procurement_legacy_lead_window_item(window_key TEXT,entrada_id TEXT);
           INSERT INTO procurement_legacy_lead VALUES ('lead','A12345678','B44728491','servicio de limpieza semanal','2020-01-01','2020-02-01',3);
           INSERT INTO procurement_legacy_lead_item VALUES ('lead','a'),('lead','b'),('lead','c');
         """)
@@ -96,6 +98,30 @@ class CasesTest(unittest.TestCase):
         self.db.execute("INSERT INTO official_attempt VALUES (6,'sanctions','ok')"); self.db.commit()
         self.db.execute('BEGIN'); materialize(self.db); self.db.commit()
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM case_evidence WHERE detector='sanction_overlap'").fetchone()[0],0)
+
+    def test_single_bidder_cases_preserve_context_and_source_revision(self):
+        self.db.executescript('''CREATE TABLE placsp_meta(key TEXT PRIMARY KEY,value TEXT);
+          INSERT INTO placsp_meta VALUES ('generado','v1'),('single_bidder_source_generation','v1'),('single_bidder_revision','b1');
+          CREATE TABLE single_bidder_pattern(key TEXT,dir3 TEXT,nif TEXT,anio INTEGER);
+          CREATE TABLE single_bidder_pattern_item(pattern_key TEXT,fecha TEXT,rol TEXT);
+          INSERT INTO single_bidder_pattern VALUES ('pattern','A12345678','B44728491',2020);
+          INSERT INTO single_bidder_pattern_item VALUES ('pattern','2020-02-01','target'),('pattern','2020-04-01','target'),('pattern','2020-01-01','peer');''')
+        self.db.execute('BEGIN'); materialize(self.db); self.db.commit()
+        row=self.db.execute("SELECT tipo,fecha,fecha_fin,importe,prioridad,calidad FROM case_record WHERE tipo='single_bidder'").fetchone()
+        self.assertEqual(row,('single_bidder','2020-02-01','2020-04-01',None,'contexto','ofertas_y_pares_por_comprobar'))
+        self.assertEqual(self.db.execute("SELECT value FROM meta WHERE key='case_single_bidder_revision'").fetchone(),('b1',))
+
+    def test_cpv_contract_case_amount_is_separate_from_grants(self):
+        self.db.executescript('''CREATE TABLE placsp_meta(key TEXT PRIMARY KEY,value TEXT);
+          INSERT INTO placsp_meta VALUES ('generado','v1'),('procurement_pattern_source_generation','v1'),('procurement_pattern_revision','p1'),('procurement_pattern_version','minor-cpv-90d-v2');
+          CREATE TABLE procurement_pattern(key TEXT,dir3 TEXT,nif TEXT,desde TEXT,hasta TEXT,importe_sin_iva REAL);
+          CREATE TABLE procurement_pattern_item(pattern_key TEXT);
+          CREATE TABLE procurement_pattern_window(window_key TEXT,pattern_key TEXT);
+          CREATE TABLE procurement_pattern_window_item(window_key TEXT,entrada_id TEXT);
+          INSERT INTO procurement_pattern VALUES ('pattern','A12345678','B44728491','2020-02-01','2020-04-01',25000);''')
+        self.db.execute('BEGIN'); materialize(self.db); self.db.commit()
+        self.assertEqual(self.db.execute("SELECT tipo,importe,n_concesiones,prioridad FROM case_record WHERE tipo='procurement_cpv'").fetchone(),('procurement_cpv',25000,0,'contexto'))
+        self.assertEqual(self.db.execute("SELECT value FROM meta WHERE key='case_procurement_pattern_revision'").fetchone(),('p1',))
 
     def test_puerta_case_only_in_term_and_unambiguous_issuer(self):
         self.db.executescript("""

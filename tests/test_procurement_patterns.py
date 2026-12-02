@@ -61,5 +61,14 @@ class ProcurementPatternsTest(unittest.TestCase):
         self.add('c','2020-01-03')
         self.assertEqual(materialize(self.db), 0)
 
+    def test_overlapping_windows_and_multiple_cpvs_share_one_episode(self):
+        cpvs=json.dumps(['72000000-5','73000000-2'])
+        for ref,day in [('a','2020-01-01'),('b','2020-01-02'),('c','2020-01-03'),('d','2020-04-01'),('e','2020-04-02')]:
+            self.add(ref,day,cpv_proyecto=cpvs)
+        self.assertEqual(materialize(self.db),1)
+        self.assertEqual(self.db.execute('SELECT desde,hasta,n,importe_sin_iva FROM procurement_pattern').fetchone(),('2020-01-01','2020-04-02',5,40000))
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM procurement_pattern_window').fetchone()[0],6)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM procurement_pattern_window_item').fetchone()[0],18)
+
 
 if __name__ == '__main__': unittest.main()

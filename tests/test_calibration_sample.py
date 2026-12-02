@@ -49,6 +49,25 @@ class CalibrationSampleTest(unittest.TestCase):
                 with self.assertRaises(FileExistsError): main()
             self.assertEqual(output.read_text(encoding='utf-8'), 'reviewed notes')
 
+    def test_each_producer_revision_must_match_projection(self):
+        scenarios=[
+          [('programme_share_generation','gen'),('programme_share_revision','new')],
+          [('registry_extinction_lead_detector_generation','gen'),('registry_extinction_run_status','evaluated'),('registry_extinction_lead_revision','new')],
+          [('sanction_overlap_generation','gen'),('sanction_overlap_status','evaluated'),('sanction_overlap_revision','new')],
+        ]
+        for pairs in scenarios:
+            with self.subTest(pairs=pairs):
+                self.db.executemany('INSERT INTO meta VALUES (?,?)',pairs)
+                with self.assertRaises(ValueError): sample(self.db,'seed',1)
+                self.db.executemany('DELETE FROM meta WHERE key=?',[(key,) for key,_ in pairs])
+        self.db.execute('CREATE TABLE placsp_meta(key TEXT,value TEXT)')
+        self.db.executemany('INSERT INTO placsp_meta VALUES (?,?)',[('generado','g'),('single_bidder_revision','new'),('single_bidder_source_generation','g')])
+        with self.assertRaises(ValueError): sample(self.db,'seed',1)
+
+    def test_matching_revision_without_source_tables_fails_closed(self):
+        self.db.executemany('INSERT INTO meta VALUES (?,?)',[('programme_share_generation','gen'),('programme_share_revision','p1'),('case_programme_share_revision','p1')])
+        with self.assertRaisesRegex(ValueError,'source tables are missing'): sample(self.db,'seed',1)
+
 
 if __name__ == '__main__':
     unittest.main()

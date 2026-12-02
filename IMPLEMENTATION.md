@@ -6,12 +6,12 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 | --- | --- | --- |
 | 1 | Correct contract aggregate/average; exact grant and call evidence; unbounded valid page navigation | Live `e7fc2b9`; arithmetic, unrelated grant and page 401 checked |
 | 2 | Neutral amount patterns; explicit contract type/value provenance; political identity/date/public-ownership uncertainty; contextual low-capital/statistical signals | Live `b85ac20`; six affected routes checked. Historic detector rebuilds remain separate |
-| 2a | Restore distinct official grant identifiers, recalculate totals and preserve source aliases and observations | Reviewed `ea564e1`; isolated migration and totals/integrity validation passed; dependent detectors rebuilding |
+| 2a | Restore distinct official grant identifiers, recalculate totals and preserve source aliases and observations | Reviewed `ea564e1`; isolated migration and totals/integrity validation passed; dependent detectors rebuilt and validated; final cases/live acceptance pending |
 | 3 | Deduplicated entity/authority/period investigation queue; independent signal families; evidence quality distinct from heuristic priority; review notes/status and versioned exports | Reviewed `98ca2ff` + corporate/export safeguards `618beec`; staged materialization and live checks pending |
 | 4 | Complete beneficiary/authority profiles; compact mobile navigation and progressive filters; active chips; coverage, aliases and data/build versions | Profiles reviewed `618beec`, exact authorities `1b47093`; navigation/mobile/quality UI and chart drilldowns reviewed; staged 390 px keyboard/contrast checks passed |
 | 5 | Official BDNS reconciliation preserving historical snapshots; validated ownership and PLACSP enrichment; verified political terms; source coverage and failure reporting | Bounded capture `14d3de6`, reconciliation/UI `618beec` reviewed; six live staged captures validated. PLACSP/terms availability below |
 | 6 | OCI authorisations, sanctions dates/scope and call documents where publicly retrievable; optional financial accounts with availability reporting | OCI/sanctions/document metadata adapters and readers reviewed; 644 OCI records, four sanctions and call metadata captured in staging. Financial non-coverage is explicit |
-| 7 | Repeated similar minor awards; persistent single bidder relative to comparable peers; confirmed extinction; programme share changes; independent convergence | Producers and eligibility coverage reviewed; staged execution pending. Unknown identity, succession and legal scope stay verification work. Peer case presentation remains to finish |
+| 7 | Repeated similar minor awards; persistent single bidder relative to comparable peers; confirmed extinction; programme share changes; independent convergence | Producers and eligibility coverage reviewed; staged execution pending. Unknown identity, succession and legal scope stay verification work. CPV and peer case/export presentation reviewed |
 
 ## Remaining before closing this audit
 
@@ -19,9 +19,9 @@ This ledger tracks the requested audit improvements and the evidence needed befo
 - [x] Run reviewed official adapters against live endpoints on staging and verify request-scoped coverage, reconciliation, snapshots and UI (31 current corporate grants, one call, four sanctions, 10,084 inventory observations and 644 authorisations).
 - [x] Implement compact mobile navigation/filters, chart drilldowns, methodology and separate data-quality views. Staged 390 px check passed; final release smoke remains.
 - [x] Implement and review repeated similar-object episodes, strict CPV windows, peer comparisons, programme share changes, bounded registry recovery and sanction interval checks, with eligibility coverage and positive/negative fixtures.
-- [ ] Execute additive producers, inspect actual coverage and complete peer-pattern case/export presentation.
+- [ ] Complete staged additive execution and independently inspect actual coverage. CPV and peer case/export presentation is implemented and reviewed; legacy data remains ineligible for those producers.
 - [x] Preserve CPV, bid counts, deadlines, award-value basis and amendments in the reviewed fresh importer; blocked PLACSP refresh means these detectors remain unevaluated on legacy data.
-- [ ] Complete source-backed ownership/date application and BORME alias-match reconciliation; current snapshots do not establish earlier ownership or uninterrupted appointments.
+- [x] Expose dated inventory observations and complete BORME alias-aware rematching/reconciliation; current snapshots do not establish earlier ownership or uninterrupted appointments. Baseline-to-final audit: 8,591 gained, 344 lost, 0 changed registry, 94 changed details, 0 contradictory NIFs; independent sample review pending.
 - [x] Implement deterministic stratified flagged/unflagged review exports and documented local outcomes. Precision and recall remain **unmeasured** until adjudicated labels exist; unflagged is not a truth label.
 - [x] Expose financial-account non-coverage and test official-term access limitations without inventing accounts, dates or eligibility.
 

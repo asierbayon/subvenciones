@@ -216,24 +216,54 @@ def materialize(db: sqlite3.Connection) -> int:
             'contrato','alert_contrato',id,0 FROM alert_contrato WHERE nivel='menor_umbral' AND faro_corporate_id(nif)=1''')
     db.execute('DROP TABLE IF EXISTS case_procurement_lead_next')
     db.execute('CREATE TABLE case_procurement_lead_next (case_key TEXT PRIMARY KEY, lead_key TEXT NOT NULL)')
+    db.execute('DROP TABLE IF EXISTS case_single_bidder_next')
+    db.execute('CREATE TABLE case_single_bidder_next (case_key TEXT PRIMARY KEY, pattern_key TEXT NOT NULL)')
+    db.execute('DROP TABLE IF EXISTS case_procurement_pattern_next')
+    db.execute('CREATE TABLE case_procurement_pattern_next (case_key TEXT PRIMARY KEY, pattern_key TEXT NOT NULL)')
     lead_revision = ''
-    if table_exists(db, 'procurement_legacy_lead') and table_exists(db, 'procurement_legacy_lead_item') and table_exists(db, 'placsp_meta'):
+    if all(table_exists(db, name) for name in ('procurement_legacy_lead','procurement_legacy_lead_item','procurement_legacy_lead_window','procurement_legacy_lead_window_item','placsp_meta')):
         coverage = dict(db.execute("SELECT key,value FROM placsp_meta WHERE key IN ('generado','procurement_legacy_lead_source_generation','procurement_legacy_lead_version','procurement_legacy_lead_revision')"))
         if coverage.get('generado') and coverage.get('generado') == coverage.get('procurement_legacy_lead_source_generation') and coverage.get('procurement_legacy_lead_version') == 'title-dir3-90d-v2' and coverage.get('procurement_legacy_lead_revision'):
             lead_revision = coverage['procurement_legacy_lead_revision']
+            installed.append('procurement_legacy_lead')
             db.execute('''INSERT INTO case_procurement_lead_next SELECT faro_case_key('procurement_lead',l.key),l.key FROM procurement_legacy_lead l WHERE faro_corporate_id(l.nif)=1''')
             db.execute('''INSERT INTO case_record_next SELECT m.case_key,'procurement_lead',NULL,b.id,l.nif,COALESCE(b.nombre,l.nif),NULL,'DIR3 '||l.dir3,l.desde,l.hasta,NULL,0,'contrato','contexto','tipo_y_base_no_verificados',
               'Ventanas de hasta 90 días con títulos normalizados coincidentes y expedientes distintos, agrupadas cuando comparten fuentes. Comprueba el objeto y los documentos originales; pueden faltar lotes y bases de importes.'
               FROM procurement_legacy_lead l JOIN case_procurement_lead_next m ON m.lead_key=l.key LEFT JOIN beneficiarios b ON b.nif=l.nif''')
             db.execute("INSERT INTO case_evidence_next SELECT case_key,'contrato','procurement_legacy_lead',0,0 FROM case_procurement_lead_next")
+    bidder_revision = ''
+    if table_exists(db,'single_bidder_pattern') and table_exists(db,'single_bidder_pattern_item') and table_exists(db,'placsp_meta'):
+        coverage = dict(db.execute("SELECT key,value FROM placsp_meta WHERE key IN ('generado','single_bidder_source_generation','single_bidder_revision')"))
+        if coverage.get('generado') and coverage.get('generado') == coverage.get('single_bidder_source_generation') and coverage.get('single_bidder_revision'):
+            bidder_revision=coverage['single_bidder_revision']
+            installed.append('single_bidder_pattern')
+            db.execute("INSERT INTO case_single_bidder_next SELECT faro_case_key('single_bidder',key),key FROM single_bidder_pattern WHERE faro_corporate_id(nif)=1")
+            db.execute('''INSERT INTO case_record_next SELECT m.case_key,'single_bidder',NULL,b.id,p.nif,COALESCE(b.nombre,p.nif),NULL,'DIR3 '||p.dir3,
+              (SELECT MIN(i.fecha) FROM single_bidder_pattern_item i WHERE i.pattern_key=p.key AND i.rol='target'),(SELECT MAX(i.fecha) FROM single_bidder_pattern_item i WHERE i.pattern_key=p.key AND i.rol='target'),NULL,0,'contrato','contexto','ofertas_y_pares_por_comprobar',
+              'Ofertas únicas repetidas frente a otras adjudicaciones comparables retenidas. La cobertura es parcial; comprueba el procedimiento y las fuentes originales.'
+              FROM single_bidder_pattern p JOIN case_single_bidder_next m ON m.pattern_key=p.key LEFT JOIN beneficiarios b ON b.nif=p.nif''')
+            db.execute("INSERT INTO case_evidence_next SELECT case_key,'contrato','single_bidder_pattern',0,0 FROM case_single_bidder_next")
+    cpv_revision = ''
+    if all(table_exists(db,name) for name in ('procurement_pattern','procurement_pattern_item','procurement_pattern_window','procurement_pattern_window_item','placsp_meta')):
+        coverage = dict(db.execute("SELECT key,value FROM placsp_meta WHERE key IN ('generado','procurement_pattern_source_generation','procurement_pattern_revision','procurement_pattern_version')"))
+        if coverage.get('generado') and coverage.get('generado') == coverage.get('procurement_pattern_source_generation') and coverage.get('procurement_pattern_version') == 'minor-cpv-90d-v2' and coverage.get('procurement_pattern_revision'):
+            cpv_revision=coverage['procurement_pattern_revision']
+            installed.append('procurement_pattern')
+            db.execute("INSERT INTO case_procurement_pattern_next SELECT faro_case_key('procurement_cpv',key),key FROM procurement_pattern WHERE faro_corporate_id(nif)=1")
+            db.execute('''INSERT INTO case_record_next SELECT m.case_key,'procurement_cpv',NULL,b.id,p.nif,COALESCE(b.nombre,p.nif),NULL,'DIR3 '||p.dir3,p.desde,p.hasta,p.importe_sin_iva,0,'contrato','contexto','objeto_y_ventanas_cpv_por_comprobar',
+              'Ventanas de adjudicaciones menores por tipo, órgano y CPV de proyecto agrupadas cuando comparten expedientes. El importe suma una vez cada adjudicación sin IVA; consulta las fuentes.'
+              FROM procurement_pattern p JOIN case_procurement_pattern_next m ON m.pattern_key=p.key LEFT JOIN beneficiarios b ON b.nif=p.nif''')
+            db.execute("INSERT INTO case_evidence_next SELECT case_key,'contrato','procurement_pattern',0,0 FROM case_procurement_pattern_next")
     db.execute('''UPDATE case_record_next SET familias = COALESCE((SELECT group_concat(familia, ',') FROM
       (SELECT DISTINCT familia FROM case_evidence_next e WHERE e.case_key=case_record_next.key ORDER BY familia)), familias)''')
     db.execute('''UPDATE case_record_next SET calidad = CASE
+      WHEN tipo='single_bidder' THEN 'ofertas_y_pares_por_comprobar'
+      WHEN tipo='procurement_cpv' THEN 'objeto_y_ventanas_cpv_por_comprobar'
       WHEN tipo IN ('minor','procurement_lead') THEN 'tipo_y_base_no_verificados'
       WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' OR familias LIKE '%sanciones%' THEN 'concesion_identificada_relacion_por_comprobar'
       ELSE 'concesion_identificada' END,
       razon = CASE
-      WHEN tipo IN ('minor','procurement_lead') THEN razon
+      WHEN tipo IN ('minor','procurement_lead','single_bidder','procurement_cpv') THEN razon
       WHEN familias LIKE '%sanciones%' THEN 'El NIF y la fecha de concesión coinciden con un intervalo de sanción publicado; el alcance y la aplicabilidad jurídica requieren comprobación.'
       WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' THEN
         'La concesión, NIF y organismo constan en el índice. La relación externa y la identidad de organismo requieren comprobación; no se acredita corroboración independiente.'
@@ -250,16 +280,16 @@ def materialize(db: sqlite3.Connection) -> int:
           WHEN EXISTS (SELECT 1 FROM case_fact_strength f WHERE f.case_key=case_record_next.key AND f.n=1)
             THEN 'Un hecho externo verificado se vincula a una concesión y organismo. No hay corroboración externa independiente suficiente para prioridad alta.'
           ELSE razon END WHERE tipo='grant' ''')
-    for name in ('case_evidence', 'case_grant', 'case_record', 'case_qualified_fact', 'case_procurement_lead'):
+    for name in ('case_evidence', 'case_grant', 'case_record', 'case_qualified_fact', 'case_procurement_lead','case_single_bidder','case_procurement_pattern'):
         db.execute(f'DROP TABLE IF EXISTS {name}')
-    for name in ('case_record', 'case_grant', 'case_evidence', 'case_qualified_fact', 'case_procurement_lead'):
+    for name in ('case_record', 'case_grant', 'case_evidence', 'case_qualified_fact', 'case_procurement_lead','case_single_bidder','case_procurement_pattern'):
         db.execute(f'ALTER TABLE {name}_next RENAME TO {name}')
     db.execute('CREATE INDEX case_record_date ON case_record(fecha DESC, key)')
     db.execute('CREATE INDEX case_record_beneficiario ON case_record(beneficiario_id, fecha DESC)')
     count = db.execute('SELECT COUNT(*) FROM case_record').fetchone()[0]
     for key, val in [('case_projection_version', VERSION), ('case_projection_sources', ','.join(installed)),
                      ('case_detector_generation', generation[0]),
-                     ('case_projection_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())), ('case_procurement_lead_revision',lead_revision), ('case_programme_share_revision',programme_revision), ('case_registry_extinction_revision',registry_revision), ('case_sanction_overlap_revision',sanction_revision)]:
+                     ('case_projection_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())), ('case_procurement_lead_revision',lead_revision), ('case_programme_share_revision',programme_revision), ('case_registry_extinction_revision',registry_revision), ('case_sanction_overlap_revision',sanction_revision), ('case_single_bidder_revision',bidder_revision), ('case_procurement_pattern_revision',cpv_revision)]:
         db.execute('INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, val))
     return count
 

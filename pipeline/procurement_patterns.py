@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 import hashlib
 import json
 import math
@@ -70,7 +70,7 @@ def _materialize(db: sqlite3.Connection) -> int:
         for cpv in set(cpvs):
             if isinstance(cpv, str) and cpv:
                 awards[(issuer, nif, kind, cpv)].append((day, expediente, lot, amount, *source))
-    candidates = []
+    grouped_windows = defaultdict(list)
     eligible_entries = set()
     for group, members in sorted(awards.items()):
         refs = defaultdict(set)
@@ -88,22 +88,51 @@ def _materialize(db: sqlite3.Connection) -> int:
                 continue
             episode = members[start:end + 1]
             if len({item[6] for item in episode}) >= 3 and len({item[1] for item in episode}) >= 3:
-                key = hashlib.sha256(json.dumps([*group, episode[0][0], episode[-1][0]], ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
-                candidates.append((key, group, episode))
+                grouped_windows[group[:3]].append((group[3],episode))
+    candidates=[]
+    for group, windows in sorted(grouped_windows.items()):
+        parent=list(range(len(windows)))
+        def find(i):
+            while parent[i] != i:
+                parent[i]=parent[parent[i]]
+                i=parent[i]
+            return i
+        owners={}
+        for index,(_cpv,window) in enumerate(windows):
+            for row in window:
+                previous=owners.setdefault(row[6],index)
+                a,b=find(index),find(previous)
+                if a!=b: parent[a]=b
+        components=defaultdict(list)
+        for index,window in enumerate(windows): components[find(index)].append(window)
+        for component in components.values():
+            items=sorted({row[6]:row for _cpv,window in component for row in window}.values())
+            key=hashlib.sha256(json.dumps([*group,items[0][0],items[0][6]],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+            candidates.append((key,group,items,component))
     db.execute('DROP TABLE IF EXISTS procurement_pattern_next')
     db.execute('DROP TABLE IF EXISTS procurement_pattern_item_next')
+    db.execute('DROP TABLE IF EXISTS procurement_pattern_window_next')
+    db.execute('DROP TABLE IF EXISTS procurement_pattern_window_item_next')
     db.execute('''CREATE TABLE procurement_pattern_next (key TEXT PRIMARY KEY, dir3 TEXT, nif TEXT, tipo TEXT, cpv_proyecto TEXT, desde TEXT, hasta TEXT, n INTEGER, importe_sin_iva REAL)''')
     db.execute('''CREATE TABLE procurement_pattern_item_next (pattern_key TEXT, fecha TEXT, expediente TEXT, lote TEXT, importe_sin_iva REAL, fuente TEXT, url TEXT, entrada_id TEXT, PRIMARY KEY(pattern_key,entrada_id,lote))''')
-    for key, (issuer, nif, kind, cpv), episode in candidates:
-        db.execute('INSERT INTO procurement_pattern_next VALUES (?,?,?,?,?,?,?,?,?)', (key, issuer, nif, kind, cpv, episode[0][0], episode[-1][0], len(episode), sum(x[3] for x in episode)))
-        db.executemany('INSERT INTO procurement_pattern_item_next VALUES (?,?,?,?,?,?,?,?)', [(key, *item) for item in episode])
-    for table in ('procurement_pattern', 'procurement_pattern_item'):
+    db.execute('CREATE TABLE procurement_pattern_window_next (window_key TEXT PRIMARY KEY,pattern_key TEXT NOT NULL,cpv TEXT NOT NULL,desde TEXT NOT NULL,hasta TEXT NOT NULL,n INTEGER NOT NULL)')
+    db.execute('CREATE TABLE procurement_pattern_window_item_next (window_key TEXT NOT NULL,entrada_id TEXT NOT NULL,PRIMARY KEY(window_key,entrada_id)) WITHOUT ROWID')
+    for key, (issuer, nif, kind), items, component in candidates:
+        cpvs=json.dumps(sorted({cpv for cpv,_window in component}),ensure_ascii=False)
+        db.execute('INSERT INTO procurement_pattern_next VALUES (?,?,?,?,?,?,?,?,?)', (key, issuer, nif, kind, cpvs, items[0][0], items[-1][0], len(items), sum(x[3] for x in items)))
+        db.executemany('INSERT INTO procurement_pattern_item_next VALUES (?,?,?,?,?,?,?,?)', [(key, *item) for item in items])
+        for cpv,window in component:
+            window_key=hashlib.sha256(json.dumps([key,cpv,window[0][6],window[-1][6]],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+            db.execute('INSERT INTO procurement_pattern_window_next VALUES (?,?,?,?,?,?)',(window_key,key,cpv,window[0][0],window[-1][0],len(window)))
+            db.executemany('INSERT INTO procurement_pattern_window_item_next VALUES (?,?)',[(window_key,row[6]) for row in window])
+    for table in ('procurement_pattern', 'procurement_pattern_item','procurement_pattern_window','procurement_pattern_window_item'):
         db.execute(f'DROP TABLE IF EXISTS {table}')
         db.execute(f'ALTER TABLE {table}_next RENAME TO {table}')
-    db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_version','minor-cpv-90d-v1')")
+    db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_version','minor-cpv-90d-v2')")
     db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_eligible_entries',?)", (str(len(eligible_entries)),))
     generation = db.execute("SELECT value FROM placsp_meta WHERE key='generado'").fetchone()
     db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_source_generation',?)", (generation[0] if generation else '',))
+    db.execute("INSERT OR REPLACE INTO placsp_meta(key,value) VALUES('procurement_pattern_revision',?)", (datetime.now(timezone.utc).isoformat(),))
     return len(candidates)
 
 

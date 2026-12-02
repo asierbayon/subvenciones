@@ -3,13 +3,9 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { CaseQueueRows } from "@/components/case-queue-rows";
 import { guard } from "@/lib/db";
 import { DETECTOR_LINKS, listCases } from "@/lib/cases";
+import { DETECTOR_LABELS } from "@/lib/case-labels";
 import { parsePageNumber } from "@/lib/page-number";
 
-const detectorLabels: Record<string,string> = {
-  alert_fraccion:"Patrones de importes", alert_outlier:"Importes atípicos", alert_borme_sociedad:"Sociedades",
-  alert_borme_vinculo:"Registro compartido", alert_vinculo:"Cargos públicos", alert_puerta:"Trayectorias",
-  alert_recurrente:"Recurrencia", alert_contrato:"Contratos públicos", procurement_legacy_lead:"Títulos repetidos de contratos", programme_share:"Cuota en convocatoria", registry_extinction_lead:"Anuncio registral por verificar", sanction_overlap:"Intervalo sancionador por verificar",
-};
 type Search = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";
 
@@ -33,7 +29,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
       <form action="/alertas">{loaded.scope !== "review" ? <input type="hidden" name="scope" value={loaded.scope} /> : null}<label className="block text-sm font-medium">Detector
         <select name="detector" defaultValue={loaded.detector} className="ml-2 rounded-lg border border-line bg-elev p-2">
-          <option value="">Todos</option>{Object.keys(DETECTOR_LINKS).map((key) => <option value={key} key={key}>{detectorLabels[key]}</option>)}
+          <option value="">Todos</option>{Object.keys(DETECTOR_LINKS).map((key) => <option value={key} key={key}>{DETECTOR_LABELS[key] ?? key}</option>)}
         </select>
       </label><button className="mt-2 rounded-lg border border-line-strong px-3 py-2 text-sm">Filtrar</button></form>
       <Link href="/alertas/detectores" className="text-sm font-medium text-accent underline">Ver todos los detectores y contexto de organismos</Link>
