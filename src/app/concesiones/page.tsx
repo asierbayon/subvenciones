@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { InstrumentBadge } from "@/components/instrument-badge";
 import { DataView, type Column } from "@/components/data-view";
 import { FilterForm } from "@/components/filter-form";
 import { PaginationBar } from "@/components/pagination-bar";
@@ -39,17 +39,15 @@ const columns: Column<Concesion>[] = [
     sortKey: "importe",
     align: "right",
     cell: (row) => (
-      <span className="inline-flex flex-col items-end gap-1">
-        <Link href={`/concesiones/${row.id}`} className={`${linkClass} font-semibold tabular-nums`}>
-          {formatEuro(row.importe)}
-        </Link>
-      </span>
+      <Link href={`/concesiones/${row.id}`} className={`${linkClass} font-semibold tabular-nums whitespace-nowrap`}>
+        {formatEuro(row.importe)}
+      </Link>
     ),
   },
   {
     id: "instrumento",
     header: "Instrumento",
-    cell: (row) => <Badge>{row.instrumento}</Badge>,
+    cell: (row) => <InstrumentBadge value={row.instrumento} />,
   },
   {
     id: "organismo",

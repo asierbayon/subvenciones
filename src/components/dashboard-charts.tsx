@@ -1,7 +1,8 @@
 import { formatCompactEuro, formatEuro, formatNumber, shorten } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 
-type Point = { label: string; n: number; importe: number; slug?: string };
+type Point = { label: string; n: number; importe: number; slug?: string; title?: string };
 type YearPoint = { anio: number; n: number; importe: number };
 
 const PARTIAL_YEAR = 2022;
@@ -77,9 +78,9 @@ export const HorizontalBars = ({ data, href }: { data: Point[]; href?: (point: P
       {data.map((item) => {
         const width = Math.max(2, Math.round((item.importe / highest) * 100));
         return (
-          <li key={item.label}>
+          <li key={item.slug ?? item.label}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-              {href ? <Link href={href(item)} className="min-w-0 truncate font-medium text-accent underline" title={item.label}>{shorten(item.label, 52)}</Link> : <span className="min-w-0 truncate font-medium text-ink" title={item.label}>{shorten(item.label, 52)}</span>}
+              {href ? <Link href={href(item)} className="min-w-0 truncate font-medium text-accent underline" title={item.title ?? item.label}>{shorten(item.label, 52)}</Link> : <span className="min-w-0 truncate font-medium text-ink" title={item.title ?? item.label}>{shorten(item.label, 52)}</span>}
               <span className="shrink-0 text-xs font-semibold tabular-nums text-muted">
                 {formatCompactEuro(item.importe)}
               </span>
@@ -97,7 +98,15 @@ export const HorizontalBars = ({ data, href }: { data: Point[]; href?: (point: P
   );
 };
 
-export const DataTable = ({ data, firstColumn }: { data: Point[]; firstColumn: string }) => (
+export const DataTable = ({
+  data,
+  firstColumn,
+  nowrapLabel = false,
+}: {
+  data: Point[];
+  firstColumn: string;
+  nowrapLabel?: boolean;
+}) => (
   <details className="mt-4">
     <summary className="cursor-pointer text-xs font-semibold text-accent hover:text-accent-strong hover:underline underline-offset-4">
       Ver tabla de datos
@@ -119,8 +128,12 @@ export const DataTable = ({ data, firstColumn }: { data: Point[]; firstColumn: s
         </thead>
         <tbody className="divide-y divide-line">
           {data.map((row) => (
-            <tr key={row.label} className="transition-colors hover:bg-highlight/50">
-              <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
+            <tr key={row.slug ?? row.label} className="transition-colors hover:bg-highlight/50">
+              <th
+                scope="row"
+                title={row.title}
+                className={cn("px-3 py-2 text-left font-medium text-ink", nowrapLabel && "whitespace-nowrap")}
+              >
                 {row.label}
               </th>
               <td className="px-3 py-2 text-right tabular-nums text-muted">{formatNumber(row.n)}</td>

@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, Building2, FileSearch, Files, Landmark, Radio, Search } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, FileSearch, Files, Landmark, Radio } from "lucide-react";
 import { PageIntro } from "@/components/setup-needed";
 
 const items = [
   { href: "/explorar/panel", title: "Panel de cifras", description: "Importes y tendencias por año, territorio e instrumento.", icon: BarChart3 },
-  { href: "/buscar", title: "Buscar", description: "Encuentra una entidad, un NIF o una convocatoria.", icon: Search },
   { href: "/concesiones", title: "Concesiones", description: "Consulta y filtra las ayudas concedidas.", icon: Files },
   { href: "/convocatorias", title: "Convocatorias", description: "Programas de ayudas y sus documentos.", icon: FileSearch },
   { href: "/beneficiarios", title: "Beneficiarios", description: "Quién recibe las ayudas y de qué organismos.", icon: Building2 },

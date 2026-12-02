@@ -8,14 +8,76 @@ import { hasSearchTerms, searchBeneficiarios, searchConvocatorias } from "@/lib/
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";
 
+const destinations = [
+  {
+    href: "/explorar/panel",
+    title: "Panel de cifras",
+    text: "Importes por año, territorio e instrumento.",
+  },
+  {
+    href: "/concesiones",
+    title: "Concesiones",
+    text: "Registros e importes concedidos.",
+  },
+  {
+    href: "/convocatorias",
+    title: "Convocatorias",
+    text: "Programas y documentos de cada convocatoria.",
+  },
+  {
+    href: "/beneficiarios",
+    title: "Beneficiarios",
+    text: "Entidades por NIF y denominación.",
+  },
+  {
+    href: "/organismos",
+    title: "Organismos",
+    text: "Fichas por administración y órgano.",
+  },
+  {
+    href: "/explorar",
+    title: "Índice de exploración",
+    text: "Todas las vías para entrar en los datos.",
+  },
+];
+
+const SearchLanding = ({ query }: { query: string }) => {
+  let title = "La búsqueda está en la barra superior";
+  let detail =
+    "Escribe en el buscador del encabezado un nombre, un NIF, un organismo o un código BDNS. Con una palabra de dos letras basta.";
+  if (query) {
+    title = "Prueba con una palabra más concreta";
+    detail = `«${query}» se queda corto para el índice. Escribe en el buscador del encabezado un nombre, un NIF, un organismo o un código BDNS: hace falta una palabra de al menos dos letras.`;
+  }
+
+  return (
+    <>
+      <PageIntro eyebrow="Búsqueda" title={title}>
+        <p>{detail}</p>
+      </PageIntro>
+      <section aria-label="Vías de exploración">
+        <h2 className="font-display text-lg font-bold tracking-tight text-ink">Entra por un listado</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {destinations.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-xl border border-line bg-elev p-4 transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <h3 className="font-display text-lg font-bold text-accent">{item.title}</h3>
+              <p className="mt-1 text-sm text-muted">{item.text}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+};
+
 const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
   const filters = parseFilters(await searchParams, "fecha");
   if (!hasSearchTerms(filters.q)) {
-    return (
-      <PageIntro eyebrow="Búsqueda" title="Escribe un nombre, un organismo o un código">
-        <p>Usa al menos una palabra de dos letras que no sea un artículo. La caja de arriba recorre el índice local.</p>
-      </PageIntro>
-    );
+    return <SearchLanding query={filters.q} />;
   }
 
   const loaded = await guard(async () => {
