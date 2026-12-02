@@ -8,5 +8,5 @@ export const Input = ({ className, ...props }: React.ComponentProps<"input">) =>
 );
 
 export const Select = ({ className, ...props }: React.ComponentProps<"select">) => (
-  <select className={cn(fieldClasses, "pr-8", className)} {...props} />
+  <select className={cn(fieldClasses, "faro-select", className)} {...props} />
 );
