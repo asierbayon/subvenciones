@@ -47,7 +47,7 @@ def restore(connection: sqlite3.Connection, rawdir: Path) -> None:
     connection.execute("""CREATE TABLE concesion_observacion (
         archivo TEXT NOT NULL, ordinal INTEGER NOT NULL, concesion_id INTEGER NOT NULL,
         sha256 TEXT NOT NULL, contenido_sha256 TEXT NOT NULL, fila_json TEXT NOT NULL,
-        nombre TEXT NOT NULL, nombre_norm TEXT NOT NULL, ben_key TEXT NOT NULL,
+        nombre TEXT NOT NULL, nombre_norm TEXT NOT NULL, ben_key TEXT NOT NULL, fecha TEXT,
         PRIMARY KEY(archivo, ordinal)) WITHOUT ROWID""")
     connection.execute("CREATE INDEX idx_observacion_concesion ON concesion_observacion(concesion_id)")
     connection.execute("""CREATE TABLE concesion_alias (
@@ -55,7 +55,7 @@ def restore(connection: sqlite3.Connection, rawdir: Path) -> None:
     connection.execute("""CREATE TEMP TABLE source_expected (
         id INTEGER PRIMARY KEY, convocatoria INTEGER, administracion TEXT, departamento TEXT, organo TEXT,
         aplicacion TEXT, fecha TEXT, importe REAL, instrumento TEXT, ayuda REAL)""")
-    insert_obs = "INSERT INTO concesion_observacion VALUES (?,?,?,?,?,?,?,?,?)"
+    insert_obs = "INSERT INTO concesion_observacion VALUES (?,?,?,?,?,?,?,?,?,?)"
     insert_expected = "INSERT OR REPLACE INTO source_expected VALUES (?,?,?,?,?,?,?,?,?,?)"
     insert_alias = "INSERT OR REPLACE INTO concesion_alias VALUES (?,?,?,?)"
     count = 0
@@ -81,7 +81,7 @@ def restore(connection: sqlite3.Connection, rawdir: Path) -> None:
                 encoded = json_bytes(row)
                 # Columns 15 onward are scrape metadata in these source files.
                 content = json_bytes(row[:15])
-                observations.append((name, ordinal, grant_id, hashlib.sha256(encoded).hexdigest(), hashlib.sha256(content).hexdigest(), encoded.decode("utf-8"), display, norm, ben_key))
+                observations.append((name, ordinal, grant_id, hashlib.sha256(encoded).hexdigest(), hashlib.sha256(content).hexdigest(), encoded.decode("utf-8"), display, norm, ben_key, index.parse_date(row[8])))
                 aliases.append((grant_id, display, norm, ben_key))
                 expected.append((grant_id, int(row[1]) if row[1].strip() else None,
                     index.clip(row[2],300), index.clip(row[3],300), index.clip(row[4],300),
@@ -123,7 +123,7 @@ def restore(connection: sqlite3.Connection, rawdir: Path) -> None:
     connection.execute("CREATE UNIQUE INDEX idx_observacion_conflicto ON concesion_observacion_conflicto(concesion_id)")
     connection.execute("""CREATE TABLE beneficiario_alias AS
         SELECT c.persona_id, a.nombre, a.nombre_norm, COUNT(DISTINCT c.id) AS n_concesiones,
-               MIN(c.fecha) AS fecha_min, MAX(c.fecha) AS fecha_max
+               MIN(a.fecha) AS fecha_min, MAX(a.fecha) AS fecha_max
         FROM concesion_observacion a JOIN concesion c ON c.id = a.concesion_id
         JOIN lut_persona p ON p.id=c.persona_id AND p.ben_key=a.ben_key
         GROUP BY c.persona_id, a.nombre, a.nombre_norm""")
