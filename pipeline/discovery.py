@@ -32,18 +32,18 @@ def folded(value: str) -> str:
 
 def specific_object(value: str) -> bool:
     text=re.split(r'esta administracion no dispone|para el normal funcionamiento|para cubrir el objeto del contrato|no puede ser ejecutado por el personal',folded(value),maxsplit=1)[0]
-    action=r'rehabilit|reparac|adaptacion|conserjer|climatiz|instalacion|mantenimiento|organiza|construcc|renovac|actuacion|trabajos|profesional|servicio|asistencia tecnica|soporte tecnico|obras?\b'
+    action=r'rehabilit|reparac|adaptacion|conserjer|climatiz|instalacion de\b|mantenimiento|organiza|construcc|renovac|actuacion|trabajos|profesional|servicio|asistencia tecnica|soporte tecnico|obras?\b'
     if not re.search(action,text): return False
     if re.search(r'\b[a-z]{1,3}\d{3,}[a-z0-9]{2,}\b',text): return True
-    site=r'maquina|edificio|centro|hospital|colegio|escuela|parque|infraestructura|instalacion|museo|auditorio|teatro|vehiculo|calle|plaza|finca|informatica|software|aplicacion|festival|congreso|feria|evento|proyecto'
+    site=r'maquina|edificio|centro|hospital|colegio|escuela|parque|infraestructura|instalacion|museo|auditorio|teatro|vehiculo|calle|plaza|finca|tuberia|conduccion|puente|informatica|software|aplicacion|festival|congreso|feria|evento|proyecto'
     if not re.search(site,text): return False
-    generic=GENERIC | {'realizacion','necesidad','administracion','suficientes','contratacion','municipal','municipales','trabajo','trabajos','general','especifico','catering','evento','servicio','proyecto','edificio','centro','hospital','colegio','escuela','parque','finca','instalacion','maquina','vehiculo','mantenimiento','asistencia','tecnica','obras','obra'}
+    generic=GENERIC | {'realizacion','necesidad','administracion','suficientes','contratacion','municipal','municipales','deportivo','deportivos','deportivas','publica','publicas','publicos','dependencias','diferentes','diversos','trabajo','trabajos','general','especifico','catering','evento','servicio','proyecto','edificio','centro','hospital','colegio','escuela','parque','finca','instalacion','maquina','vehiculo','mantenimiento','asistencia','tecnica','obras','obra'}
     return any(word not in generic and not re.search(action,word) for word in re.findall(r'[a-z]{4,}',text))
 
 
 def routine_title(value: str) -> bool:
     text=folded(value)
-    if re.search(r'aquaservice|factur|\bcuota\b|\bconsumo\b|\bpeaje\b|\brecibo\b|fotocopi|copiadora|impresora|gasolina|gasoleo|combustible|material sanitario|mat[. ]*quir[. ]*asist[. ]*curas',text): return True
+    if re.search(r'aquaservice|factur|\bcuota\b|\bconsumo\b|\bpeaje\b|\brecibo\b|fotocopi|copiadora|impresora|gasolina|gasoleo|combustible|gas natural|electricidad|suministro electrico|energia electrica|suministro de agua|material sanitario|mat[. ]*quir[. ]*asist[. ]*curas',text): return True
     if not specific_object(value) and re.search(r'reprograf|pintura|drogueria|catering|\blibros\b|\bpienso\b|alimentacion',text): return True
     return bool(re.search(r'transporte',text) and re.search(r'deport|futbol|equipo',text))
 
@@ -77,6 +77,17 @@ def _materialize(db: sqlite3.Connection, revision: str) -> int:
         raise ValueError('Current programme projection required')
     if not borme.get('generado_en') or not placsp.get('generado') or not placsp.get('procurement_legacy_lead_revision') or meta.get('case_procurement_lead_revision')!=placsp.get('procurement_legacy_lead_revision') or placsp.get('procurement_legacy_lead_version')!='title-dir3-90d-v2' or placsp.get('generado')!=placsp.get('procurement_legacy_lead_source_generation'):
         raise ValueError('Current procurement projection required')
+    source_tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    capture_tables={'discovery_registry_scope','discovery_registry_scope_doc','discovery_registry_match','discovery_registry_snapshot','discovery_registry_attempt'}
+    if source_tables & capture_tables and not capture_tables.issubset(source_tables): raise ValueError('Registry capture is incomplete')
+    scope=0
+    if capture_tables.issubset(source_tables):
+        latest=db.execute('SELECT rowid,case_at FROM discovery_registry_scope ORDER BY rowid DESC LIMIT 1').fetchone()
+        if latest:
+            if latest[1]!=meta['case_projection_at']: raise ValueError('Registry capture belongs to an older case projection')
+            scope=latest[0]
+            if db.execute("SELECT 1 FROM discovery_registry_scope_doc WHERE scope_id=? AND outcome='pending' LIMIT 1",(scope,)).fetchone():
+                raise ValueError('Registry capture is still pending; finish or retry before publishing discovery')
     db.execute('SAVEPOINT discovery')
     try:
         db.execute('DROP TABLE IF EXISTS temp.discovery_case_grant')
@@ -189,6 +200,28 @@ def _materialize(db: sqlite3.Connection, revision: str) -> int:
             lead={'key':key('young',case,gid),'case':case,'other':'','kind':'young','nif':nif,'authority':authority,'buyer':'bdns:'+str(authority_id),'name':name,'start':formed or day,'end':closed,'evidence':2 if cve else 1,'impact':2,'discount':int(expected),'temporal':temporal,'materiality':materiality,'band':0 if gap<=365 and amount>=5000 and not expected else 1,'info':info}
             if previous: leads.remove(previous)
             leads.append(lead);existing[case]=lead
+        # A featured interval needs an exact source act, sheet, CVE and date
+        # role from the latest bounded capture. Name identity remains unverified.
+        for lead in leads:
+            if lead['kind']!='young': continue
+            info=lead['info'];info['same_act_supported']=False
+            info['aggregate_event_date']=info.get('dissolution_date','')
+            matches=[]
+            if scope and info.get('dissolution_cve') and info.get('registry_sheet'):
+                matches=db.execute('''SELECT m.event_date,m.date_role,m.publication,m.event_type,m.source_url,m.sha256,m.retrieved_at,m.anuncio
+                  FROM discovery_registry_scope_doc d JOIN discovery_registry_match m ON m.scope_id=d.scope_id AND m.cve=d.cve AND m.registry_sheet=d.registry_sheet AND m.sha256=d.sha256
+                  WHERE d.scope_id=? AND d.cve=? AND d.registry_sheet=? AND d.outcome='matched' ''',(scope,info['dissolution_cve'],info['registry_sheet'])).fetchall()
+            if len(matches)==1:
+                event_day,role,publication,event_type,url,sha,retrieved,announcement=matches[0]
+                try: gap=(date.fromisoformat(event_day)-date.fromisoformat(info['grant_date'])).days
+                except (ValueError,TypeError): gap=-1
+                if gap>=0 and role in ('inscription','publication'):
+                    info.update({'same_act_supported':True,'source_event_date':event_day,'source_date_role':role,'source_publication_date':publication,'source_event_type':event_type,'source_url':url,'source_sha256':sha,'source_retrieved_at':retrieved,'source_announcement':announcement})
+                    lead['end']=event_day
+                    lead['temporal']=3 if gap<=90 else 2 if gap<=365 else 1 if gap<=730 else 0
+                    lead['band']=0 if gap<=365 and info['grant_amount']>=5000 and not lead['discount'] else 1
+                    continue
+            lead['band']=1
         # Interleave repeated entities rather than silently dropping any lead.
         by_nif=defaultdict(list)
         kind_order={'programme':0,'procurement':1,'young':2}
@@ -226,7 +259,7 @@ def _materialize(db: sqlite3.Connection, revision: str) -> int:
         db.execute('ALTER TABLE discovery_lead_next RENAME TO discovery_lead')
         db.execute('CREATE INDEX discovery_lead_rank ON discovery_lead(rank)')
         method={'programme_eligibility':'positive recipient growth, >=3 recipients/grants both years, >=50% prior pool','programme_featured':'>=5 recipients both years, >=70% prior pool, no public fiscal prefix','procurement_featured':'>=5 folders, all award dates, >=2 dates, specific object terms, no routine or shared title across >=3 retained counterparties','registry_featured':'nonstructural registry event <=365 days after award, >=5000 EUR, no creation/employment/covid context','ordering':'interleave families within featured bands; diversify entities, exact source authorities and buyer/object clusters; cap procurement support at 20','limits':'editorial ordering, not confidence, legal eligibility or wrongdoing'}
-        values={'discovery_version':VERSION,'discovery_algorithm_build':revision,'discovery_method':json.dumps(method,ensure_ascii=False,separators=(',',':')),'discovery_at':datetime.now(timezone.utc).isoformat(),'discovery_case_at':meta.get('case_projection_at',''),'discovery_generation':meta['detector_generation'],'discovery_programme_revision':meta['programme_share_revision'],'discovery_procurement_revision':placsp['procurement_legacy_lead_revision'],'discovery_borme_generation':borme.get('generado_en','')}
+        values={'discovery_version':VERSION,'discovery_algorithm_build':revision,'discovery_method':json.dumps(method,ensure_ascii=False,separators=(',',':')),'discovery_at':datetime.now(timezone.utc).isoformat(),'discovery_case_at':meta.get('case_projection_at',''),'discovery_generation':meta['detector_generation'],'discovery_programme_revision':meta['programme_share_revision'],'discovery_procurement_revision':placsp['procurement_legacy_lead_revision'],'discovery_borme_generation':borme.get('generado_en',''),'discovery_registry_scope_id':str(scope)}
         db.executemany('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)',values.items())
         db.execute('RELEASE discovery')
         return len(leads)

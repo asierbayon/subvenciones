@@ -53,6 +53,10 @@ class DiscoveryTest(unittest.TestCase):
         self.assertTrue(informative_title('Conserjería edificio escolar','Empresa útil'))
         self.assertTrue(routine_title('Consumo de Aquaservice 20 litros'))
         self.assertTrue(routine_title('Material reprografía según recibos'))
+        self.assertTrue(routine_title('Suministro de gas natural en instalaciones deportivas municipales'))
+        self.assertFalse(specific_object('Suministro de gas natural en instalaciones deportivas municipales'))
+        self.assertTrue(specific_object('Reparación de la tubería de agua potable en la calle del Sol'))
+        self.assertFalse(routine_title('Reparación de la tubería de agua potable en la calle del Sol'))
         self.assertFalse(specific_object('Material reprografía según recibos'))
         self.assertTrue(specific_object('Trabajos de adaptación climática de edificio escolar'))
         self.assertTrue(expected_scheme('Fomento de la contratación indefinida'))
@@ -92,6 +96,33 @@ class DiscoveryTest(unittest.TestCase):
     def test_source_generation_mismatch_fails_closed(self):
         self.db.execute("UPDATE meta SET value='different' WHERE key='programme_share_generation'")
         with self.assertRaises(ValueError): materialize(self.db)
+
+    def test_featured_registry_requires_current_same_act_source(self):
+        self.db.execute("INSERT INTO borme_empresa VALUES (1,'B44728491','alta',1,'HOJA','2019-12-01','BORME-A-2019-1','2020-12-01','BORME-A-2020-2','voluntaria')")
+        self.db.executescript('''CREATE TABLE discovery_registry_scope(case_at TEXT);INSERT INTO discovery_registry_scope VALUES ('c');
+          CREATE TABLE discovery_registry_scope_doc(scope_id INTEGER,cve TEXT,registry_sheet TEXT,outcome TEXT,sha256 TEXT);
+          CREATE TABLE discovery_registry_match(scope_id INTEGER,cve TEXT,registry_sheet TEXT,anuncio TEXT,sha256 TEXT,event_date TEXT,date_role TEXT,publication TEXT,event_type TEXT,source_url TEXT,retrieved_at TEXT);
+          CREATE TABLE discovery_registry_snapshot(cve TEXT,sha256 TEXT);CREATE TABLE discovery_registry_attempt(scope_id INTEGER);
+          INSERT INTO discovery_registry_scope_doc VALUES (1,'BORME-A-2020-2','HOJA','matched','hash');
+          INSERT INTO discovery_registry_match VALUES (1,'BORME-A-2020-2','HOJA','123','hash','2020-01-31','inscription','2020-02-08','voluntaria','https://www.boe.es/x','retrieved');''')
+        materialize(self.db)
+        import json
+        info=json.loads(self.db.execute("SELECT info_json FROM discovery_lead WHERE kind='young'").fetchone()[0])
+        self.assertTrue(info['same_act_supported'])
+        self.assertTrue(info['editorial_ranking']['featured_band'])
+        self.assertEqual((info['source_event_date'],info['source_date_role'],info['source_publication_date']),('2020-01-31','inscription','2020-02-08'))
+        self.db.execute("INSERT INTO discovery_registry_scope VALUES ('c')")
+        self.db.execute("INSERT INTO discovery_registry_scope_doc VALUES (2,'BORME-A-2020-2','HOJA','failed','')")
+        materialize(self.db)
+        info=json.loads(self.db.execute("SELECT info_json FROM discovery_lead WHERE kind='young'").fetchone()[0])
+        self.assertFalse(info['same_act_supported'])
+        self.assertFalse(info['editorial_ranking']['featured_band'])
+
+    def test_incomplete_capture_cannot_publish(self):
+        self.db.executescript('''CREATE TABLE discovery_registry_scope(case_at TEXT);INSERT INTO discovery_registry_scope VALUES ('c');
+          CREATE TABLE discovery_registry_scope_doc(scope_id INTEGER,outcome TEXT);INSERT INTO discovery_registry_scope_doc VALUES (1,'pending');
+          CREATE TABLE discovery_registry_match(scope_id INTEGER);CREATE TABLE discovery_registry_snapshot(cve TEXT);CREATE TABLE discovery_registry_attempt(scope_id INTEGER);''')
+        with self.assertRaisesRegex(ValueError,'still pending'):materialize(self.db)
 
 
 if __name__=='__main__': unittest.main()

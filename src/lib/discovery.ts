@@ -18,7 +18,10 @@ const isAvailable=async()=>{
   const meta=new Map((db.prepare("SELECT key,value FROM meta WHERE key LIKE 'discovery_%' OR key IN ('case_projection_at','detector_generation','programme_share_revision')").all() as {key:string;value:string}[]).map(r=>[r.key,r.value]));
   const source=(key:string)=>asString((db.prepare('SELECT value FROM placsp_meta WHERE key=?').get(key) as Row|undefined)?.value ?? null);
   const borme=asString((db.prepare("SELECT valor FROM borme_meta WHERE clave='generado_en'").get() as Row|undefined)?.valor ?? null);
-  return meta.get('discovery_version')==='discovery-v2' && Boolean(meta.get('discovery_case_at')) && meta.get('discovery_case_at')===meta.get('case_projection_at') && meta.get('discovery_generation')===meta.get('detector_generation') && meta.get('discovery_programme_revision')===meta.get('programme_share_revision') && meta.get('discovery_procurement_revision')===source('procurement_legacy_lead_revision') && Boolean(borme) && meta.get('discovery_borme_generation')===borme;
+  const captureTables=['discovery_registry_scope','discovery_registry_scope_doc','discovery_registry_match','discovery_registry_snapshot','discovery_registry_attempt'];
+  const capturePresent=captureTables.some(has);if(capturePresent&&!captureTables.every(has))return false;
+  const scope=capturePresent?asNumber((db.prepare('SELECT COALESCE(MAX(rowid),0) AS n FROM discovery_registry_scope').get() as Row).n):0;
+  return meta.get('discovery_version')==='discovery-v2' && Boolean(meta.get('discovery_case_at')) && meta.get('discovery_case_at')===meta.get('case_projection_at') && meta.get('discovery_generation')===meta.get('detector_generation') && meta.get('discovery_programme_revision')===meta.get('programme_share_revision') && meta.get('discovery_procurement_revision')===source('procurement_legacy_lead_revision') && Boolean(borme) && meta.get('discovery_borme_generation')===borme && meta.get('discovery_registry_scope_id')===String(scope);
 };
 export type DiscoveryFilters={kind:string;q:string;sort:string};
 export const listDiscovery=async(page:number,filters:DiscoveryFilters,selection?:{keys:string[];exclude:boolean})=>{
@@ -42,5 +45,7 @@ export const getDiscoveryForCase=async(leadKey:string,caseKey:string)=>{
   const lead=map(row);const sourceKey=String(lead.info.source_key ?? '');const windowKey=String(lead.info.window_key ?? '');
   const entries=lead.kind==='procurement' ? db.prepare(`SELECT i.entrada_id,i.expediente,i.fecha,i.fecha_tipo,i.titulo,i.url FROM procurement_legacy_lead_window_item w JOIN procurement_legacy_lead_item i ON i.entrada_id=w.entrada_id AND i.lead_key=? WHERE w.window_key=? ORDER BY i.fecha,i.entrada_id`).all(sourceKey,windowKey).map(publicSourceRow) : [];
   const grants=lead.kind==='programme' ? db.prepare('SELECT c.id,c.fecha,c.importe FROM programme_share_item i JOIN concesion c ON c.id=i.grant_id WHERE i.pattern_key=? ORDER BY c.fecha,c.id').all(sourceKey).map(publicSourceRow) : [];
-  return {lead,metadata,entries,grants};
+  const scope=Number(metadata.discovery_registry_scope_id || '0');
+  const registryCapture=lead.kind==='young' && scope>0 ? db.prepare('SELECT cve,registry_sheet,outcome,sha256 FROM discovery_registry_scope_doc WHERE scope_id=? AND cve=? AND registry_sheet=?').all(scope,String(lead.info.dissolution_cve ?? ''),String(lead.info.registry_sheet ?? '')).map(publicSourceRow) : [];
+  return {lead,metadata,entries,grants,registryCapture};
 };
