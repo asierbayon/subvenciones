@@ -194,14 +194,26 @@ def materialize(db: sqlite3.Connection) -> int:
         db.execute('''INSERT OR IGNORE INTO case_evidence_next
           SELECT faro_case_key('minor',nif,organo_contrato,fecha_concesion_min,fecha_contrato,umbral_codigo),
             'contrato','alert_contrato',id,0 FROM alert_contrato WHERE nivel='menor_umbral' AND faro_corporate_id(nif)=1''')
+    db.execute('DROP TABLE IF EXISTS case_procurement_lead_next')
+    db.execute('CREATE TABLE case_procurement_lead_next (case_key TEXT PRIMARY KEY, lead_key TEXT NOT NULL)')
+    lead_revision = ''
+    if table_exists(db, 'procurement_legacy_lead') and table_exists(db, 'procurement_legacy_lead_item') and table_exists(db, 'placsp_meta'):
+        coverage = dict(db.execute("SELECT key,value FROM placsp_meta WHERE key IN ('generado','procurement_legacy_lead_source_generation','procurement_legacy_lead_version','procurement_legacy_lead_revision')"))
+        if coverage.get('generado') and coverage.get('generado') == coverage.get('procurement_legacy_lead_source_generation') and coverage.get('procurement_legacy_lead_version') == 'title-dir3-90d-v1' and coverage.get('procurement_legacy_lead_revision'):
+            lead_revision = coverage['procurement_legacy_lead_revision']
+            db.execute('''INSERT INTO case_procurement_lead_next SELECT faro_case_key('procurement_lead',l.key),l.key FROM procurement_legacy_lead l WHERE faro_corporate_id(l.nif)=1''')
+            db.execute('''INSERT INTO case_record_next SELECT m.case_key,'procurement_lead',NULL,b.id,l.nif,COALESCE(b.nombre,l.nif),NULL,'DIR3 '||l.dir3,l.desde,l.hasta,NULL,0,'contrato','contexto','tipo_y_base_no_verificados',
+              'Títulos normalizados coincidentes en expedientes distintos. Comprueba fechas, objeto y documentos originales; los lotes y la base de los importes históricos pueden faltar.'
+              FROM procurement_legacy_lead l JOIN case_procurement_lead_next m ON m.lead_key=l.key LEFT JOIN beneficiarios b ON b.nif=l.nif''')
+            db.execute("INSERT INTO case_evidence_next SELECT case_key,'contrato','procurement_legacy_lead',0,0 FROM case_procurement_lead_next")
     db.execute('''UPDATE case_record_next SET familias = COALESCE((SELECT group_concat(familia, ',') FROM
       (SELECT DISTINCT familia FROM case_evidence_next e WHERE e.case_key=case_record_next.key ORDER BY familia)), familias)''')
     db.execute('''UPDATE case_record_next SET calidad = CASE
-      WHEN tipo='minor' THEN 'tipo_y_base_no_verificados'
+      WHEN tipo IN ('minor','procurement_lead') THEN 'tipo_y_base_no_verificados'
       WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' THEN 'concesion_identificada_relacion_por_comprobar'
       ELSE 'concesion_identificada' END,
       razon = CASE
-      WHEN tipo='minor' THEN razon
+      WHEN tipo IN ('minor','procurement_lead') THEN razon
       WHEN familias LIKE '%registro%' OR familias LIKE '%contrato%' THEN
         'La concesión, NIF y organismo constan en el índice. La relación externa y la identidad de organismo requieren comprobación; no se acredita corroboración independiente.'
       ELSE 'La concesión, NIF y organismo constan en el índice. Las reglas de importes, recurrencia y estadística usan la misma fuente BDNS y no son corroboración independiente.' END''')
@@ -217,16 +229,16 @@ def materialize(db: sqlite3.Connection) -> int:
           WHEN EXISTS (SELECT 1 FROM case_fact_strength f WHERE f.case_key=case_record_next.key AND f.n=1)
             THEN 'Un hecho externo verificado se vincula a una concesión y organismo. No hay corroboración externa independiente suficiente para prioridad alta.'
           ELSE razon END WHERE tipo='grant' ''')
-    for name in ('case_evidence', 'case_grant', 'case_record', 'case_qualified_fact'):
+    for name in ('case_evidence', 'case_grant', 'case_record', 'case_qualified_fact', 'case_procurement_lead'):
         db.execute(f'DROP TABLE IF EXISTS {name}')
-    for name in ('case_record', 'case_grant', 'case_evidence', 'case_qualified_fact'):
+    for name in ('case_record', 'case_grant', 'case_evidence', 'case_qualified_fact', 'case_procurement_lead'):
         db.execute(f'ALTER TABLE {name}_next RENAME TO {name}')
     db.execute('CREATE INDEX case_record_date ON case_record(fecha DESC, key)')
     db.execute('CREATE INDEX case_record_beneficiario ON case_record(beneficiario_id, fecha DESC)')
     count = db.execute('SELECT COUNT(*) FROM case_record').fetchone()[0]
     for key, val in [('case_projection_version', VERSION), ('case_projection_sources', ','.join(installed)),
                      ('case_detector_generation', generation[0]),
-                     ('case_projection_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))]:
+                     ('case_projection_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())), ('case_procurement_lead_revision',lead_revision)]:
         db.execute('INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, val))
     return count
 

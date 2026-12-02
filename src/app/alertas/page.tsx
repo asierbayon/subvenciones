@@ -8,7 +8,7 @@ import { parsePageNumber } from "@/lib/page-number";
 const detectorLabels: Record<string,string> = {
   alert_fraccion:"Patrones de importes", alert_outlier:"Importes atípicos", alert_borme_sociedad:"Sociedades",
   alert_borme_vinculo:"Registro compartido", alert_vinculo:"Cargos públicos", alert_puerta:"Trayectorias",
-  alert_recurrente:"Recurrencia", alert_contrato:"Contratos públicos",
+  alert_recurrente:"Recurrencia", alert_contrato:"Contratos públicos", procurement_legacy_lead:"Títulos repetidos de contratos",
 };
 type Search = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";

@@ -17,7 +17,7 @@ const Page = async ({params,searchParams}:{params:Promise<{id:string}>;searchPar
   const {cases}=loaded;
   return <><PageIntro eyebrow="Casos del beneficiario" title={loaded.beneficiary.beneficiario.nombre}><p>{formatNumber(cases.total)} casos de revisión, fuentes por verificar y contexto.</p></PageIntro>
     <ol className="grid gap-2">{cases.rows.map((row) => <li key={row.key} className="rounded-lg border border-line p-4 text-sm">
-      <Link className="font-medium text-accent underline" href={`/alertas/casos/${row.key}`}>{row.authority}</Link> · {formatDate(row.date)} – {formatDate(row.endDate)} · {formatEuro(row.amount)} · {row.kind === "minor" ? "contratos (base no verificada)" : `${formatNumber(row.grantCount)} concesiones`}
+      <Link className="font-medium text-accent underline" href={`/alertas/casos/${row.key}`}>{row.authority}</Link> · {formatDate(row.date)} – {formatDate(row.endDate)} · {row.kind === 'procurement_lead' ? 'Títulos de expedientes por verificar' : <>{formatEuro(row.amount)} · {row.kind === "minor" ? "contratos (base no verificada)" : `${formatNumber(row.grantCount)} concesiones`}</>}
     </li>)}</ol>
     <nav className="mt-5 flex gap-4 text-sm" aria-label="Paginación de casos del beneficiario">{cases.page>1 ? <Link className="text-accent underline" href={`/beneficiarios/${id}/casos?page=${cases.page-1}`}>Anterior</Link> : null}{cases.page<cases.pages ? <Link className="text-accent underline" href={`/beneficiarios/${id}/casos?page=${cases.page+1}`}>Siguiente</Link> : null}</nav>
   </>;

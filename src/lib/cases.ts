@@ -25,7 +25,12 @@ const available = async () => {
   const generation = db.prepare("SELECT value FROM meta WHERE key='detector_generation'").get() as {value:string} | undefined;
   const projection = db.prepare("SELECT value FROM meta WHERE key='case_detector_generation'").get() as {value:string} | undefined;
   const version = db.prepare("SELECT value FROM meta WHERE key='case_projection_version'").get() as {value:string} | undefined;
-  return tableCount.n === 4 && stale?.value === "0" && Boolean(generation?.value) && generation?.value === projection?.value && version?.value === "authority-year-case-v3";
+  const placsp = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='placsp_meta'").get();
+  const leadRevision = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='procurement_legacy_lead_revision'").get() as {value:string}|undefined : undefined;
+  const sourceGeneration = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='generado'").get() as {value:string}|undefined : undefined;
+  const leadGeneration = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='procurement_legacy_lead_source_generation'").get() as {value:string}|undefined : undefined;
+  const projectedRevision = db.prepare("SELECT value FROM meta WHERE key='case_procurement_lead_revision'").get() as {value:string}|undefined;
+  return tableCount.n === 4 && stale?.value === "0" && Boolean(generation?.value) && generation?.value === projection?.value && version?.value === "authority-year-case-v3" && (leadRevision?.value || '') === (projectedRevision?.value || '') && (!leadRevision?.value || Boolean(sourceGeneration?.value) && sourceGeneration?.value === leadGeneration?.value);
 };
 export const listCases = async (page: number, detector: string, selection?: {keys: string[]; exclude: boolean}, scope: string = "review") => {
   if (!(await available())) return null;
@@ -63,7 +68,9 @@ export const getCase = async (key: string) => {
   const row = db.prepare("SELECT * FROM case_record WHERE key=?").get(key) as Record<string, SQLOutputValue> | undefined;
   if (!row) return null;
   const refs = db.prepare("SELECT * FROM case_evidence WHERE case_key=? ORDER BY familia, detector, detector_id").all(key) as Record<string, SQLOutputValue>[];
-  const metadata = db.prepare("SELECT key,value FROM meta WHERE key IN ('case_projection_version','case_projection_at','case_projection_sources','case_detector_generation')").all() as {key:string;value:string}[];
+  const metadata = db.prepare("SELECT key,value FROM meta WHERE key IN ('case_projection_version','case_projection_at','case_projection_sources','case_detector_generation','case_procurement_lead_revision')").all() as {key:string;value:string}[];
+  const placsp = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='placsp_meta'").get();
+  const placspGeneration = placsp ? db.prepare("SELECT value FROM placsp_meta WHERE key='generado'").get() as {value:string}|undefined : undefined;
   const sourceTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fuente_observacion'").get();
   const sourceFiles = sourceTable ? plainRows(db.prepare("SELECT archivo,sha256 FROM fuente_observacion ORDER BY archivo").all()) : [];
   const grants = plainRows(db.prepare(`SELECT c.id, c.id_convocatoria, c.codigo_bdns, c.fecha, c.importe, c.titulo,c.beneficiario_nombre,
@@ -73,6 +80,9 @@ export const getCase = async (key: string) => {
   const contractTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='alert_contrato'").get();
   const contractRefs = contractTable ? plainRows(db.prepare(`SELECT DISTINCT a.id,a.expediente,a.lote,a.fecha_contrato,a.url,a.fuente,a.importe_contrato
     FROM case_evidence e JOIN alert_contrato a ON a.id=e.detector_id WHERE e.case_key=? AND e.detector='alert_contrato'`).all(key)) : [];
+  const leadMapping = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='case_procurement_lead'").get();
+  if (asString(row.tipo) === 'procurement_lead' && leadMapping) contractRefs.push(...plainRows(db.prepare(`SELECT i.entrada_id,i.expediente,i.lote,i.fecha AS fecha_contrato,i.fecha_tipo,i.fuente,i.url,i.titulo
+    FROM case_procurement_lead m JOIN procurement_legacy_lead_item i ON i.lead_key=m.lead_key WHERE m.case_key=? ORDER BY i.fecha,i.entrada_id`).all(key)));
   const lineageTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_minor_lineage'").get();
   const lineage = minor && lineageTable ? plainRows(db.prepare(`SELECT l.original_id,l.restored_id FROM legacy_minor_lineage l
     JOIN case_evidence e ON e.detector_id=l.restored_id WHERE e.case_key=? AND e.detector='alert_contrato'`).all(key)) : [];
@@ -106,7 +116,7 @@ export const getCase = async (key: string) => {
     sourceRefs.push(...rows.map((r) => ({detector:"alert_borme_vinculo",id:r.alert_id,cve:"",url:safePublicUrl(r.fuente_url ?? ""),sample:true})));
   }
   const verifiedFacts = plainRows(db.prepare("SELECT * FROM case_qualified_fact WHERE case_key=? ORDER BY grant_id,kind,source_id").all(key));
-  return { record: map(row), grants, contractRefs, pieces, lineage, legacyMeta, sourceRefs, verifiedFacts, evidence: refs.map((r): CaseEvidence => ({family:asString(r.familia),detector:asString(r.detector),detectorId:asNumber(r.detector_id),grantId:asNumber(r.concesion_id)})), metadata: { ...Object.fromEntries(metadata.map((r) => [r.key,r.value])), sourceFiles, buildSha: process.env.FARO_BUILD_SHA || "" } };
+  return { record: map(row), grants, contractRefs, pieces, lineage, legacyMeta, sourceRefs, verifiedFacts, evidence: refs.map((r): CaseEvidence => ({family:asString(r.familia),detector:asString(r.detector),detectorId:asNumber(r.detector_id),grantId:asNumber(r.concesion_id)})), metadata: { ...Object.fromEntries(metadata.map((r) => [r.key,r.value])), placspGeneration: placspGeneration?.value || '', sourceFiles, buildSha: process.env.FARO_BUILD_SHA || "" } };
 };
 
 export const listBeneficiaryCases = async (beneficiaryId: number, page: number, pageSize = 20) => {

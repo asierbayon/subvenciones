@@ -54,6 +54,21 @@ class CasesTest(unittest.TestCase):
         self.assertEqual(minor,('minor',72000,'2018-01-01','2021-01-01','contexto'))
         self.assertEqual(self.db.execute("SELECT detector_id FROM case_evidence e JOIN case_record c ON c.key=e.case_key WHERE c.tipo='minor'").fetchone()[0],50)
 
+    def test_procurement_leads_enter_verification_without_grant_or_amount(self):
+        self.db.executescript("""
+          CREATE TABLE placsp_meta(key TEXT PRIMARY KEY,value TEXT);
+          INSERT INTO placsp_meta VALUES ('generado','v1'),('procurement_legacy_lead_source_generation','v1'),('procurement_legacy_lead_version','title-dir3-90d-v1'),('procurement_legacy_lead_revision','r1');
+          CREATE TABLE procurement_legacy_lead(key TEXT PRIMARY KEY,dir3 TEXT,nif TEXT,titulo_norm TEXT,desde TEXT,hasta TEXT,n INTEGER);
+          CREATE TABLE procurement_legacy_lead_item(lead_key TEXT,entrada_id TEXT);
+          INSERT INTO procurement_legacy_lead VALUES ('lead','A12345678','B44728491','servicio de limpieza semanal','2020-01-01','2020-02-01',3);
+          INSERT INTO procurement_legacy_lead_item VALUES ('lead','a'),('lead','b'),('lead','c');
+        """)
+        self.db.execute('BEGIN'); self.assertEqual(materialize(self.db),3); self.db.commit()
+        row=self.db.execute("SELECT key,tipo,beneficiario_id,importe,n_concesiones,prioridad,calidad FROM case_record WHERE tipo='procurement_lead'").fetchone()
+        self.assertEqual(row[1:],('procurement_lead',9,None,0,'contexto','tipo_y_base_no_verificados'))
+        self.assertEqual(self.db.execute('SELECT lead_key FROM case_procurement_lead WHERE case_key=?',(row[0],)).fetchone(),('lead',))
+        self.assertEqual(self.db.execute("SELECT value FROM meta WHERE key='case_procurement_lead_revision'").fetchone(),('r1',))
+
     def test_puerta_case_only_in_term_and_unambiguous_issuer(self):
         self.db.executescript("""
           DELETE FROM alert_fraccion_item; DELETE FROM alert_outlier;

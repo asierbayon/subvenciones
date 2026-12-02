@@ -57,8 +57,8 @@ export const CaseQueueRows = ({initial}:{initial:Page}) => {
       {page.rows.length ? <ol className="mt-3 grid gap-3">{page.rows.map((row) => {
         const state=entries.find((entry) => entry.key===row.key)?.status || "pendiente";
         return <li key={row.key} className="rounded-xl border border-line bg-elev p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><Link className="font-semibold text-accent underline" href={`/alertas/casos/${row.key}`}>{row.name}</Link><span className="font-semibold tabular-nums">{formatEuro(row.amount)} <span className="font-normal text-muted">{row.kind === "minor" ? "contratos, base no verificada" : "concedido"}</span></span></div>
-          <p className="mt-1 text-sm text-muted">{row.nif} · {row.authority} · {formatDate(row.date)} – {formatDate(row.endDate)} · {row.kind === "minor" ? "Contratos menores: importe histórico sin verificar" : `${formatNumber(row.grantCount)} concesiones`}</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><Link className="font-semibold text-accent underline" href={`/alertas/casos/${row.key}`}>{row.name}</Link>{row.kind !== 'procurement_lead' ? <span className="font-semibold tabular-nums">{formatEuro(row.amount)} <span className="font-normal text-muted">{row.kind === "minor" ? "contratos, base no verificada" : "concedido"}</span></span> : null}</div>
+          <p className="mt-1 text-sm text-muted">{row.nif} · {row.authority} · {formatDate(row.date)} – {formatDate(row.endDate)} · {row.kind === 'procurement_lead' ? 'Títulos repetidos por verificar' : row.kind === "minor" ? "Contratos menores: importe histórico sin verificar" : `${formatNumber(row.grantCount)} concesiones`}</p>
           <p className="mt-2 text-xs text-muted">{labels[state]} · Prioridad {row.priority} · {row.families.map((f) => FAMILY_LABELS[f] ?? f).join(" · ")}</p><p className="mt-1 text-xs text-muted">{row.reason}</p>
         </li>;
       })}</ol> : <p className="mt-4 text-sm text-muted">No hay casos con este filtro.</p>}

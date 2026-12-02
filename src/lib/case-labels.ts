@@ -7,4 +7,5 @@ export const DETECTOR_LINKS: Record<string, string> = {
   alert_borme_sociedad: "/alertas/sociedades", alert_borme_vinculo: "/alertas/registro",
   alert_vinculo: "/alertas/vinculos", alert_puerta: "/alertas/puertas-giratorias",
   alert_recurrente: "/alertas/concentracion", alert_contrato: "/alertas/contratos",
+  procurement_legacy_lead: "/alertas/contratos",
 };
