@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ArrowRight, Building2, Landmark, PieChart } from 'lucide-react';
 import type { DiscoveryFilters, DiscoveryLead } from '@/lib/discovery';
 import { formatDate,formatEuro,formatNumber } from '@/lib/format';
 
@@ -10,7 +11,33 @@ const array=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
 const days=(start:unknown,end:unknown)=>{const a=Date.parse(`${String(start)}T00:00:00Z`),b=Date.parse(`${String(end)}T00:00:00Z`);return Number.isFinite(a)&&Number.isFinite(b)?Math.round((b-a)/86400000):null;};
 const href=(lead:DiscoveryLead)=>`/alertas/casos/${lead.caseKey}?lead=${lead.key}`;
 
+export const DiscoveryPreview = ({ lead }: { lead: DiscoveryLead }) => {
+  const info = lead.info;
+  const shares = array(info.shares);
+  const span = days(lead.start, lead.end);
+  const Icon = lead.kind === 'programme' ? PieChart : lead.kind === 'procurement' ? Landmark : Building2;
+  const label = lead.kind === 'programme' ? 'Cuota en convocatoria' : lead.kind === 'procurement' ? 'Contratación' : 'Registro y concesión';
+  const metric = lead.kind === 'programme' ? `${pct(shares[0])} → ${pct(shares[1])}` : lead.kind === 'procurement' ? `${formatNumber(lead.evidenceCount)} expedientes` : formatEuro(Number(info.grant_amount));
+  const context = lead.kind === 'programme' ? 'del importe observado' : lead.kind === 'procurement' ? (span === null ? 'fechas por comprobar' : `en ${span} días`) : 'con una fecha registral próxima';
+  return <Link href={href(lead)} className="group grid items-center gap-4 rounded-xl border border-line bg-elev p-5 transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
+    <div className="flex min-w-0 items-start gap-3">
+      <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><Icon aria-hidden="true" size={20} /></span>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-accent">{label}</p>
+        <h3 className="mt-1 font-display text-base font-bold leading-snug group-hover:text-accent">{lead.name}</h3>
+        <p className="mt-1 line-clamp-1 text-sm text-muted">{lead.authority}</p>
+      </div>
+    </div>
+    <div className="pl-13 sm:pl-0">
+      <p className="text-lg font-semibold tracking-tight tabular-nums">{metric}</p>
+      <p className="mt-0.5 text-xs text-muted">{context}</p>
+    </div>
+    <span className="inline-flex items-center gap-2 pl-13 text-sm font-semibold text-accent sm:pl-0"><span className="sm:sr-only">Ver detalle</span><ArrowRight aria-hidden="true" size={18} className="transition-transform group-hover:translate-x-1" /></span>
+  </Link>;
+};
+
 export const DiscoveryCard=({lead,detail=false}:{lead:DiscoveryLead;detail?:boolean})=>{
+  if (!detail) return <DiscoveryPreview lead={lead} />;
   const info=lead.info;const shares=array(info.shares), amounts=array(info.recipient_amounts),pools=array(info.pool_amounts),years=array(info.years),recipients=array(info.recipients),grants=array(info.grants);
   const supported=info.same_act_supported===true,eventGap=supported?days(info.grant_date,info.source_event_date):null;
   const span=days(lead.start,lead.end),poolChange=Number(pools[0])>0?Math.round((Number(pools[1])/Number(pools[0])-1)*100):null;
