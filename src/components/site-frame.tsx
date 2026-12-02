@@ -26,7 +26,7 @@ const SearchForm = () => (
       name="q"
       type="search"
       placeholder="Buscar ayudas, organismos o NIF…"
-      className="h-9 w-full rounded-lg border border-line-strong bg-paper/80 pr-3 pl-9 text-sm text-ink placeholder:text-muted/75 transition-colors focus-visible:border-accent focus-visible:bg-elev focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
+      className="h-11 w-full rounded-lg border border-line-strong bg-paper/80 pr-3 pl-9 text-sm text-ink placeholder:text-muted/75 transition-colors focus-visible:border-accent focus-visible:bg-elev focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
     />
   </form>
 );
