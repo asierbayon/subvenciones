@@ -10,6 +10,8 @@ import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
 import { getFacets, searchConcesiones, type Concesion } from "@/lib/queries";
 
+export const metadata = { title: "Concesiones" };
+
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";
 
@@ -77,7 +79,7 @@ const ConcesionesPage = async ({ searchParams }: { searchParams: Promise<SearchP
     return { facets, page };
   });
   if (loaded === "missing") {
-    return <SetupNeeded />;
+    return <SetupNeeded section="Concesiones" />;
   }
 
   return (

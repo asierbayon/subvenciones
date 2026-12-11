@@ -1,4 +1,4 @@
-# Faro
+# Rastro
 
 Visor en español para leer la [Base de Datos Nacional de Subvenciones](https://www.infosubvenciones.es) a partir del volcado abierto de [Jaime Gómez-Obregón](https://github.com/JaimeObregon/subvenciones).
 
@@ -30,7 +30,7 @@ Los CSV no llevan cabecera. Los nombres salen de `db/mongodb/data/*-headers.csv`
 | 1 | `codigo_bdns` | Código BDNS. Único en este volcado. Construye la ficha oficial `…/convocatorias/{codigo}`. |
 | 2 | `MRR` | `SI` / `NO`. Solo 494 convocatorias marcadas SI. |
 | 3 | `administracion` | Administración convocante, a menudo la comunidad, el municipio o `ESTADO`. |
-| 4 | `departamento` | Órgano o departamento. Es el «organismo» que muestra Faro cuando viene informado. |
+| 4 | `departamento` | Órgano o departamento. Es el «organismo» que muestra Rastro cuando viene informado. |
 | 5 | `organo` | Vacío en 295.015 filas. Cuando viene, es una unidad más fina (ICEX, fundaciones estatales…). |
 | 6 | `fecha_registro` | Fecha de registro en la BDNS (`dd/mm/aaaa`). No es el plazo de solicitud. |
 | 7 | `titulo_convocatoria` | Título. |
@@ -73,7 +73,7 @@ Para migrar una copia existente con las fuentes originales, ejecutar `python3 pi
 
 El comprimido son ~175 MB y, ya en claro, varios millones de filas. Eso no debe viajar al navegador: una búsqueda o un filtro devolvería cientos de megas y el gráfico del panel no puede agregar esa tabla en el cliente.
 
-Faro hace otra cosa:
+Rastro hace otra cosa:
 
 1. `pipeline/build_index.py` descarga los tres gzip (o reutiliza `data/raw/` si ya están), los lee en streaming y construye `data/bdns.sqlite`.
 2. El índice lleva FTS5 sin copia del texto (título, organismo y código BDNS; nombre y NIF), los textos repetidos en tablas de búsqueda, índices para los filtros y tablas ya agregadas para el panel.
@@ -468,8 +468,8 @@ pnpm start
 Imagen Docker (descarga el volcado y construye el índice durante el build):
 
 ```bash
-docker build -t faro .
-docker run --rm -p 43123:43123 faro
+docker build -t rastro .
+docker run --rm -p 43123:43123 rastro
 ```
 
 ## Actualizar desde el repositorio de origen

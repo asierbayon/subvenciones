@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { CleanGetForm } from "@/components/clean-get-form";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { CaseQueueRows } from "@/components/case-queue-rows";
@@ -12,6 +12,8 @@ import { DiscoveryList } from '@/components/discovery-list';
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
+export const metadata = { title: "Investigaciones" };
+
 type Search = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";
 
@@ -22,10 +24,30 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     const filters={kind:first(params.tipo),q:first(params.q),sort:first(params.orden)};
     const discovery=await guard(()=>listDiscovery(parsePageNumber(first(params.page)),filters));
 
-    if (!discovery || discovery === 'missing') return <>
-      <PageIntro eyebrow="Investigaciones" title="Explora las alertas"><p>Elige un tipo de alerta para consultar los patrones y sus fuentes.</p></PageIntro>
-      {discovery === 'missing' ? <SetupNeeded /> : <p className="rounded-xl border border-line bg-elev p-6 text-sm text-muted">Las pistas destacadas están pendientes de actualización. Puedes consultar los indicadores por tipo.</p>}
-    </>;
+    if (!discovery || discovery === "missing") {
+      return (
+        <>
+          <PageIntro eyebrow="Investigaciones" title="Pistas para investigar">
+            <p>Las pistas destacadas aún no están disponibles. Consulta qué patrones busca Rastro y qué fuentes necesitas para comprobarlos.</p>
+          </PageIntro>
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              ["01", "Subvenciones", "Compara importes, fechas de concesión y concentración de las ayudas."],
+              ["02", "Contratos públicos", "Cruza las ayudas con los contratos que adjudica el mismo organismo."],
+              ["03", "Empresas y cargos", "Contrasta los datos del Registro Mercantil con las listas de cargos públicos."],
+            ].map(([number, title, description]) => (
+              <Link key={number} href={`/alertas/detectores#grupo-${number}`} className="group flex flex-col rounded-xl border border-line bg-elev p-6 hover:border-accent">
+                <span className="font-mono text-sm text-accent">{number}</span>
+                <h2 className="mt-6 text-xl font-bold group-hover:text-accent">{title}</h2>
+                <p className="mt-2 mb-6 flex-1 text-muted">{description}</p>
+                <span className="section-link">Ver indicadores <ArrowRight size={17} aria-hidden="true" /></span>
+              </Link>
+            ))}
+          </div>
+          {discovery === "missing" && <p className="mt-6 text-sm text-muted">Para ver los expedientes, <Link className="text-accent underline" href="/concesiones">prepara el índice local de subvenciones</Link>.</p>}
+        </>
+      );
+    }
     const kindLabel=({programme:'Cuota en convocatoria',procurement:'Contratación',young:'Registro y concesión'} as Record<string,string>)[discovery.filters.kind] ?? '';
     const active=[discovery.filters.q,kindLabel,discovery.filters.sort==='recent'?'Fecha más reciente':''].filter(Boolean);
     return <><PageIntro eyebrow="Investigaciones" title="Explora las alertas"><p>Filtra por tipo, encuentra una entidad y consulta los datos detrás de cada pista.</p></PageIntro>
@@ -63,7 +85,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
       <details className="mt-6 text-sm text-muted"><summary className="cursor-pointer text-accent">Cómo se eligen estas pistas</summary><p className="mt-2">Las comparaciones de cuota exigen que aumente el importe del destinatario, al menos tres concesiones y tres destinatarios en ambos años, y que el total posterior conserve al menos la mitad del anterior. Para destacar primero se piden cinco destinatarios y al menos el 70 % del total anterior. Los expedientes se comparan por títulos en ventanas de hasta 90 días con al menos dos fechas diferentes; las fechas pueden ser de publicación o adjudicación. Las pistas registrales enlazan concesiones concretas con fechas recogidas en un extracto y una coincidencia por nombre.</p><p className="mt-2">Se alternan familias y se reduce la repetición de una entidad o un organismo. Se sitúan después los títulos que sugieren gastos rutinarios o se repiten entre varias contrapartes, los NIF de clasificación fiscal pública y las convocatorias que mencionan creación, empleo o COVID. El NIF no acredita titularidad. Las fechas, identidades y fuentes pueden necesitar comprobación; el orden es editorial y no es una medida de riesgo.</p></details><p className="mt-4 text-xs text-muted">Histórico BDNS: 2018–marzo de 2022. Una pista no acredita una irregularidad.</p></section></>;
   }
   const loaded = await guard(() => listCases(parsePageNumber(first(params.page)), first(params.detector), undefined, first(params.scope)));
-  if (loaded === "missing") return <SetupNeeded />;
+  if (loaded === "missing") return <SetupNeeded section="Investigaciones" />;
   if (!loaded) return <>
     <PageIntro eyebrow="Investigaciones" title="Casos relacionados"><p>Los casos todavía no están disponibles o sus indicadores están pendientes de actualización.</p></PageIntro>
     <p className="text-sm text-muted">Puedes consultar los indicadores disponibles en el <Link className="text-accent underline" href="/alertas/detectores">catálogo de detectores</Link>.</p>

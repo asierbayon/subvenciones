@@ -112,7 +112,7 @@ const ConvocatoriaPage = async ({
     <>
       <PageIntro eyebrow={`BDNS ${row.codigoBdns}`} title={row.titulo}>
         <p>
-          Registrada el {formatDate(row.fecha)}. El sector «{row.sector}» y el territorio «{row.ccaa}» los calcula Faro;
+          Registrada el {formatDate(row.fecha)}. El sector «{row.sector}» y el territorio «{row.ccaa}» los calcula Rastro;
           no vienen como campos propios del volcado.
         </p>
       </PageIntro>

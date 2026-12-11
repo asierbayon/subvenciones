@@ -2,46 +2,45 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Institucional Cívico — clean European open-data design tokens */
 :root {
-  --bg: #f6f8fb;
-  --bg-elev: #ffffff;
-  --bg-subtle: #eef2f7;
-  --ink: #0f172a;
-  --muted: #475569;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
-  --accent: #1d4ed8;
-  --accent-strong: #1e3a8a;
-  --accent-soft: #eff6ff;
-  --accent-border: #bfdbfe;
-  --accent-ink: #ffffff;
-  --terra: #b45309;
-  --terra-soft: #fffbeb;
-  --terra-border: #fde68a;
-  --highlight: #f1f5f9;
-  --sidebar: #f8fafc;
+  --bg: #faf9f5;
+  --bg-elev: #fff;
+  --bg-subtle: #f1f1ed;
+  --ink: #16191f;
+  --muted: #545862;
+  --line: #dfdfda;
+  --line-strong: #c9cac6;
+  --accent: #2048dc;
+  --accent-strong: #1433ae;
+  --accent-soft: #e9efff;
+  --accent-border: #c3d1ff;
+  --accent-ink: #fff;
+  --yellow: #ffcd26;
+  --terra: #88520b;
+  --terra-soft: #fff6d9;
+  --terra-border: #ebd899;
+  --highlight: #f0f3fc;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0b1120;
-  --bg-elev: #111827;
-  --bg-subtle: #1a2335;
-  --ink: #f1f5f9;
-  --muted: #94a3b8;
-  --line: #1e293b;
-  --line-strong: #334155;
-  --accent: #60a5fa;
-  --accent-strong: #93c5fd;
-  --accent-soft: #172554;
-  --accent-border: #1e40af;
-  --accent-ink: #0b1120;
-  --terra: #fbbf24;
-  --terra-soft: #2a1f0b;
-  --terra-border: #78350f;
-  --highlight: #1e293b;
-  --sidebar: #0f172a;
+  --bg: #14171e;
+  --bg-elev: #1c202a;
+  --bg-subtle: #242934;
+  --ink: #faf9f5;
+  --muted: #b7bfce;
+  --line: #343944;
+  --line-strong: #4c5463;
+  --accent: #91afff;
+  --accent-strong: #bdd0ff;
+  --accent-soft: #223057;
+  --accent-border: #3b549e;
+  --accent-ink: #10182c;
+  --yellow: #f6c43a;
+  --terra: #ffd466;
+  --terra-soft: #30281e;
+  --terra-border: #65532b;
+  --highlight: #262f45;
   color-scheme: dark;
 }
 
@@ -62,17 +61,78 @@
   --color-terra-soft: var(--terra-soft);
   --color-terra-border: var(--terra-border);
   --color-highlight: var(--highlight);
-  --color-sidebar: var(--sidebar);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+  --font-display: var(--font-sans);
 }
 
-body {
-  background-color: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    color: var(--accent);
+    font-size: .74rem;
+    letter-spacing: .12em;
+    font-weight: 750;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 1.9rem;
+    height: 3px;
+    background: currentColor;
+  }
+
+  .section-title {
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+    line-height: 1.15;
+    letter-spacing: -.045em;
+    font-weight: 750;
+  }
+
+  .section-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .9375rem;
+    font-weight: 650;
+    color: var(--accent);
+  }
+
+  .section-link:hover {
+    text-decoration: underline;
+    text-underline-offset: .25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }
 
 ::selection {
@@ -80,7 +140,7 @@ body {
   color: var(--ink);
 }
 
-.faro-select {
+.data-select {
   appearance: none;
   min-width: 0;
   padding-right: 2.5rem;
@@ -91,42 +151,42 @@ body {
   text-overflow: ellipsis;
 }
 
-.faro-select:hover:not(:disabled) {
+.data-select:hover:not(:disabled) {
   border-color: var(--muted);
   background-color: var(--highlight);
 }
 
-.faro-select:focus-visible {
+.data-select:focus-visible {
   border-color: var(--accent);
 }
 
-.dark .faro-select {
+.dark .data-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Keep native forms, keyboard navigation and the system picker as a fallback. */
 @supports (appearance: base-select) {
-  .faro-select,
-  .faro-select::picker(select) {
+  .data-select,
+  .data-select::picker(select) {
     appearance: base-select;
   }
 
-  .faro-select {
+  .data-select {
     align-items: center;
     overflow: hidden;
     white-space: nowrap;
   }
 
-  .faro-select::picker-icon {
+  .data-select::picker-icon {
     display: none;
   }
 
-  .faro-select:open {
+  .data-select:open {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
   }
 
-  .faro-select::picker(select) {
+  .data-select::picker(select) {
     width: anchor-size(width);
     min-width: anchor-size(width);
     max-width: min(32rem, calc(100vw - 2rem));
@@ -143,7 +203,7 @@ body {
     white-space: normal;
   }
 
-  .faro-select option {
+  .data-select option {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -157,25 +217,25 @@ body {
     white-space: normal;
   }
 
-  .faro-select option:checked {
+  .data-select option:checked {
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
   }
 
-  .faro-select option:hover,
-  .faro-select option:focus-visible {
+  .data-select option:hover,
+  .data-select option:focus-visible {
     outline: none;
     background: var(--highlight);
   }
 
-  .faro-select option::checkmark {
+  .data-select option::checkmark {
     order: 1;
     margin-left: auto;
     color: var(--accent);
   }
 
-  .faro-select option:disabled {
+  .data-select option:disabled {
     color: var(--muted);
     cursor: not-allowed;
     opacity: 0.5;
@@ -183,8 +243,95 @@ body {
 }
 
 @media (forced-colors: active) {
-  .faro-select {
+  .data-select {
     appearance: auto;
     background-image: none;
+  }
+}
+
+/* Each quadrant of the print contains one category. */
+.category {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 12rem;
+  padding: clamp(.8rem, 1.7vw, 1.5rem);
+  border-radius: .9rem;
+  background: var(--tint);
+  transition: box-shadow .2s;
+}
+
+.category[data-category="concesiones"] {
+  --tint: #e1ebff;
+  --print: 0 0;
+  --offset: -17%;
+}
+
+.category[data-category="convocatorias"] {
+  --tint: #fff0d2;
+  --print: 100% 0;
+  --offset: -21%;
+}
+
+.category[data-category="beneficiarios"] {
+  --tint: #dbf1e7;
+  --print: 0 100%;
+  --offset: -15%;
+}
+
+.category[data-category="organismos"] {
+  --tint: #eee4f9;
+  --print: 100% 100%;
+  --offset: -23%;
+}
+
+.category::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: var(--offset);
+  right: -3%;
+  width: min(60%, 10.25rem);
+  aspect-ratio: 1;
+  background: url("/rastro/categorias.webp") var(--print) / 200% no-repeat;
+  mix-blend-mode: multiply;
+  transition: transform .3s ease;
+}
+
+.category:hover {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.category:hover::after {
+  transform: rotate(-3deg) scale(1.05);
+}
+
+.dark .category {
+  background: color-mix(in srgb, var(--tint) 15%, var(--bg));
+}
+
+.dark .category::after, .dark .hero-print {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+}
+
+@media (max-width: 639px) {
+  .category {
+    min-height: 11rem;
+    padding: .875rem;
+  }
+  .category::after {
+    bottom: -1.4rem;
+    width: min(75%, 7.25rem);
+  }
+}
+
+@media (max-width: 374px) {
+  .category {
+    padding-inline: .625rem;
+  }
+  .category svg {
+    display: none;
   }
 }

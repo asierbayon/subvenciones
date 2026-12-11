@@ -21,9 +21,9 @@ export const ExternalLink = ({ href, children }: { href: string; children: React
 );
 
 export const Kpi = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
-  <article className="rounded-xl border border-line bg-elev p-5 shadow-2xs transition-colors hover:border-line-strong">
-    <p className="text-xs font-semibold tracking-wider text-muted uppercase">{label}</p>
-    <p className="mt-2 font-display text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">
+  <article className="rounded-xl border border-line bg-elev p-3 first:border-accent-border first:bg-accent-soft sm:p-5">
+    <p className="text-[10px] font-bold tracking-wider text-muted uppercase sm:text-xs">{label}</p>
+    <p className="mt-2 text-xl leading-tight font-bold tracking-[-.04em] text-ink tabular-nums sm:text-3xl">
       {value}
     </p>
     {hint ? <p className="mt-1.5 text-xs text-muted">{hint}</p> : null}

@@ -1,11 +1,64 @@
 import Link from "next/link";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { PageIntro } from "@/components/setup-needed";
-const Page=()=> <><PageIntro eyebrow="Metodología" title="Cómo leer Faro"><p>Las coincidencias ayudan a decidir qué comprobar; no prueban una irregularidad.</p></PageIntro>
-  <div className="grid gap-4 md:grid-cols-2">
-    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Importes e identidades</h2><p className="mt-2 text-sm text-muted">Cada ID de origen cuenta una vez. IDs distintos pueden compartir atributos sin ser copias. Las subvenciones concedidas, garantías nominales y contratos se presentan por separado; no acreditan pagos.</p></section>
-    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Evidencia y prioridad</h2><p className="mt-2 text-sm text-muted">Los patrones de una misma fuente no son corroboración independiente. Nombres compartidos, fechas estimadas y titularidad desconocida requieren verificación en fuentes originales.</p></section>
-    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Cobertura</h2><p className="mt-2 text-sm text-muted">El volcado histórico y las consultas recientes tienen periodos y alcances diferentes. La ausencia en una consulta parcial no demuestra ausencia en la fuente.</p><Link className="mt-2 inline-block text-sm text-accent underline" href="/fuentes">Estado y alcance de las fuentes</Link></section>
-    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Calidad de datos</h2><p className="mt-2 text-sm text-muted">Revisa coincidencias entre IDs distintos, conflictos de observación y denominaciones de organismos ambiguas.</p><Link className="mt-2 inline-block text-sm text-accent underline" href="/calidad">Consultar calidad de datos</Link></section>
-    <section className="rounded-xl border border-line bg-elev p-4"><h2 className="font-display text-lg font-bold">Revisión de muestras</h2><p className="mt-2 text-sm text-muted">Una muestra reproducible puede estratificar concesiones con y sin indicadores por detector, año e importe. Las concesiones sin indicador no son negativos confirmados. Las conclusiones requieren revisión humana, considerar la cobertura y ponderar los estratos.</p></section>
-  </div><p className="mt-5 text-sm"><Link className="text-accent underline" href="/alertas/detectores">Consultar métodos de los detectores</Link></p></>;
+
+export const metadata = { title: "Metodología" };
+
+const principles = [
+  {
+    title: "Importes e identidades",
+    body: "Contamos una vez cada identificador de origen. Dos registros con identificadores distintos pueden compartir datos sin ser copias. Separamos las subvenciones concedidas, las garantías nominales y los contratos. Ninguno de estos importes acredita por sí solo un pago.",
+  },
+  {
+    title: "Evidencia y prioridad",
+    body: "Varios patrones extraídos de una misma fuente no aportan confirmación independiente. Comprueba los nombres compartidos, las fechas estimadas y la titularidad de las entidades en los documentos originales.",
+  },
+  {
+    title: "Cobertura",
+    body: "El archivo histórico y las consultas recientes cubren periodos y conjuntos de datos distintos. Si un registro no figura en una consulta parcial, aún puede existir en la fuente original.",
+  },
+  {
+    title: "Calidad de los datos",
+    body: "Revisa las coincidencias entre identificadores distintos, las diferencias entre observaciones de un mismo registro y los nombres de organismos que puedan resultar ambiguos.",
+  },
+  {
+    title: "Revisión de muestras",
+    body: "Para reproducir el análisis, agrupa las concesiones con y sin indicadores por detector, año e importe. La ausencia de una señal no descarta una irregularidad. Revisa los resultados, comprueba la cobertura y pondera cada grupo antes de sacar conclusiones.",
+  },
+];
+
+const Page = () => (
+  <>
+    <PageIntro eyebrow="Metodología" title="Cómo leer Rastro">
+      <p>Los indicadores ayudan a decidir qué expedientes revisar. Una coincidencia por sí sola no demuestra una irregularidad.</p>
+    </PageIntro>
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+      <ol className="divide-y divide-line border-y border-line">
+        {principles.map(({ title, body }, index) => (
+          <li key={title} className="flex gap-5 py-6 sm:gap-8">
+            <span className="mt-1.5 font-mono text-sm text-accent" aria-hidden="true">0{index + 1}</span>
+            <div>
+              <h2 className="text-xl font-bold">{title}</h2>
+              <p className="mt-2 leading-relaxed text-muted">{body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <aside className="rounded-xl bg-accent-soft p-6 lg:sticky lg:top-28">
+        <BookOpen className="mb-5 text-accent" aria-hidden="true" />
+        <h2 className="mb-3 text-xl font-bold">Para profundizar</h2>
+        {[
+          ["/fuentes", "Estado de las fuentes"],
+          ["/calidad", "Calidad de datos"],
+          ["/alertas/detectores", "Guía de indicadores"],
+        ].map(([href, label]) => (
+          <Link key={href} className="section-link w-full justify-between border-t border-accent-border py-3" href={href}>
+            {label} <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        ))}
+      </aside>
+    </div>
+  </>
+);
+
 export default Page;

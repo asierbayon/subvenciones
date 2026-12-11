@@ -17,7 +17,7 @@ const NotFound = () => (
           href="/"
           className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink shadow-xs transition-colors hover:bg-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         >
-          Volver al panel
+          Volver al inicio
         </Link>
       </div>
     </div>

@@ -1,16 +1,30 @@
-export const SetupNeeded = () => (
-  <section className="mx-auto max-w-2xl rounded-xl border border-line bg-elev p-6 shadow-xs">
-    <p className="text-xs font-semibold tracking-wider text-accent uppercase">Falta el índice</p>
-    <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
-      Todavía no hay datos locales
-    </h1>
-    <p className="mt-2.5 text-sm leading-relaxed text-muted">
-      Faro lee un índice SQLite que se construye a partir de los CSV del repositorio
-      JaimeObregon/subvenciones. El volcado no se envía al navegador.
-    </p>
-    <pre className="mt-4 overflow-x-auto rounded-lg border border-line bg-ink px-4 py-3 font-mono text-sm text-paper">
-      <code>pnpm data && pnpm dev</code>
-    </pre>
+import Link from "next/link";
+import { ArrowRight, Database, Info } from "lucide-react";
+
+export const SetupNeeded = ({ section = "Datos locales" }: { section?: string }) => (
+  <section className="mx-auto my-5 max-w-2xl overflow-hidden rounded-2xl border border-line bg-elev sm:my-10">
+    <div className="flex items-center gap-3 border-b border-accent-border bg-accent-soft px-6 py-4 font-semibold text-accent sm:px-8">
+      <Database size={20} aria-hidden="true" />
+      {section}
+    </div>
+    <div className="p-6 sm:p-8">
+      <h1 className="section-title">Falta el índice de subvenciones</h1>
+      <p className="mt-3 leading-relaxed text-muted">
+        Rastro necesita una copia local del archivo de la BDNS para mostrar estos datos.
+        Mientras se prepara, puedes consultar los indicadores y la metodología.
+      </p>
+      <div className="my-6 flex flex-wrap gap-x-6 gap-y-3">
+        <Link className="section-link" href="/alertas/detectores">Ver indicadores <ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link className="section-link" href="/metodologia">Cómo leer los datos <ArrowRight size={16} aria-hidden="true" /></Link>
+      </div>
+      <details className="border-t border-line pt-5 text-sm">
+        <summary className="cursor-pointer font-semibold">Cómo preparar el índice local</summary>
+        <p className="mt-3 leading-relaxed text-muted">
+          Desde la carpeta del proyecto, descarga los CSV de Jaime Obregón, construye el índice SQLite y arranca el servidor.
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-lg bg-ink px-4 py-3 text-paper"><code>pnpm data && pnpm dev</code></pre>
+      </details>
+    </div>
   </section>
 );
 
@@ -23,13 +37,13 @@ export const PageIntro = ({
   title: string;
   children?: React.ReactNode;
 }) => (
-  <header className="mb-6 max-w-3xl">
-    <p className="text-xs font-semibold tracking-wider text-accent uppercase">{eyebrow}</p>
-    <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+  <header className="mb-8 min-w-0 max-w-3xl">
+    <p className="eyebrow">{eyebrow}</p>
+    <h1 className="mt-3 text-[clamp(2rem,3.6vw,3rem)] leading-[1.09] font-[750] tracking-[-.05em] text-balance">
       {title}
     </h1>
     {children ? (
-      <div className="mt-2.5 space-y-2 text-sm leading-relaxed text-muted sm:text-[15px]">
+      <div className="mt-3 space-y-2 text-[15px] leading-relaxed text-pretty text-muted sm:text-base">
         {children}
       </div>
     ) : null}
@@ -37,7 +51,8 @@ export const PageIntro = ({
 );
 
 export const EmptyState = ({ children }: { children: React.ReactNode }) => (
-  <p className="rounded-xl border border-dashed border-line-strong bg-elev/60 px-6 py-10 text-center text-sm text-muted">
+  <p className="flex flex-col items-center gap-3 rounded-xl border border-line bg-elev px-6 py-10 text-center text-muted">
+    <Info className="text-accent" size={22} aria-hidden="true" />
     {children}
   </p>
 );

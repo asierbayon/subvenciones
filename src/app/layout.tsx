@@ -1,31 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import "@fontsource-variable/dm-sans";
 import { Providers } from "@/components/providers";
 import { SiteFrame } from "@/components/site-frame";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: {
-    default: "Faro · subvenciones públicas",
-    template: "%s · Faro",
+    default: "Rastro · Observatorio de subvenciones públicas",
+    template: "%s · Rastro",
   },
   description:
     "Explora convocatorias, concesiones y beneficiarios de la Base de Datos Nacional de Subvenciones a partir del volcado abierto de Jaime Obregón.",
@@ -34,7 +16,7 @@ export const metadata: Metadata = {
 const RootLayout = ({ children }: { children: React.ReactNode }) => (
   <html
     lang="es"
-    className={`h-full ${inter.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
+    className="h-full"
     suppressHydrationWarning
   >
     <body className="min-h-full bg-paper text-ink antialiased">

@@ -1,38 +1,98 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BarChart3, ScanSearch } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, ScanSearch } from "lucide-react";
+import { Categories } from "@/components/categories";
 import { DiscoveryPreview } from "@/components/discovery-list";
+import { Button } from "@/components/ui/button";
 import { guard } from "@/lib/db";
 import { listDiscovery } from "@/lib/discovery";
 
+const Hero = () => (
+  <section className="grid items-center gap-y-9 border-b border-line pb-8 md:grid-cols-[50%_50%] md:pb-12 lg:pt-2 lg:pb-14">
+    <div>
+      <p className="eyebrow max-[360px]:text-[10px]">Observatorio de subvenciones</p>
+      <h1 className="mt-5 text-[clamp(2.25rem,10.2vw,4.5rem)] leading-[1.03] font-[760] tracking-[-.065em] md:text-[clamp(2.6rem,5.4vw,4.55rem)]">
+        Sigue el rastro del <br />
+        <span className="text-accent">dinero <span className="relative inline-block">público
+          <svg className="absolute top-[95%] -left-[2%] w-[106%] fill-(--yellow)" viewBox="0 0 260 17" aria-hidden="true">
+            <path d="M1 12C57 1 178-5 258 7c3 1 1 3-4 3C179 6 84 10 9 17l3-2-10 1Z" />
+          </svg>
+        </span>.</span>
+      </h1>
+      <p className="mt-7 max-w-[32rem] text-[17px] text-balance leading-[1.55] text-muted md:pr-6 lg:text-[19px]">
+        Descubre quién recibe subvenciones en España, qué organismos las conceden y qué patrones se repiten.
+      </p>
+      <div className="mt-7 flex flex-wrap gap-3 lg:mt-8">
+        <Button asChild size="lg" className="group max-[370px]:w-full max-lg:px-3 max-lg:text-sm">
+          <Link href="/explorar">Explorar datos <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>
+        </Button>
+        <Button asChild size="lg" variant="outline" className="bg-transparent max-[370px]:w-full max-lg:px-3 max-lg:text-sm">
+          <Link href="/alertas"><ScanSearch size={19} aria-hidden="true" /> Investigaciones</Link>
+        </Button>
+      </div>
+    </div>
+    <Image
+      src="/rastro/congreso.webp"
+      width={1536}
+      height={1024}
+      sizes="(min-width: 1280px) 608px, (min-width: 768px) 48vw, 95vw"
+      preload
+      alt=""
+      className="hero-print mx-auto w-full max-w-lg mix-blend-multiply md:max-w-none"
+    />
+  </section>
+);
+
 const Home = async () => {
   const data = await guard(() => listDiscovery(1, { kind: "", q: "", sort: "relevance" }));
-  return <>
-    <section className="grid gap-8 border-b border-line pb-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
-      <div className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">Faro · datos públicos</p>
-        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">Sigue el rastro de las ayudas públicas</h1>
-        <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">Descubre patrones, consulta quién recibe las ayudas y accede a las fuentes.</p>
-        <Link href="/alertas" className="mt-6 inline-flex min-h-11 items-center gap-3 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper">Explorar pistas <ArrowRight aria-hidden="true" size={18} /></Link>
-      </div>
-      <nav aria-label="Otras entradas a los datos" className="divide-y divide-line rounded-xl border border-line bg-elev px-5">
-        {[
-          { href: "/alertas/detectores", title: "Todos los indicadores", description: "Elige un tipo de alerta", icon: ScanSearch },
-          { href: "/explorar/panel", title: "Explorar las cifras", description: "Importes, territorios y tendencias", icon: BarChart3 },
-        ].map(({ href, title, description, icon: Icon }) => <Link key={href} href={href} className="group flex items-center gap-3 rounded-lg py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
-          <Icon aria-hidden="true" size={22} className="shrink-0 text-accent" />
-          <div className="flex-1"><p className="text-sm font-semibold group-hover:text-accent">{title}</p><p className="mt-1 text-xs text-muted">{description}</p></div>
-          <ArrowRight aria-hidden="true" size={16} className="text-muted transition-transform group-hover:translate-x-1" />
-        </Link>)}
-      </nav>
-    </section>
-    <section className="mt-8" aria-labelledby="destacadas">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 id="destacadas" className="font-display text-xl font-bold">Por dónde empezar</h2><p className="mt-1 text-sm text-muted">Tres pistas para explorar. Abre una para ver sus datos y fuentes.</p></div>
-        <Link href="/alertas" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">Ver todas <ArrowRight aria-hidden="true" size={16} /></Link>
-      </div>
-      {data && data !== "missing" && data.rows.length ? <ul className="grid gap-3">{data.rows.slice(0, 3).map(lead => <li key={lead.key}><DiscoveryPreview lead={lead} /></li>)}</ul> : <p className="rounded-xl border border-dashed border-line-strong p-6 text-sm text-muted">Las pistas destacadas todavía no están disponibles. Puedes explorar las secciones y consultar los indicadores cuando se carguen los datos.</p>}
-    </section>
-    <p className="mt-6 text-xs leading-relaxed text-muted">Histórico BDNS: 2018–marzo de 2022. Una pista no es una conclusión: consulta las fechas, identidades y alcance de sus fuentes.</p>
-  </>;
+  const leads = data && data !== "missing" ? data.rows.slice(0, 3) : [];
+
+  return (
+    <>
+      <Hero />
+      <section className="pt-8 lg:pt-10" aria-labelledby="datos">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="datos" className="section-title">Explora por categoría</h2>
+          <Link href="/explorar/panel" className="section-link">
+            <ChartNoAxesColumn size={18} strokeWidth={2.5} aria-hidden="true" /> Panel de cifras <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+        <Categories />
+      </section>
+      <section className="mt-12 border-t border-line pt-9" aria-labelledby="destacadas">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="destacadas" className="section-title">{leads.length ? "Pistas destacadas" : "Pistas para investigar"}</h2>
+          <Link href={leads.length ? "/alertas" : "/alertas/detectores"} className="section-link">
+            {leads.length ? "Ver todas" : "Todos los indicadores"} <ArrowRight aria-hidden="true" size={17} />
+          </Link>
+        </div>
+        {leads.length ? (
+          <ul className="grid gap-3">
+            {leads.map(lead => <li key={lead.key}><DiscoveryPreview lead={lead} /></li>)}
+          </ul>
+        ) : (
+          <ul className="divide-y divide-line">
+            {[
+              ["concentracion", "¿Qué entidades concentran más ayudas?"],
+              ["calendario", "¿Cuándo se acumulan las concesiones?"],
+              ["contratos", "¿Quién recibe ayudas y contratos del mismo organismo?"],
+            ].map(([path, question], index) => (
+              <li key={path}>
+                <Link href={data === "missing" ? `/alertas/detectores#${path}` : `/alertas/${path}`} className="group flex items-center gap-5 py-5 font-semibold hover:text-accent sm:text-lg">
+                  <span className="font-mono text-sm text-accent">0{index + 1}</span>
+                  {question}
+                  <ArrowRight className="ml-auto shrink-0 transition-transform group-hover:translate-x-1" size={20} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-5 text-sm leading-relaxed text-muted">
+          El archivo original de Jaime Obregón recoge concesiones de enero de 2018 a marzo de 2022. Cada pista requiere verificar las fuentes.
+        </p>
+      </section>
+    </>
+  );
 };
+
 export default Home;

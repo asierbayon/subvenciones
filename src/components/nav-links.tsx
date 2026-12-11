@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ALERT_LINKS, isCurrent, MAIN_LINKS } from "@/components/nav-items";
@@ -7,34 +9,94 @@ import { cn } from "@/lib/utils";
 
 const alertItems = ALERT_LINKS.filter((link) => link.href !== "/alertas");
 
-export const PrimaryNav = () => {
-  const pathname = usePathname();
+export const SearchForm = () => {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.altKey || event.metaKey || event.ctrlKey ||
+        (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) return;
+      event.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
 
   return (
-    <nav aria-label="Secciones" className="flex items-center gap-0 sm:gap-1">
-      {MAIN_LINKS.map((link) => {
-        const active = link.href === "/explorar"
-          ? ["/explorar", "/buscar", "/convocatorias", "/concesiones", "/beneficiarios", "/organismos"].some((path) => isCurrent(path, pathname))
-          : link.href === "/metodologia"
-            ? ["/metodologia", "/fuentes", "/calidad"].some((path) => isCurrent(path, pathname))
-            : isCurrent(link.href, pathname) || (link.href === "/alertas" && pathname.startsWith("/alertas/"));
+    <form action="/buscar" role="search" className="relative ml-2 flex min-w-0 items-center max-[380px]:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:m-0 max-sm:focus-within:w-auto max-sm:focus-within:bg-paper sm:w-64 lg:w-52 xl:w-64">
+      <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-2.5 text-muted max-[380px]:left-[11px] sm:left-3.5" />
+      <input
+        ref={input}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !event.currentTarget.value) event.currentTarget.blur();
+        }}
+        name="q"
+        type="search"
+        aria-label="Buscar convocatoria, organismo o NIF"
+        placeholder="Buscar…"
+        className="peer h-10 min-w-0 flex-1 rounded-full border border-line-strong bg-elev/70 pr-2 pl-8 text-base placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 max-[380px]:placeholder:text-transparent max-[380px]:focus:placeholder:text-muted sm:pr-10 sm:pl-10 sm:text-sm"
+      />
+      <kbd aria-hidden="true" className="pointer-events-none absolute right-3 hidden size-5 place-items-center rounded border border-line bg-paper text-xs text-muted sm:peer-placeholder-shown:grid peer-focus:invisible">/</kbd>
+    </form>
+  );
+};
 
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg px-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 min-[351px]:px-2 sm:px-3 sm:text-sm",
-              active
-                ? "bg-accent-soft text-accent"
-                : "text-muted hover:bg-highlight hover:text-ink",
-            )}
-          >
-            {link.label}
-          </Link>
-        );
-      })}
+export const PrimaryNav = () => {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
+  const indicatorPage = pathname === "/alertas/detectores" || alertItems.some((link) => isCurrent(link.href, pathname));
+
+  return (
+    <nav
+      aria-label="Secciones"
+      className="order-last lg:order-none lg:h-full"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <button type="button" ref={trigger} aria-expanded={open} aria-controls="sections" aria-label="Menú"
+        onClick={() => setOpen(!open)}
+        className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-subtle lg:hidden">
+        {open ? <X size={22} /> : <Menu size={22} />}
+      </button>
+      <div id="sections" className={cn(
+        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
+        open ? "flex" : "hidden",
+      )}>
+        {MAIN_LINKS.map((link) => {
+          const active = link.href === "/explorar"
+            ? ["/explorar", "/buscar", "/convocatorias", "/concesiones", "/beneficiarios", "/organismos"].some((path) => isCurrent(path, pathname))
+            : link.href === "/metodologia"
+              ? ["/metodologia", "/fuentes", "/calidad"].some((path) => isCurrent(path, pathname))
+              : link.href === "/alertas/detectores"
+                ? indicatorPage
+                : link.href === "/alertas"
+                  ? pathname.startsWith("/alertas") && !indicatorPage
+                  : isCurrent(link.href, pathname);
+
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setOpen(false)}
+              className={cn(
+                "inline-flex min-h-11 items-center text-[15px] font-semibold whitespace-nowrap transition-colors lg:border-b-[3px] lg:pt-[3px]",
+                active ? "border-accent text-accent" : "border-transparent text-ink/80 hover:text-accent",
+              )}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 };

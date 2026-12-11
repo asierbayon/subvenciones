@@ -10,6 +10,8 @@ import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
 import { getFacets, searchConvocatorias, type Convocatoria } from "@/lib/queries";
 
+export const metadata = { title: "Convocatorias" };
+
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";
 
@@ -69,7 +71,7 @@ const ConvocatoriasPage = async ({ searchParams }: { searchParams: Promise<Searc
     return { facets, page };
   });
   if (loaded === "missing") {
-    return <SetupNeeded />;
+    return <SetupNeeded section="Convocatorias" />;
   }
 
   return (

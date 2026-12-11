@@ -8,6 +8,8 @@ import { formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { getFacets, searchBeneficiarios, type Beneficiario } from "@/lib/queries";
 
+export const metadata = { title: "Beneficiarios" };
+
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";
 
@@ -54,14 +56,14 @@ const BeneficiariosPage = async ({ searchParams }: { searchParams: Promise<Searc
     return { facets, page };
   });
   if (loaded === "missing") {
-    return <SetupNeeded />;
+    return <SetupNeeded section="Beneficiarios" />;
   }
 
   return (
     <>
       <PageIntro eyebrow="Beneficiarios" title="Quién recibió las ayudas">
         <p>
-          {formatNumber(loaded.page.total)} personas jurídicas, agrupadas por NIF. El importe es el total de todos los instrumentos, garantías incluidas. En el inicio, la pestaña Solo subvenciones cuenta solo las dinerarias. El volcado no incluye personas físicas.
+          {formatNumber(loaded.page.total)} personas jurídicas, agrupadas por NIF. El importe es el total de todos los instrumentos, garantías incluidas. En el panel de cifras, la pestaña Solo subvenciones cuenta solo las dinerarias. El volcado no incluye personas físicas.
         </p>
       </PageIntro>
       <FilterForm

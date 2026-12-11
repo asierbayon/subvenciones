@@ -14,11 +14,13 @@ import {
 } from "lucide-react";
 import { AlertBanner } from "@/components/alert-banner";
 import { Kpi } from "@/components/facts";
-import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { PageIntro } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, getDb, guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 import { countBormeAlerts } from "@/lib/registro";
+
+export const metadata = { title: "Indicadores" };
 
 type SignalKey =
   | "fraccion"
@@ -287,6 +289,31 @@ const countTable = async (sql: string) => {
   }
 };
 
+const SignalSummary = ({ counts }: { counts: SignalCounts }) => {
+  const allSignals = GROUPS.flatMap((group) => group.items);
+  const calculatedCount = allSignals.filter((signal) => signalMetric(signal.key, counts).active).length;
+  const totalSignals = [
+    counts.fraccion,
+    counts.concentracion,
+    counts.calendario,
+    counts.outliers ?? counts.benford,
+    counts.directa,
+    counts.contratos,
+    counts.vinculo,
+    counts.puertas,
+    counts.sociedad,
+    counts.registro,
+  ].reduce<number>((sum, value) => sum + (value ?? 0), 0);
+
+  return (
+    <section className="mb-8 grid gap-4 sm:grid-cols-3" aria-label="Resumen de alertas">
+      <Kpi label="Módulos activos" value={`${calculatedCount} / ${allSignals.length}`} hint="Tablas calculadas en este índice" />
+      <Kpi label="Indicadores listados" value={formatNumber(totalSignals)} hint="Suma de los módulos disponibles" />
+      <Kpi label="Fuentes cruzadas" value="4 registros" hint="BDNS · PLACSP · BORME · Cargos" />
+    </section>
+  );
+};
+
 const AlertasPage = async () => {
   const counts = await guard(async () => {
     const fraccion = await countTable("SELECT COUNT(*) AS n FROM alert_fraccion");
@@ -333,44 +360,25 @@ const AlertasPage = async () => {
       registro,
     };
   });
-  if (counts === "missing") {
-    return <SetupNeeded />;
-  }
-
-  const allSignals = GROUPS.flatMap((group) => group.items);
-  const calculatedCount = allSignals.filter((signal) => signalMetric(signal.key, counts).active).length;
-  const totalSignals = [
-    counts.fraccion,
-    counts.concentracion,
-    counts.calendario,
-    counts.outliers ?? counts.benford,
-    counts.directa,
-    counts.contratos,
-    counts.vinculo,
-    counts.puertas,
-    counts.sociedad,
-    counts.registro,
-  ].reduce<number>((sum, value) => sum + (value ?? 0), 0);
-
   return (
     <>
-      <PageIntro eyebrow="Alertas" title="Señales para mirar de cerca">
+      <PageIntro eyebrow="Explorar" title="Todos los indicadores">
         <p>Diez indicadores automáticos sobre la BDNS y registros públicos para priorizar expedientes.</p>
       </PageIntro>
       <AlertBanner>
         Cada señal marca un patrón estadístico o un cruce entre registros. Sirve para abrir expedientes, nunca para
         afirmar una irregularidad.
       </AlertBanner>
-      <section className="mb-8 grid gap-4 sm:grid-cols-3" aria-label="Resumen de alertas">
-        <Kpi label="Módulos activos" value={`${calculatedCount} / ${allSignals.length}`} hint="Tablas calculadas en este índice" />
-        <Kpi label="Indicadores listados" value={formatNumber(totalSignals)} hint="Suma de los módulos disponibles" />
-        <Kpi label="Fuentes cruzadas" value="4 registros" hint="BDNS · PLACSP · BORME · Cargos" />
-      </section>
+      {counts === "missing" ? (
+        <p className="mb-8 text-sm text-muted">
+          Puedes consultar la guía. Para ver resultados hace falta el índice local de subvenciones.
+        </p>
+      ) : <SignalSummary counts={counts} />}
       <div className="grid gap-8">
-        {GROUPS.map((group) => (
-          <section key={group.title} aria-labelledby={`grupo-${group.title}`}>
+        {GROUPS.map((group, index) => (
+          <section key={group.title} id={`grupo-0${index + 1}`} aria-labelledby={`titulo-${index}`}>
             <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
-              <h2 id={`grupo-${group.title}`} className="font-display text-lg font-bold tracking-tight text-ink">
+              <h2 id={`titulo-${index}`} className="text-2xl font-bold">
                 {group.title}
               </h2>
               <p className="text-xs text-muted">{group.description}</p>
@@ -378,14 +386,14 @@ const AlertasPage = async () => {
             <ul className="grid gap-4 md:grid-cols-2">
               {group.items.map((signal) => {
                 const Icon = signal.icon;
-                const metric = signalMetric(signal.key, counts);
+                const metric = counts === "missing" ? null : signalMetric(signal.key, counts);
                 return (
-                  <li key={signal.href}>
+                  <li id={signal.href.split("/").pop()} key={signal.href} className="rounded-xl target:ring-2 target:ring-accent">
                     <Link
                       href={signal.href}
-                      className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-line bg-elev p-4 shadow-2xs transition-all hover:border-accent/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:p-5"
+                      className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-line bg-elev p-4 shadow-2xs transition-all hover:border-accent/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:p-6"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
                         <div className="flex min-w-0 items-start gap-3">
                           <span
                             className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent ring-1 ring-inset ring-accent-border/70"
@@ -394,20 +402,20 @@ const AlertasPage = async () => {
                             <Icon size={18} />
                           </span>
                           <div className="min-w-0">
-                            <h3 className="font-display text-base font-bold tracking-tight text-ink transition-colors group-hover:text-accent">
+                            <h3 className="text-lg font-bold text-ink transition-colors group-hover:text-accent">
                               {signal.title}
                             </h3>
                             <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">{signal.summary}</p>
                           </div>
                         </div>
-                        <Badge tone={metric.active ? "accent" : "neutral"} className="shrink-0 font-semibold tabular-nums">
+                        {metric && <Badge tone={metric.active ? "accent" : "neutral"} className="shrink-0 font-semibold tabular-nums">
                           {metric.primary}
-                        </Badge>
+                        </Badge>}
                       </div>
                       <div className="flex items-center justify-between gap-2 border-t border-line pt-3 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge>{signal.source}</Badge>
-                          {metric.secondary ? <span className="text-muted">{metric.secondary}</span> : null}
+                          {metric?.secondary ? <span className="text-muted">{metric.secondary}</span> : null}
                         </div>
                         <span className="inline-flex items-center gap-1 font-semibold text-accent">
                           Explorar

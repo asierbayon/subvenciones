@@ -1,9 +1,12 @@
+import { ArchiveSearch } from "@/components/archive-search";
 import Link from "next/link";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro } from "@/lib/format";
 import { parseFilters, toQuery, type SearchParams } from "@/lib/params";
 import { hasSearchTerms, searchBeneficiarios, searchConvocatorias } from "@/lib/queries";
+
+export const metadata = { title: "Búsqueda" };
 
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";
@@ -42,12 +45,12 @@ const destinations = [
 ];
 
 const SearchLanding = ({ query }: { query: string }) => {
-  let title = "La búsqueda está en la barra superior";
+  let title = "Busca en el archivo público";
   let detail =
-    "Escribe en el buscador del encabezado un nombre, un NIF, un organismo o un código BDNS. Con una palabra de dos letras basta.";
+    "Escribe un nombre, un NIF, un organismo o un código BDNS. Con una palabra de dos letras basta.";
   if (query) {
     title = "Prueba con una palabra más concreta";
-    detail = `«${query}» se queda corto para el índice. Escribe en el buscador del encabezado un nombre, un NIF, un organismo o un código BDNS: hace falta una palabra de al menos dos letras.`;
+    detail = `«${query}» se queda corto para el índice. Escribe un nombre, un NIF, un organismo o un código BDNS: hace falta una palabra de al menos dos letras.`;
   }
 
   return (
@@ -55,6 +58,7 @@ const SearchLanding = ({ query }: { query: string }) => {
       <PageIntro eyebrow="Búsqueda" title={title}>
         <p>{detail}</p>
       </PageIntro>
+      <ArchiveSearch query={query} />
       <section aria-label="Vías de exploración">
         <h2 className="font-display text-lg font-bold tracking-tight text-ink">Entra por un listado</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -89,7 +93,7 @@ const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams
     return { convocatorias, beneficiarios };
   });
   if (loaded === "missing") {
-    return <SetupNeeded />;
+    return <SetupNeeded section="Búsqueda" />;
   }
 
   const convocatoriasHref = `/convocatorias${toQuery(filters, { page: 1, sort: "fecha", dir: "desc" })}`;
@@ -100,18 +104,19 @@ const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams
       <PageIntro eyebrow="Búsqueda" title={`Resultados para «${filters.q}»`}>
         <p>Coincidencias por título, organismo, nombre o NIF. Los acentos no importan.</p>
       </PageIntro>
+      <ArchiveSearch query={filters.q} />
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-lg font-bold tracking-tight text-ink">Convocatorias</h2>
+            <h2 className="text-xl font-bold">Convocatorias</h2>
             <Link href={convocatoriasHref} className="text-sm font-medium text-accent hover:text-accent-strong hover:underline underline-offset-4">
               Ver todas
             </Link>
           </div>
           {loaded.convocatorias.rows.length > 0 ? (
-            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+            <ul className="divide-y divide-line border-t border-line">
               {loaded.convocatorias.rows.map((row) => (
-                <li key={row.id} className="px-4 py-3 text-sm transition-colors hover:bg-highlight/50">
+                <li key={row.id} className="py-4 text-sm transition-colors hover:bg-highlight/50">
                   <Link href={`/convocatorias/${row.codigoBdns}`} className={linkClass}>
                     {row.titulo}
                   </Link>
@@ -128,15 +133,15 @@ const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams
 
         <section className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-lg font-bold tracking-tight text-ink">Beneficiarios</h2>
+            <h2 className="text-xl font-bold">Beneficiarios</h2>
             <Link href={beneficiariosHref} className="text-sm font-medium text-accent hover:text-accent-strong hover:underline underline-offset-4">
               Ver todos
             </Link>
           </div>
           {loaded.beneficiarios.rows.length > 0 ? (
-            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+            <ul className="divide-y divide-line border-t border-line">
               {loaded.beneficiarios.rows.map((row) => (
-                <li key={row.id} className="px-4 py-3 text-sm transition-colors hover:bg-highlight/50">
+                <li key={row.id} className="py-4 text-sm transition-colors hover:bg-highlight/50">
                   <Link href={`/beneficiarios/${row.id}`} className={linkClass}>
                     {row.nombre}
                   </Link>

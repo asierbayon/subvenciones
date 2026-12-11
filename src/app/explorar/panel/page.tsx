@@ -9,11 +9,13 @@ import { parseFilters, toQuery, type SearchParams } from "@/lib/params";
 import { getDashboard } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
+export const metadata = { title: "Panel de cifras" };
+
 const tabClass = (active: boolean) =>
   cn(
-    "whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+    "flex flex-1 items-center justify-center rounded-lg px-1.5 py-2 text-center text-xs leading-tight font-semibold sm:flex-auto sm:px-3.5 sm:text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
     active
-      ? "bg-elev text-ink shadow-xs ring-1 ring-line"
+      ? "bg-accent text-accent-ink"
       : "text-muted hover:text-ink",
   );
 
@@ -21,7 +23,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
   const filters = parseFilters(await searchParams);
   const data = await guard(() => getDashboard(filters.vista));
   if (data === "missing") {
-    return <SetupNeeded />;
+    return <SetupNeeded section="Panel de cifras" />;
   }
 
   const subvencionHref = `/explorar/panel${toQuery(filters, { vista: "subvencion", page: 1 })}`;
@@ -67,7 +69,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
 
   return (
     <>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col lg:flex-row lg:gap-4 lg:items-end lg:justify-between">
         <PageIntro eyebrow="Panel general" title="El mapa del dinero concedido">
           <p>
             Volcado de la BDNS entre {formatDate(data.meta.convFechaMin)} y {formatDate(data.meta.convFechaMax)}.
@@ -77,7 +79,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
         </PageIntro>
 
         <div
-          className="mb-6 inline-flex shrink-0 self-start rounded-xl border border-line bg-subtle/80 p-1"
+          className="mb-6 inline-flex w-full shrink-0 self-start sm:w-auto rounded-xl border border-line bg-subtle/80 p-1"
           role="tablist"
           aria-label="Qué importes se suman"
         >
@@ -108,7 +110,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
         </div>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen de cifras">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Resumen de cifras">
         <Kpi label="Importe" value={formatCompactEuro(importe)} hint={vistaLabel} />
         <Kpi label="Concesiones" value={formatNumber(concesiones)} hint={vistaLabel} />
         <Kpi label="Convocatorias" value={formatNumber(data.meta.nConvocatorias)} hint="Todo el volcado, no cambia con la pestaña" />
@@ -124,11 +126,11 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
       </p>
 
       <div className="mt-8 grid gap-5 xl:grid-cols-2">
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
-          <figcaption className="font-display text-base font-bold tracking-tight text-ink">
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
+          <figcaption className="text-xl font-bold tracking-tight text-ink">
             Importe por año
           </figcaption>
-          <YearChart data={data.anios} href={(year) => drill({ desde: `${year}-01-01`, hasta: `${year}-12-31` })} />
+          <YearChart data={data.anios} endDate={data.meta.fechaMax} href={(year) => drill({ desde: `${year}-01-01`, hasta: `${year}-12-31` })} />
           {startsIn2018 ? (
             <p className="mt-2 text-xs text-muted">
               Los ficheros de concesiones de este volcado empiezan en 2018, aunque las convocatorias se remontan a años
@@ -137,30 +139,30 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
           ) : null}
           <YearTable data={data.anios} />
         </figure>
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
-          <figcaption className="font-display text-base font-bold tracking-tight text-ink">
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
+          <figcaption className="text-xl font-bold tracking-tight text-ink">
             Por territorio
           </figcaption>
           <HorizontalBars data={ccaa} href={(point) => drill({ ccaa: point.label })} />
           <DataTable data={ccaa} firstColumn="Territorio" />
         </figure>
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
-          <figcaption className="font-display text-base font-bold tracking-tight text-ink">
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
+          <figcaption className="text-xl font-bold tracking-tight text-ink">
             Mayores denominaciones de organismos
           </figcaption>
           <p className="mt-1 text-xs text-muted">Agrupado por denominación: órganos de distintas administraciones pueden compartir nombre. <Link href="/organismos" className="text-accent underline">Consultar fichas exactas</Link>.</p>
           <HorizontalBars data={data.organismos} href={(point) => drill({ organismoExacto: point.label })} />
           <DataTable data={data.organismos} firstColumn="Organismo" />
         </figure>
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
-          <figcaption className="font-display text-base font-bold tracking-tight text-ink">
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
+          <figcaption className="text-xl font-bold tracking-tight text-ink">
             Por instrumento, todo el volcado
           </figcaption>
           <HorizontalBars data={instrumentos} href={(point) => drill({ instrumento: point.slug, vista: 'todos' })} />
           <DataTable data={instrumentos} firstColumn="Instrumento" nowrapLabel />
         </figure>
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs"><figcaption className="font-display text-base font-bold">Por sector</figcaption><HorizontalBars data={data.sectores} href={(point) => drill({ sector: point.label })} /><DataTable data={data.sectores} firstColumn="Sector" /></figure>
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs"><figcaption className="font-display text-base font-bold">Por tipo de beneficiario</figcaption><HorizontalBars data={data.tipos} href={(point) => drill({ tipo: point.label })} /><DataTable data={data.tipos} firstColumn="Tipo" /></figure>
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6"><figcaption className="text-xl font-bold tracking-tight text-ink">Por sector</figcaption><HorizontalBars data={data.sectores} href={(point) => drill({ sector: point.label })} /><DataTable data={data.sectores} firstColumn="Sector" /></figure>
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6"><figcaption className="text-xl font-bold tracking-tight text-ink">Por tipo de beneficiario</figcaption><HorizontalBars data={data.tipos} href={(point) => drill({ tipo: point.label })} /><DataTable data={data.tipos} firstColumn="Tipo" /></figure>
       </div>
 
       <section className="mt-8 rounded-xl border border-line bg-elev p-5 shadow-2xs">

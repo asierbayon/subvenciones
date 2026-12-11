@@ -1,3 +1,4 @@
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { CleanGetForm } from "@/components/clean-get-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -25,8 +26,8 @@ type FilterFormProps = {
 };
 
 const Field = ({ id, label, children }: { id: string; label: string; children: React.ReactNode }) => (
-  <div className="flex flex-col gap-1.5">
-    <label htmlFor={id} className="text-xs font-medium text-muted">
+  <div className="flex min-w-0 flex-col gap-1.5">
+    <label htmlFor={id} className="text-sm font-semibold text-ink">
       {label}
     </label>
     {children}
@@ -84,12 +85,14 @@ export const FilterForm = ({
         <input key={key} type="hidden" name={key} value={value} />
       ))}
       {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={`${action}${toQuery(filters,{...item.patch,page:1},defaultSort)}`} title={item.title ?? item.label} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-line bg-subtle px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap text-ink" aria-label={`Quitar filtro ${item.label}`}><span className="min-w-0 truncate">{item.label}</span><span aria-hidden="true">×</span></a>)}</div> : null}
-      <details className="rounded-xl border border-line bg-elev shadow-2xs">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Filtros{active.length ? ` (${active.length})` : ""}</summary>
-      <fieldset className="border-t border-line p-4 sm:p-5">
-        <legend className="px-1.5 text-xs font-semibold tracking-wider text-muted uppercase">
-          Filtros
-        </legend>
+      <details className="group rounded-xl border border-line bg-elev">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 text-[15px] font-semibold hover:text-accent [&::-webkit-details-marker]:hidden">
+          <SlidersHorizontal aria-hidden="true" size={18} className="text-accent" />
+          Filtros{active.length ? ` (${active.length})` : ""}
+          <ChevronDown aria-hidden="true" size={18} className="ml-auto transition-transform group-open:rotate-180" />
+        </summary>
+      <fieldset className="min-w-0 border-t border-line p-4 sm:p-5">
+        <legend className="sr-only">Filtros</legend>
         <div className="mt-2 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {showQuery ? (
             <Field id="q-filtro" label="Texto">

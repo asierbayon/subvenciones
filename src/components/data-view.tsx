@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/setup-needed";
 import { toQuery, type Filters } from "@/lib/params";
@@ -42,7 +43,7 @@ export const DataView = <T,>({
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-line bg-subtle/70">
+            <tr className="border-b border-line bg-subtle">
               {columns.map((column) => {
                 const active = column.sortKey === filters.sort;
                 const nextDir = active && filters.dir === "asc" ? "desc" : "asc";
@@ -53,18 +54,20 @@ export const DataView = <T,>({
                     scope="col"
                     aria-sort={active ? (filters.dir === "asc" ? "ascending" : "descending") : "none"}
                     className={cn(
-                      "px-4 py-3 text-xs font-semibold tracking-wider text-muted uppercase",
+                      "px-4 py-3.5 text-[11px] font-bold tracking-wider uppercase",
+                      active ? "text-accent" : "text-muted",
                       align,
                     )}
                   >
                     {column.sortKey ? (
                       <Link
                         href={`${path}${toQuery(filters, { sort: column.sortKey, dir: nextDir, page: 1 }, defaultSort)}`}
-                        className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+                        className="inline-flex items-center gap-1.5 uppercase transition-colors hover:text-accent"
                       >
                         {column.header}
-                        {active && filters.dir === "asc" ? " ↑" : ""}
-                        {active && filters.dir === "desc" ? " ↓" : ""}
+                        {active && (filters.dir === "asc"
+                          ? <ArrowUp size={14} aria-hidden="true" />
+                          : <ArrowDown size={14} aria-hidden="true" />)}
                       </Link>
                     ) : (
                       column.header
@@ -81,8 +84,8 @@ export const DataView = <T,>({
                   <td
                     key={column.id}
                     className={cn(
-                      "px-4 py-3 text-ink",
-                      column.align === "right" ? "text-right tabular-nums" : "",
+                      "px-4 py-4 text-ink",
+                      column.align === "right" ? "text-right whitespace-nowrap tabular-nums" : "",
                     )}
                   >
                     {column.cell(row)}
@@ -96,13 +99,13 @@ export const DataView = <T,>({
       <ul className="grid gap-3 md:hidden">
         {rows.map((row) => (
           <li key={rowKey(row)} className="rounded-xl border border-line bg-elev p-4 shadow-2xs">
-            <dl className="grid gap-2.5">
+            <dl className="grid gap-3">
               {columns.map((column) => (
                 <div key={column.id}>
                   <dt className="text-[11px] font-semibold tracking-wider text-muted uppercase">
                     {column.header}
                   </dt>
-                  <dd className="mt-0.5 text-sm text-ink">{column.cell(row)}</dd>
+                  <dd className="mt-0.5 text-sm wrap-anywhere text-ink">{column.cell(row)}</dd>
                 </div>
               ))}
             </dl>

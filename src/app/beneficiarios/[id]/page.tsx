@@ -18,7 +18,7 @@ import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
 import { BeneficiarySourceContext } from "@/components/source-context";
 import { BeneficiaryCases } from "@/components/beneficiary-cases";
-import { getBeneficiario, searchConcesiones, type Concesion } from "@/lib/queries";
+import { getBeneficiario, getMeta, searchConcesiones, type Concesion } from "@/lib/queries";
 
 type Params = { id: string };
 
@@ -202,7 +202,7 @@ const BeneficiarioPage = async ({
     }
     const grants = await searchConcesiones(cleared, { beneficiarioId: numeric });
     const vinculos = await listVinculosBeneficiario(found.beneficiario.nif);
-    return { found, grants, vinculos };
+    return { found, grants, vinculos, endDate: (await getMeta()).fechaMax };
   });
   if (loaded === "missing") {
     return <SetupNeeded />;
@@ -252,18 +252,18 @@ const BeneficiarioPage = async ({
       <RegistroMercantil beneficiarioId={row.id} nif={row.nif} />
       <VinculoBlock rows={loaded.vinculos} />
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
-          <figcaption className="font-display text-base font-bold tracking-tight text-ink">
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
+          <figcaption className="text-xl font-bold tracking-tight text-ink">
             Importe por año, todos los instrumentos
           </figcaption>
           <p className="mt-1 text-xs text-muted">
             Suma subvenciones y garantías. Las cifras de arriba las separan.
           </p>
-          <YearChart data={loaded.found.years} />
+          <YearChart data={loaded.found.years} endDate={loaded.endDate} />
           <YearTable data={loaded.found.years} />
         </figure>
-        <figure className="rounded-xl border border-line bg-elev p-5 shadow-2xs">
-          <figcaption className="font-display text-base font-bold tracking-tight text-ink">
+        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
+          <figcaption className="text-xl font-bold tracking-tight text-ink">
             De dónde llega, todos los instrumentos
           </figcaption>
           <HorizontalBars data={loaded.found.territorios} />

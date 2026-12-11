@@ -54,7 +54,7 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
       <PageIntro eyebrow="Contratos públicos" title="Falta calcular este indicador">
         <p>
           El índice de concesiones está, pero todavía no se ha cruzado con la PLACSP. En la raíz del proyecto:{" "}
-          <code>python3 pipeline/contratos.py</code>. El paso es opcional y no hace falta para el resto de Faro.
+          <code>python3 pipeline/contratos.py</code>. El paso es opcional y no hace falta para el resto de Rastro.
         </p>
       </PageIntro>
     );
