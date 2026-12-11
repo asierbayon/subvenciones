@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "public",
   "rewrites": [
     { "source": "/", "destination": "http://2.29.184.98/" },
     { "source": "/:path*", "destination": "http://2.29.184.98/:path*" }
