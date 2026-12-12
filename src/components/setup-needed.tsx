@@ -70,7 +70,7 @@ export function EmptyState({ title = "Sin resultados", children, compact, action
   return (
     <div className={compact
       ? "flex items-start gap-3 py-4 text-sm"
-      : "flex flex-col items-center gap-5 rounded-xl border border-line bg-elev px-5 py-8 text-center sm:py-10"
+      : "clear-both flex flex-col items-center gap-5 rounded-xl border border-line bg-elev px-5 py-8 text-center sm:py-10"
     }>
       <Image
         src="/pagastu/empty.webp"

@@ -115,7 +115,9 @@ const DirectaPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
         extra={loaded.total > 1 && "De más a menos ayudas con la expresión en el título"}
       />
       {loaded.rows.length === 0 ? (
-        <EmptyState>Ningún organismo con estos filtros. Prueba con el otro término o cambia los filtros.</EmptyState>
+        <EmptyState title="Ningún organismo coincide">
+          Prueba con el otro término o cambia de territorio.
+        </EmptyState>
       ) : (
         <ol className="divide-y divide-line rounded-xl border border-line bg-elev">
           {loaded.rows.map((row) => {

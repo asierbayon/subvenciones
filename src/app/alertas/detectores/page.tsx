@@ -13,7 +13,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { PageIntro } from "@/components/setup-needed";
+import { EmptyState, PageIntro } from "@/components/setup-needed";
 import { DatabaseMissingError, getDb, guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 import { indicators, type Indicator } from "@/lib/indicators";
@@ -133,7 +133,14 @@ const AlertasPage = async () => {
       <PageIntro eyebrow="Indicadores" title="¿Qué quieres saber?">
         <p>Cada indicador responde a una pregunta distinta. Abre una comparación para ver los importes, las fechas y las fuentes. Un mismo expediente puede aparecer en varios indicadores.</p>
       </PageIntro>
-      {!data && <p className="mb-5 text-muted">Los resultados aún no están disponibles.</p>}
+      {!data && (
+        <div className="mb-5">
+          <EmptyState compact title="Indicadores sin datos">
+            Puedes explorar las preguntas del catálogo. Para ver los resultados hace falta el{" "}
+            <Link className="text-accent underline" href="/concesiones">índice de subvenciones</Link>.
+          </EmptyState>
+        </div>
+      )}
       <div className="grid gap-8 lg:grid-cols-2">
         <IndicatorGroup
           id="grupo-01"

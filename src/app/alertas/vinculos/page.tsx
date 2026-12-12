@@ -246,7 +246,9 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
         plural="coincidencias"
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>No hay resultados con estos filtros.</EmptyState>
+        <EmptyState title="Sin coincidencias de nombres">
+          Prueba con otro organismo o cambia el tipo de vínculo.
+        </EmptyState>
       ) : (
         <ol className="grid gap-5 lg:grid-cols-2">
           {loaded.alerts.map((alert) => (

@@ -91,9 +91,11 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
           extra={total > 1 && order[kind]}
         />
         {!total ? (
-          <EmptyState>
-            No hay resultados con estos filtros.
-            <Link className={alertLinkClass} href={`/alertas/estadistica?tipo=${kind}`}>Quitar filtros</Link>
+          <EmptyState
+            title="Sin coincidencias"
+            action={(filters.ccaa || filters.organismo) && <Link className={alertLinkClass} href={`/alertas/estadistica?tipo=${kind}`}>Quitar filtros</Link>}
+          >
+            Prueba con otro organismo o cambia de indicador estadístico.
           </EmptyState>
         ) : loaded.kind === "atipico" ? (
           <ol className="grid gap-4">

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/setup-needed";
 import { ArrowRight, CalendarDays, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { listBeneficiaryCases, type CaseRecord } from "@/lib/cases";
@@ -22,8 +23,15 @@ const CaseAmount = ({ row }: { row: CaseRecord }) => {
   );
 };
 
-export const BeneficiaryCaseList = ({ rows }: { rows: CaseRecord[] }) => {
-  if (!rows.length) return <p className="mt-4 text-sm text-muted">No hay casos en la proyección actual.</p>;
+export const BeneficiaryCaseList = ({ rows, compact = false }: { rows: CaseRecord[]; compact?: boolean }) => {
+  if (!rows.length) return (
+    <div className="mt-4">
+      <EmptyState compact={compact} title="Sin casos asociados">
+        Los datos actuales no incluyen casos para este beneficiario.{" "}
+        <Link className="text-accent underline" href="/alertas/detectores">Ver qué patrones buscamos</Link>
+      </EmptyState>
+    </div>
+  );
 
   return (
     <ol className="mt-4 divide-y divide-line rounded-xl border border-line bg-elev">
@@ -50,7 +58,11 @@ export const BeneficiaryCaseList = ({ rows }: { rows: CaseRecord[] }) => {
 
 export const BeneficiaryCases = async ({ id }: { id: number }) => {
   const page = await listBeneficiaryCases(id, 1, 5);
-  if (!page) return <p className="text-sm text-muted">La proyección de casos está pendiente de actualización.</p>;
+  if (!page) return (
+    <EmptyState compact title="Pistas de investigación">
+      Los casos de este beneficiario están pendientes de actualización.
+    </EmptyState>
+  );
   return (
     <section className="min-w-0" aria-labelledby="casos">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -65,7 +77,7 @@ export const BeneficiaryCases = async ({ id }: { id: number }) => {
         )}
       </div>
       <p className="mt-2 text-sm text-muted">Los patrones detectados no demuestran una irregularidad. Los importes de contratos y concesiones se muestran por separado.</p>
-      <BeneficiaryCaseList rows={page.rows} />
+      <BeneficiaryCaseList rows={page.rows} compact />
     </section>
   );
 };

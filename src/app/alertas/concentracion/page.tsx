@@ -117,7 +117,9 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
             extra={`${formatNumber(loaded.concentracion.flagged)} con reparto concentrado`}
           />
           {loaded.concentracion.rows.length === 0 ? (
-            <EmptyState>Ningún organismo con estos filtros.</EmptyState>
+            <EmptyState title="Ningún organismo coincide">
+              Prueba con otro territorio o con el inicio del nombre del organismo.
+            </EmptyState>
           ) : (
             <ol className="divide-y divide-line rounded-xl border border-line bg-elev">
               {loaded.concentracion.rows.map((row) => (
@@ -175,7 +177,9 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
             plural="beneficiarios recurrentes"
           />
           {!loaded.recurrentes || loaded.recurrentes.rows.length === 0 ? (
-            <EmptyState>Ningún beneficiario recurrente con estos filtros.</EmptyState>
+            <EmptyState title="Sin beneficiarios recurrentes">
+              Cambia de año o consulta el reparto por organismo.
+            </EmptyState>
           ) : (
             <ol className="grid gap-4">
               {loaded.recurrentes.rows.map((row) => (

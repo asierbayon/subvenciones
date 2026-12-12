@@ -247,9 +247,6 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
 };
 
 const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
-  if (alerts.length === 0) {
-    return <EmptyState>No hay resultados con estos filtros.</EmptyState>;
-  }
   return (
     <ol className="grid gap-5 lg:grid-cols-2">
       {alerts.map((alert) => (
@@ -341,7 +338,13 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
         singular="coincidencia de nombre"
         plural="coincidencias de nombre"
       />
-      <AlertList alerts={loaded.alerts} />
+      {loaded.alerts.length === 0 ? (
+        <EmptyState title="Sin coincidencias de nombres">
+          Prueba con otro año o amplía el periodo del nombramiento.
+        </EmptyState>
+      ) : (
+        <AlertList alerts={loaded.alerts} />
+      )}
       <AlertPager
         path="/alertas/puertas-giratorias"
         filters={filters}

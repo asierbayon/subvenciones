@@ -315,21 +315,16 @@ export const AlertResultsBar = ({
   plural = "resultados",
   extra,
 }: AlertResultsBarProps) => {
-  const from = total === 0 || shown === 0 ? 0 : pageOffset(page, total, pageSize) + 1;
-  const to = total === 0 || shown === 0 ? 0 : Math.min(total, from + shown - 1);
+  if (!shown) return null;
+  const from = pageOffset(page, total, pageSize) + 1;
+  const to = Math.min(total, from + shown - 1);
   const noun = total === 1 ? singular : plural;
 
   return (
     <div className="mb-3.5 flex min-h-10 flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
       <p className="tabular-nums">
-        {total === 0 ? (
-          `0 ${plural}`
-        ) : (
-          <>
-            <strong className="text-base font-bold text-ink">{formatNumber(total)} {noun}</strong>
-            {total > shown && shown > 0 && <span> · {formatNumber(from)}–{formatNumber(to)}</span>}
-          </>
-        )}
+        <strong className="text-base font-bold text-ink">{formatNumber(total)} {noun}</strong>
+        {total > shown && <span> · {formatNumber(from)}–{formatNumber(to)}</span>}
       </p>
       {extra ? <div>{extra}</div> : null}
     </div>

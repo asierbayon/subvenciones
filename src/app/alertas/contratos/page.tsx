@@ -75,9 +75,13 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
           pageSize={loaded.pageSize}
         />
         {loaded.alerts.length === 0 ? (
-          <EmptyState>
-            No hay resultados con estos filtros.
-            <Link className={alertLinkClass} href="/alertas/contratos">Quitar filtros</Link>
+          <EmptyState
+            title="Sin coincidencias en contratos"
+            action={(filters.ccaa || filters.anio || filters.organismo || filters.tipo) && (
+              <Link className={alertLinkClass} href="/alertas/contratos#resultados">Quitar filtros</Link>
+            )}
+          >
+            Prueba con otra comparación o amplía la búsqueda a más organismos.
           </EmptyState>
         ) : (
           <ol className="grid gap-4">

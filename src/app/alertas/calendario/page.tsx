@@ -139,7 +139,9 @@ const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSea
         )}
       />
       {loaded.rows.length === 0 ? (
-        <EmptyState>No hay comparaciones con estos filtros. Prueba con otro año, territorio u organismo.</EmptyState>
+        <EmptyState title="Sin comparaciones">
+          Prueba con otro año, territorio u organismo.
+        </EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.rows.map((row) => (

@@ -1,4 +1,5 @@
 import { ResultsPagination } from "@/components/pagination-bar";
+import { EmptyState } from "@/components/setup-needed";
 import { investigationHref } from "@/lib/case-labels";
 import Link from 'next/link';
 import { ArrowRight, Building2, Landmark, PieChart } from 'lucide-react';
@@ -38,7 +39,25 @@ export const DiscoveryPreview = ({ lead, list }: { lead: DiscoveryLead; list?: P
 
 export function DiscoveryList({ initial: list }: { initial: Page }) {
   const { page, pages, pageSize, rows, total } = list;
-  if (!rows.length) return <p className="mt-4 text-sm text-muted">No hay pistas con estos filtros.</p>;
+  if (!rows.length) {
+    const filtered = list.filters.q || list.filters.kind;
+    return (
+      <div className="mt-4">
+        <EmptyState
+          title={filtered ? "Ninguna pista coincide" : "Aún no hay pistas destacadas"}
+          action={
+            <Link className="section-link text-accent" href={filtered ? "/alertas#pistas-destacadas" : "/alertas/detectores"}>
+              {filtered ? "Ver todas las pistas" : "Explorar indicadores"} <ArrowRight aria-hidden size={16} />
+            </Link>
+          }
+        >
+          {filtered
+            ? "Prueba con una sola palabra del nombre de la entidad o amplía el tipo de pista."
+            : "Puedes consultar qué patrones buscamos en subvenciones, contratos y registros."}
+        </EmptyState>
+      </div>
+    );
+  }
 
   return (
     <>

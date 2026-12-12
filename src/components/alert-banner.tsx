@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { StatusScreen } from "@/components/status-screen";
+import { Button } from "@/components/ui/button";
 import { indicators, type Indicator } from "@/lib/indicators";
 import { AlertTriangle, ChevronRight, Info } from "lucide-react";
 
@@ -66,12 +68,22 @@ export const IndicatorIntro = ({ id, title, children, note, methodology }: Indic
 );
 
 export const IndicatorUnavailable = ({ id, children }: { id: Indicator; children: React.ReactNode }) => (
-  <section>
-    <h1 className="section-title">{indicators[id].question}</h1>
-    <p className="mt-4">Todavía no hay datos para este indicador.</p>
-    <details className="mt-5 text-sm leading-relaxed wrap-anywhere text-muted">
-      <summary className="mb-2 cursor-pointer font-semibold text-accent">Cómo preparar los datos en local</summary>
-      {children}
-    </details>
-  </section>
+  <StatusScreen
+    illustration="archive"
+    eyebrow={indicators[id].label}
+    title="Aún no hay datos para este indicador"
+    actions={
+      <Button asChild size="lg">
+        <Link href="/alertas/detectores">Ver otros indicadores</Link>
+      </Button>
+    }
+    details={
+      <details className="border-t border-line pt-4 text-sm leading-relaxed wrap-anywhere text-muted">
+        <summary className="mb-2 cursor-pointer font-semibold text-ink">Cómo preparar los datos en local</summary>
+        {children}
+      </details>
+    }
+  >
+    {indicators[id].question} Para responder a esta pregunta necesitamos completar el cruce de datos.
+  </StatusScreen>
 );

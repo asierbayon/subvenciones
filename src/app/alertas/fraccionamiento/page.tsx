@@ -67,9 +67,11 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
           extra={loaded.total > 1 && "Por puntuación descriptiva, de mayor a menor"}
         />
         {loaded.alerts.length === 0 ? (
-          <EmptyState>
-            No hay grupos con estos filtros.
-            <Link href="/alertas/fraccionamiento" className={alertLinkClass}>Ver todos los grupos</Link>
+          <EmptyState
+            title="Sin grupos de ayudas"
+            action={(filters.ccaa || filters.anio || filters.organismo || filters.tipo) && <Link href="/alertas/fraccionamiento" className={alertLinkClass}>Ver todos los grupos</Link>}
+          >
+            Prueba con otro año u organismo.
           </EmptyState>
         ) : (
           <ol className="grid gap-4">

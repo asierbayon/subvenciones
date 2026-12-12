@@ -149,7 +149,9 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
         plural="grupos"
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>No hay resultados con estos filtros.</EmptyState>
+        <EmptyState title="Sin grupos de empresas">
+          Prueba con otro año o cambia el dato que comparten las empresas.
+        </EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {

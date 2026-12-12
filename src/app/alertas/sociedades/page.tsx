@@ -127,7 +127,9 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
         pageSize={loaded.pageSize}
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>No hay resultados con estos filtros.</EmptyState>
+        <EmptyState title="Sin sociedades que coincidan">
+          Prueba con otro año o cambia el criterio de comparación.
+        </EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {
