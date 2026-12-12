@@ -4,12 +4,12 @@ import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/co
 import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
+import { MatchDialog } from "@/components/match-dialog";
 import { PartyBadge } from "@/components/party-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
-import { MatchDialog } from "./match-dialog";
 
 export const metadata = { title: "Coincidencias de nombres" };
 

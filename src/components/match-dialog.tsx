@@ -5,11 +5,12 @@ import { useId, useRef, type ReactNode } from "react";
 
 type MatchDialogProps = {
   title: string;
+  actionLabel?: string;
   summary: ReactNode;
   children: ReactNode;
 };
 
-export function MatchDialog({ title, summary, children }: MatchDialogProps) {
+export function MatchDialog({ title, actionLabel = "Detalles", summary, children }: MatchDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -23,7 +24,7 @@ export function MatchDialog({ title, summary, children }: MatchDialogProps) {
       >
         {summary}
         <span className="inline-flex items-center gap-1 py-1 text-sm font-bold text-accent">
-          Detalles<span className="sr-only"> de {title}</span>
+          {actionLabel}<span className="sr-only"> de {title}</span>
           <ChevronRight size={18} aria-hidden="true" />
         </span>
       </button>
