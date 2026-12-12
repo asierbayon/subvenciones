@@ -1,25 +1,21 @@
 import Link from "@/components/result-link";
 import { resultPage } from "@/lib/page-number";
 import { RegistryIntro } from "./intro";
+import { GroupHeader } from "./group-header";
 import { Members } from "./members";
 import { alertQuery } from "@/lib/alerts";
 import { IndicatorUnavailable } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
-  AlertCard,
   AlertDisclosure,
-  AlertMetaRow,
   AlertResultsBar,
   alertLinkClass,
 } from "@/components/alert-ui";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
-import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
-import { formatEuro, formatNumber } from "@/lib/format";
 import {
   listVinculos,
   parseAlertFilters,
-  vinculoLabel,
   VINCULO_TIPOS,
   type AlertSearch,
 } from "@/lib/registro";
@@ -73,7 +69,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       <RegistryIntro filters={filters} counts={loaded.counts} />
       <div id="resultados">
         <AlertFilterForm
-          key={filters.tipo}
+          key={alertQuery(filters)}
           hiddenFields={{ tipo: filters.tipo }}
           clearHref={clearHref}
           action="/alertas/registro"
@@ -108,31 +104,24 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
               const fallback = params.grupo === String(alert.id) ? undefined : `/alertas/registro?${query}#${anchor}`;
 
               return (
-                <li key={alert.id} id={anchor}>
-                  <AlertCard
-                    tone="terra"
-                    badges={
-                      <>
-                        <Badge tone="terra">{vinculoLabel(alert.tipo)}</Badge>
-                        <Badge tone="accent">{formatNumber(alert.nBeneficiarios)} sociedades</Badge>
-                      </>
-                    }
-                    title={<><span className="block text-sm font-medium tracking-normal text-muted">Dato que coincide en el Registro Mercantil</span>{alert.etiqueta}</>}
-                    subtitle={<AlertMetaRow items={[alert.organismo, alert.ccaa, alert.anio > 0 && `Última ayuda en ${alert.anio}`]} />}
-                    metric={formatEuro(alert.importe)}
-                    metricLabel="Total de las empresas · Todos los años"
-                    footer={
-                      <>
+                <li key={alert.id} id={anchor} className="min-w-0 scroll-mt-24">
+                  <article className="rounded-xl border border-line bg-elev wrap-anywhere transition-colors hover:border-line-strong">
+                    <GroupHeader alert={alert} />
+                    <div className="border-y border-line bg-subtle/60 px-4 py-2 text-xs font-bold sm:px-6 md:grid md:grid-cols-[minmax(0,1fr)_20%_11rem] md:gap-5">
+                      <h3>Reparto por empresa</h3>
+                      <span className="hidden md:block">Parte del total</span>
+                      <span className="hidden text-right md:block">Importe recibido</span>
+                    </div>
+                    <div className="mx-4 sm:mx-6">
+                      <Members members={previewMembers} total={alert.importe} fallback={fallback} />
+                      <footer className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-line py-3">
                         <Members members={remainingMembers} total={alert.importe} fallback={fallback} remaining />
                         <AlertDisclosure label="Por qué aparece aquí">
-                          <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
+                          <p className="max-w-4xl text-sm leading-relaxed text-muted">{alert.motivo}</p>
                         </AlertDisclosure>
-                      </>
-                    }
-                  >
-                    <p className="mb-2 text-sm font-semibold">Cuánto recibió cada empresa de este organismo</p>
-                    <Members members={previewMembers} total={alert.importe} fallback={fallback} />
-                  </AlertCard>
+                      </footer>
+                    </div>
+                  </article>
                 </li>
               );
             })}

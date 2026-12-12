@@ -6,7 +6,7 @@ import { formatNumber } from "@/lib/format";
 const views = [
   { id: "todos", label: "Todos los grupos", icon: Layers,
     question: "¿Qué tienen en común", accent: "estas empresas?",
-    text: "Agrupamos empresas con distintos NIF que recibieron ayudas del mismo organismo. En el Registro Mercantil coinciden el nombre de un administrador, el de un socio único o el domicilio social." },
+    text: "Estas empresas tienen distintos NIF y recibieron ayudas del mismo organismo. En el Registro Mercantil comparten domicilio o un mismo nombre de administrador o socio único." },
   { id: "administrador", label: "Administrador", icon: BriefcaseBusiness,
     question: "¿Dónde se repite el nombre de un", accent: "administrador?",
     text: "El Registro Mercantil publica el mismo nombre de administrador en varias empresas con distintos NIF. Todas recibieron ayudas del mismo organismo." },
