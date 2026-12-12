@@ -1,25 +1,31 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { ArrowRight, RotateCw } from "lucide-react";
+import { StatusScreen } from "@/components/status-screen";
 import { Button } from "@/components/ui/button";
 
-const ErrorView = ({ reset }: { error: Error; reset: () => void }) => (
-  <section className="mx-auto my-10 max-w-lg rounded-xl border border-terra-border bg-elev p-6 shadow-xs">
-    <div className="flex items-start gap-4">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-terra-soft text-terra">
-        <AlertCircle aria-hidden="true" size={20} />
-      </span>
-      <div>
-        <h1 className="font-display text-lg font-bold text-ink">Se nos ha atascado la consulta.</h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          No hemos podido leer el índice de datos. Vuelve a intentarlo o recarga la página si acabas de reconstruir el archivo.
-        </p>
-        <Button type="button" onClick={reset} className="mt-4">
-          Reintentar
-        </Button>
-      </div>
-    </div>
-  </section>
-);
-
-export default ErrorView;
+export default function ErrorView({ retry }: { retry: () => void }) {
+  return (
+    <StatusScreen
+      illustration="error"
+      eyebrow="PagasTú.es · Error de carga"
+      title="Se nos ha atascado el papel."
+      actions={
+        <>
+          <Button type="button" size="lg" onClick={() => retry()}>
+            <RotateCw size={19} aria-hidden="true" /> Reintentar
+          </Button>
+          {/* Force a fresh document even when the root layout failed. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className="section-link min-h-11">
+            Volver a portada <ArrowRight size={17} aria-hidden="true" />
+          </a>
+        </>
+      }
+    >
+      <p role="alert">
+        No hemos podido cargar esta página. Vuelve a intentarlo ahora o, si el problema continúa, dentro de unos minutos.
+      </p>
+    </StatusScreen>
+  );
+}
