@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ALERT_LINKS, isCurrent, MAIN_LINKS } from "@/components/nav-items";
+import { ALERT_LINKS, currentSection, isCurrent, MAIN_LINKS } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 
 const alertItems = ALERT_LINKS.filter((link) => link.href !== "/alertas");
@@ -45,7 +45,7 @@ export const PrimaryNav = () => {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const indicatorPage = pathname === "/alertas/detectores" || alertItems.some((link) => isCurrent(link.href, pathname));
+  const section = currentSection(pathname);
 
   return (
     <nav
@@ -67,19 +67,11 @@ export const PrimaryNav = () => {
         {open ? <X size={22} /> : <Menu size={22} />}
       </button>
       <div id="sections" className={cn(
-        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
+        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-3 min-[1120px]:gap-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
         open ? "flex" : "hidden",
       )}>
         {MAIN_LINKS.map((link) => {
-          const active = link.href === "/explorar"
-            ? ["/explorar", "/buscar", "/convocatorias", "/concesiones", "/beneficiarios", "/organismos"].some((path) => isCurrent(path, pathname))
-            : link.href === "/metodologia"
-              ? ["/metodologia", "/fuentes", "/calidad"].some((path) => isCurrent(path, pathname))
-              : link.href === "/alertas/detectores"
-                ? indicatorPage
-                : link.href === "/alertas"
-                  ? pathname.startsWith("/alertas") && !indicatorPage
-                  : isCurrent(link.href, pathname);
+          const active = link.href === section;
 
           return (
             <Link
@@ -88,7 +80,7 @@ export const PrimaryNav = () => {
               aria-current={active ? "page" : undefined}
               onClick={() => setOpen(false)}
               className={cn(
-                "primary-link inline-flex min-h-11 items-center text-[15px] font-bold whitespace-nowrap transition-colors",
+                "primary-link inline-flex min-h-11 items-center text-[15px] lg:max-[1120px]:text-sm font-bold whitespace-nowrap transition-colors",
                 active ? "text-accent lg:text-ink" : "text-ink hover:text-accent",
               )}
             >

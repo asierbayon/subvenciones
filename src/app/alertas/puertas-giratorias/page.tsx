@@ -14,7 +14,7 @@ import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { verifiedExit } from "@/lib/evidence-quality";
 import { listPuertas, type PuertaAlert } from "@/lib/puertas";
 
-export const metadata = { title: "Trayectorias por verificar" };
+export const metadata = { title: "Puertas giratorias · Coincidencias por verificar" };
 
 const TIPOS = [
   { value: "despues", label: "Después del posible cese" },
@@ -312,7 +312,8 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
         methodology={METHODOLOGY}
         note="Puede tratarse de personas distintas. Algunas fechas de cese son estimadas."
       >
-        Comparamos los nombres de cargos públicos con los del Registro Mercantil de empresas con ayudas o contratos.
+        ¿Qué nombres de cargos públicos aparecen en nombramientos de empresas con ayudas o contratos públicos?
+        Compara las fechas del mandato con los anuncios del Registro Mercantil.
       </IndicatorIntro>
       <PartialNote parcial={loaded.meta.parcial} />
       <AlertFilterForm

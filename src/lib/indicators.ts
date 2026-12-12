@@ -36,8 +36,8 @@ export const indicators = {
     label: "Nombres en la empresa y el organismo",
   },
   "puertas-giratorias": {
-    question: "¿Hay nombramientos en empresas durante o después de un cargo público?",
-    label: "Fechas de cargos y nombramientos",
+    question: "¿Puertas giratorias?",
+    label: "Puertas giratorias",
   },
 };
 
