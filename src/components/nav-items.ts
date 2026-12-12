@@ -3,9 +3,12 @@ export type NavItem = {
   label: string;
 };
 
+export const projectPath = "/explorar/proyectos";
+
 export const MAIN_LINKS: NavItem[] = [
   { href: "/", label: "Portada" },
   { href: "/explorar", label: "Explorar" },
+  { href: projectPath, label: "Proyectos" },
   { href: "/alertas", label: "Investigaciones" },
   { href: "/alertas/detectores", label: "Indicadores" },
   { href: "/metodologia", label: "Metodología" },

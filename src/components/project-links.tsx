@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
+import { projectPath } from "@/components/nav-items";
 import { ArrowRight, Globe2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { projectEvidence, projectPath, projectReasons, type ProjectEvidence } from "@/lib/projects";
+import { projectEvidence, projectReasons, type ProjectEvidence } from "@/lib/projects";
 import { formatNumber } from "@/lib/format";
 
 export function ProjectBanner() {

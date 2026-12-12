@@ -1,3 +1,4 @@
+import { RelatedProjects } from "@/components/project-links";
 import { RelatedFinding } from "@/components/finding-links";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -105,6 +106,7 @@ const ConvocatoriaPage = async ({
         </p>
       </PageIntro>
       <RelatedFinding code={row.codigoBdns} />
+      <RelatedProjects callId={row.id} />
       <div className="mb-5 flex flex-wrap gap-2">
         <Badge tone="accent">{row.ccaa}</Badge>
         <Badge>{row.sector}</Badge>

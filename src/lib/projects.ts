@@ -4,7 +4,6 @@ import { parseFilters, amountParam, type SearchParams } from "@/lib/params";
 import { redactPersonalIdentifiers } from "@/lib/redact-identifiers";
 import { fold } from "@/lib/utils";
 
-export const projectPath = "/explorar/proyectos";
 export const projectReasons = {
   oficial: "Finalidad 20 de la BDNS",
   organismo: "Órgano de cooperación",
@@ -50,7 +49,7 @@ export async function projectEvidence(id: number) {
 export async function featuredProjects() {
   const db = await getDb();
   if (!ready(db)) return [];
-  return db.prepare(`SELECT v.codigo_bdns,v.titulo,p.grants,p.cents FROM project_call p
+  return db.prepare(`SELECT v.codigo_bdns,v.titulo,p.grants,p.cents,p.countries FROM project_call p
     CROSS JOIN convocatoria v ON v.id=p.call_id
     WHERE p.grants>1 AND p.recipients=1 AND p.cents>0
       AND json_array_length(p.countries)>0 AND json_array_length(p.topics)>=2
@@ -59,6 +58,7 @@ export async function featuredProjects() {
       code: asString(row.codigo_bdns),
       title: redactPersonalIdentifiers(asString(row.titulo)),
       grants: asNumber(row.grants),
+      countries: list(row.countries),
       amount: asNumber(row.cents) / 100,
     }));
 }

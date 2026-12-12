@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { projectPath } from "@/components/nav-items";
 import { Amphora, ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Coffee, Globe2, Layers3, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import { CopyLink } from "@/components/copy-link";
 import { CleanGetForm } from "@/components/clean-get-form";
@@ -12,7 +13,7 @@ import { guard } from "@/lib/db";
 import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
 import type { SearchParams } from "@/lib/params";
 import {
-  grantGroups, projectOrders, projectPath, projectReasons, searchProjects, type ProjectResults,
+  grantGroups, projectOrders, projectReasons, searchProjects, type ProjectResults,
 } from "@/lib/projects";
 import { bdnsConvocatoriaUrl } from "@/lib/utils";
 
