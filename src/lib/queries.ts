@@ -375,7 +375,9 @@ const filteredSource = (
   }
   // Keep SQLite on the issuer index. Starting at the instrument instead
   // can scan millions of grants for a single agency's indicator.
-  return `FROM lut_organismo issuer CROSS JOIN ${table} c ON c.organismo_id = issuer.id`;
+  // With a text search, let SQLite read FTS hits once before joining issuers.
+  const join = table === "concesion" && !filters.q ? "CROSS JOIN" : "JOIN";
+  return `FROM lut_organismo issuer ${join} ${table} c ON c.organismo_id = issuer.id`;
 };
 
 export const searchConvocatorias = async (

@@ -14,11 +14,15 @@ const ready = async () => {
 const mapAuthority = (r:Row) => ({id:asNumber(r.organismo_id), key:asString(r.source_key), name:redactPersonalIdentifiers(asString(r.organismo)), administration:redactPersonalIdentifiers(asString(r.administracion)),department:redactPersonalIdentifiers(asString(r.departamento)),body:redactPersonalIdentifiers(asString(r.organo)),grants:asNumber(r.n_concesiones),beneficiaries:asNumber(r.n_beneficiarios),cashCount:asNumber(r.n_subvencion),cash:asNumber(r.importe_subvencion),guaranteeCount:asNumber(r.n_garantia),guarantee:asNumber(r.importe_garantia),otherCount:asNumber(r.n_otro),calls:asNumber(r.n_convocatorias),from:asString(r.fecha_min),to:asString(r.fecha_max)});
 export const searchAuthorities = async (q:string,page:number) => {
   if (!(await ready())) return null;
-  const db=await getDb();const query=fold(q.slice(0,150));const where=query?"WHERE o.organismo_norm LIKE ?":"";const args=query?[`%${query}%`]:[];
+  const db = await getDb();
+  const term = q.trim().slice(0, 150);
+  const query = fold(term);
+  const where = term ? "WHERE o.organismo_norm LIKE ?" : "";
+  const args = term ? [query ? `%${query}%` : null] : [];
   const total=asNumber((db.prepare(`SELECT COUNT(*) AS n FROM authority_stats s JOIN lut_organismo o ON o.id=s.organismo_id ${where}`).get(...args) as {n:number}).n);
   const pages=Math.max(1,Math.ceil(total/20));const current=Math.min(page,pages);
   const rows=db.prepare(`SELECT s.*,o.organismo,o.administracion,o.departamento,o.organo FROM authority_stats s JOIN lut_organismo o ON o.id=s.organismo_id ${where} ORDER BY s.importe_subvencion DESC,o.id LIMIT 20 OFFSET ?`).all(...args,(current-1)*20) as Row[];
-  return {rows:rows.map(mapAuthority),total,page:current,pages,q:q.slice(0,150)};
+  return {rows:rows.map(mapAuthority),total,page:current,pages,q:term};
 };
 export const getAuthority = async (key:string,tab:string,page:number) => {
   if (!(await ready())) return null;

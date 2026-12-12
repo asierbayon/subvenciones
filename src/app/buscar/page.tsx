@@ -4,7 +4,7 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro } from "@/lib/format";
 import { parseFilters, toQuery, type SearchParams } from "@/lib/params";
-import { hasSearchTerms, searchBeneficiarios, searchConvocatorias } from "@/lib/queries";
+import { hasSearchTerms, searchBeneficiarios, searchConvocatorias, searchHint } from "@/lib/queries";
 
 export const metadata = { title: "Búsqueda" };
 
@@ -47,10 +47,10 @@ const destinations = [
 const SearchLanding = ({ query }: { query: string }) => {
   let title = "Ponle nombre al dinero.";
   let detail =
-    "Escribe un nombre, un NIF, un organismo o un código BDNS. Con una palabra de dos letras basta.";
+    "Escribe un nombre, un NIF, un organismo o un código BDNS. Usa al menos dos caracteres y evita palabras comunes como «de» o «la».";
   if (query) {
     title = "Necesitamos alguna pista más.";
-    detail = `«${query}» se queda corto para el índice. Escribe un nombre, un NIF, un organismo o un código BDNS: hace falta una palabra de al menos dos letras.`;
+    detail = `«${query}» no contiene términos de búsqueda. ${searchHint(query)}`;
   }
 
   return (
@@ -79,7 +79,7 @@ const SearchLanding = ({ query }: { query: string }) => {
 };
 
 const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
-  const filters = parseFilters(await searchParams, "fecha");
+  const filters = parseFilters({ q: (await searchParams).q });
   if (!hasSearchTerms(filters.q)) {
     return <SearchLanding query={filters.q} />;
   }

@@ -41,6 +41,8 @@ db.exec(`
   INSERT INTO convocatoria VALUES (1,'A',1,'2020-01-01'), (2,'B',2,'2020-01-02');
   CREATE VIEW convocatorias AS SELECT *, 'Anexo 12345678Z' AS titulo_cooficial,
     'https://example.test/?nif=12345678%5A' AS url_bases FROM convocatoria;
+  CREATE VIRTUAL TABLE conv_fts USING fts5(titulo);
+  INSERT INTO conv_fts(rowid,titulo) VALUES (1,'AYUDAS'),(2,'AYUDAS');
   CREATE TABLE lut_persona (id INTEGER PRIMARY KEY, nombre TEXT, nif TEXT);
   INSERT INTO lut_persona VALUES (1,'ABC',''), (2,'DEF','G12345678');
   CREATE TABLE beneficiario (id INTEGER PRIMARY KEY, persona_id INTEGER, importe_total REAL);
@@ -153,4 +155,9 @@ test("statistics links exclude the same NIF prefixes as the detector and retain 
   assert.deepEqual(page.rows.map(row => row.id), [3, 1]);
   assert.equal(toQuery(filters, { page: 2 }), "?muestraEstadistica=1&page=2");
   assert.equal(toQuery(filters, { muestraEstadistica: false }), "");
+});
+
+test("full text search and authority filters compose when sorting calls by issuer", async () => {
+  const result = await searchConvocatorias(parseFilters({ q: "ayuda", organismoNormalizado: "Ayuntamiento", sort: "organismo" }));
+  assert.deepEqual(result.rows.map(row => row.id), [1]);
 });
