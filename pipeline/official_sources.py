@@ -263,6 +263,13 @@ def reconcile_grant(db: sqlite3.Connection, row: dict) -> tuple[str,str]:
     return 'matched', 'Coinciden ID, NIF, convocatoria, fecha, instrumento e importe; equivalencia de espacios de ID pendiente de confirmación oficial.'
 
 
+# The source snapshot is immutable, but the historical index can change.
+UPSERT_RECONCILIATION = '''
+    INSERT INTO official_grant_reconciliation VALUES (?,?,?,?)
+    ON CONFLICT(snapshot_id,grant_id) DO UPDATE SET status=excluded.status, reason=excluded.reason
+'''
+
+
 def persist(db: sqlite3.Connection, kind: str, url: str, body: bytes | None, asof: str, payload: bytes, export_url: str = '') -> int:
     if kind in ('grants','sanctions'): parsed, coverage=parse_page(payload,kind)
     elif kind == 'call': parsed,coverage=parse_call(payload)
@@ -302,7 +309,7 @@ def persist(db: sqlite3.Connection, kind: str, url: str, body: bytes | None, aso
     for old_id, old_coverage in existing:
         if kind != 'oci' or json.loads(old_coverage).get('export_url') == export_url:
             if kind == 'grants':
-                db.executemany('INSERT OR IGNORE INTO official_grant_reconciliation VALUES (?,?,?,?)', [(old_id,r['id'],*reconcile_grant(db,r)) for r in parsed])
+                db.executemany(UPSERT_RECONCILIATION, [(old_id,r['id'],*reconcile_grant(db,r)) for r in parsed])
             db.execute('INSERT INTO official_attempt(kind,request_url,request_body,requested_asof,attempted_at,status,message,snapshot_id) VALUES (?,?,?,?,?,?,?,?)',
                 (kind,url,(body or b'').decode('utf-8'),asof,stamp(),'ok','unchanged',old_id))
             return int(old_id)
@@ -311,7 +318,7 @@ def persist(db: sqlite3.Connection, kind: str, url: str, body: bytes | None, aso
     snapshot=int(cursor.lastrowid)
     if kind == 'grants':
         db.executemany('INSERT INTO official_grant VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [(snapshot,r['id'],r.get('codConcesion'),r.get('idPersona'),r.get('idConvocatoria'),r.get('numeroConvocatoria'),nif_of(r.get('beneficiario')),r.get('fechaConcesion'),r.get('fechaAlta'),r.get('importe'),r.get('instrumento'),canonical(r)) for r in parsed])
-        db.executemany('INSERT INTO official_grant_reconciliation VALUES (?,?,?,?)', [(snapshot,r['id'],*reconcile_grant(db,r)) for r in parsed])
+        db.executemany(UPSERT_RECONCILIATION, [(snapshot,r['id'],*reconcile_grant(db,r)) for r in parsed])
     elif kind == 'sanctions':
         db.executemany('INSERT OR IGNORE INTO official_sanction VALUES (?,?,?,?,?,?,?,?)', [(snapshot,hash_bytes(canonical(r).encode()),nif_of(r.get('sancionado')),r.get('numeroConvocatoria'),r.get('fechaSancion'),r.get('inicioInhabilitacion'),r.get('finInhabilitacion'),canonical(r)) for r in parsed])
     elif kind == 'call':
@@ -357,9 +364,7 @@ def reconcile_existing(db: sqlite3.Connection) -> int:
     for snapshot, raw_json in db.execute('SELECT snapshot_id,raw_json FROM official_grant ORDER BY snapshot_id,grant_id'):
         row = json.loads(raw_json)
         status, reason = reconcile_grant(db, row)
-        db.execute('''INSERT INTO official_grant_reconciliation VALUES (?,?,?,?)
-          ON CONFLICT(snapshot_id,grant_id) DO UPDATE SET status=excluded.status, reason=excluded.reason''',
-          (snapshot,row['id'],status,reason))
+        db.execute(UPSERT_RECONCILIATION, (snapshot, row['id'], status, reason))
         count += 1
     return count
 

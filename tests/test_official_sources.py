@@ -37,6 +37,27 @@ class OfficialSourcesTest(unittest.TestCase):
         self.assertEqual(reconcile_existing(self.db),6)
         self.assertEqual(self.db.execute('SELECT status FROM official_grant_reconciliation WHERE grant_id=1').fetchone()[0],'matched')
 
+    def test_unchanged_snapshot_reconciles_against_current_history(self):
+        grant = {'id': 1, 'idConvocatoria': 5, 'numeroConvocatoria': '42',
+                 'beneficiario': 'B44728491 EMPRESA', 'fechaConcesion': '2020-01-01',
+                 'importe': 100, 'instrumento': 'Subvención'}
+        raw = json.dumps({'content': [grant], 'number': 0, 'size': 1, 'totalElements': 1, 'last': True}).encode()
+        request = request_spec('grants', page_size=1)
+        snapshot = sync(self.db, 'grants', *request, fetcher=lambda *_: raw)
+        before = self.db.execute('SELECT * FROM official_snapshot').fetchall()
+        status_sql = 'SELECT status FROM official_grant_reconciliation'
+        self.assertEqual(self.db.execute(status_sql).fetchall(), [('unavailable',)])
+        self.db.executescript("""
+          CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+          INSERT INTO meta VALUES ('source_record_policy','distinct_id_v1');
+          CREATE TABLE concesiones (id INTEGER,nif TEXT,codigo_bdns TEXT,id_convocatoria INTEGER,
+                                    fecha TEXT,importe REAL,instrumento_slug TEXT);
+          INSERT INTO concesiones VALUES (1,'B44728491','42',5,'2020-01-01',100,'subvencion');
+        """)
+        self.assertEqual(sync(self.db, 'grants', *request, fetcher=lambda *_: raw), snapshot)
+        self.assertEqual(self.db.execute(status_sql).fetchall(), [('matched',)])
+        self.assertEqual(self.db.execute('SELECT * FROM official_snapshot').fetchall(), before)
+
     def test_call_documents_keep_publication_and_modification(self):
         data={'id':25,'codigoBDNS':'498146','documentos':[{'id':9,'datPublicacion':'2020-01-01','datMod':'2021-02-02','nombreFic':'doc.pdf'}],'anuncios':[{'numAnuncio':3,'titulo':'aviso'}]}
         url,body,headers=request_spec('call',call_number='498146')
