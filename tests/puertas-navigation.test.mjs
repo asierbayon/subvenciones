@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAIN_LINKS, currentSection } from "../src/components/nav-items.ts";
+import { ALERT_LINKS, MAIN_LINKS, currentSection } from "../src/components/nav-items.ts";
 
-test("Puertas giratorias has its own primary link and keeps related sections distinct", () => {
+test("Puertas giratorias stays under Indicadores without a duplicate primary link", () => {
   const puertas = "/alertas/puertas-giratorias";
+  assert.equal(MAIN_LINKS.some(link => link.href === puertas), false);
+  assert.equal(ALERT_LINKS.find(link => link.href === puertas)?.label, "Puertas giratorias");
   for (const [path, section] of [
-    [puertas, puertas],
+    [puertas, "/alertas/detectores"],
     ["/alertas", "/alertas"],
     ["/alertas/casos/123", "/alertas"],
     ["/alertas/vinculos", "/alertas/detectores"],
@@ -14,6 +16,5 @@ test("Puertas giratorias has its own primary link and keeps related sections dis
   ]) {
     const current = MAIN_LINKS.filter(link => link.href === currentSection(path));
     assert.deepEqual(current.map(link => link.href), [section]);
-    if (path === puertas) assert.equal(current[0].label, "Puertas giratorias");
   }
 });

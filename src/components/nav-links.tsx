@@ -67,7 +67,7 @@ export const PrimaryNav = () => {
         {open ? <X size={22} /> : <Menu size={22} />}
       </button>
       <div id="sections" className={cn(
-        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-3 min-[1120px]:gap-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
+        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
         open ? "flex" : "hidden",
       )}>
         {MAIN_LINKS.map((link) => {
@@ -80,7 +80,7 @@ export const PrimaryNav = () => {
               aria-current={active ? "page" : undefined}
               onClick={() => setOpen(false)}
               className={cn(
-                "primary-link inline-flex min-h-11 items-center text-[15px] lg:max-[1120px]:text-sm font-bold whitespace-nowrap transition-colors",
+                "primary-link inline-flex min-h-11 items-center text-[15px] font-bold whitespace-nowrap transition-colors",
                 active ? "text-accent lg:text-ink" : "text-ink hover:text-accent",
               )}
             >

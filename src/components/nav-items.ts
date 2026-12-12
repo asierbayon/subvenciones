@@ -9,7 +9,6 @@ export const MAIN_LINKS: NavItem[] = [
   { href: "/", label: "Portada" },
   { href: "/explorar", label: "Explorar" },
   { href: "/alertas", label: "Investigaciones" },
-  puertasLink,
   { href: "/alertas/detectores", label: "Indicadores" },
   { href: "/metodologia", label: "Metodología" },
 ];
@@ -39,7 +38,6 @@ export const isCurrent = (href: string, pathname: string) => {
 };
 
 export const currentSection = (pathname: string) => {
-  if (isCurrent(puertasLink.href, pathname)) return puertasLink.href;
   if (pathname.startsWith("/alertas/")) {
     const indicator = ALERT_LINKS.some(link => isCurrent(link.href, pathname));
     return indicator || pathname === "/alertas/detectores" ? "/alertas/detectores" : "/alertas";
