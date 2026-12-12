@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { Badge } from "@/components/ui/badge";
-import { DataTable, HorizontalBars } from "@/components/dashboard-charts";
 import { DataView, type Column } from "@/components/data-view";
 import { ExternalLink } from "@/components/facts";
 import { RegistroMercantil } from "@/components/registro-mercantil";
@@ -18,7 +17,7 @@ import { parseRecordId } from "@/lib/record-id";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
-import { BeneficiarySourceContext } from "@/components/source-context";
+import { BeneficiaryContext } from "@/components/beneficiary-context";
 import { BeneficiaryCases } from "@/components/beneficiary-cases";
 import { getBeneficiario, getMeta, searchConcesiones, type Concesion } from "@/lib/queries";
 
@@ -206,27 +205,12 @@ const BeneficiarioPage = async ({
   return (
     <>
       <BeneficiaryOverview profile={loaded.found} endDate={loaded.endDate} />
-      {loaded.found.aliases.length > 1 ? (
-        <details className="mt-5 rounded-xl border border-line bg-subtle p-4 text-sm">
-          <summary className="cursor-pointer font-medium text-ink">Ver denominaciones observadas ({formatNumber(loaded.found.aliases.length)})</summary>
-          <p className="mt-2 text-muted">El nombre de esta ficha es el observado en más IDs de concesión. Una concesión puede tener más de una denominación en las fuentes.</p>
-          <ul className="mt-2 grid gap-1 text-muted">
-            {loaded.found.aliases.map((alias) => <li key={alias.nombre}>{alias.nombre} · {formatNumber(alias.n)} IDs · {formatDate(alias.desde)} – {formatDate(alias.hasta)}</li>)}
-          </ul>
-        </details>
-      ) : null}
-      {loaded.found.bormeAliases.length ? <details className="mt-5 rounded-xl border border-line bg-subtle p-4 text-sm"><summary className="cursor-pointer font-medium text-ink">Denominaciones que coinciden con hojas BORME ({formatNumber(loaded.found.bormeAliases.length)})</summary><p className="mt-2 text-muted">Son coincidencias por denominación, no una identidad confirmada. Se conservan también los resultados ambiguos.</p><ul className="mt-2 grid gap-1 text-muted">{loaded.found.bormeAliases.map((alias,index)=><li key={`${alias.nombre}-${alias.registro}-${index}`}>{alias.nombre} · hoja {alias.registro}{alias.desde ? ` · ${formatDate(alias.desde)} – ${formatDate(alias.hasta)}` : ''}</li>)}</ul></details> : null}
-      <BeneficiarySourceContext nif={row.nif} />
-      <div className="mt-10"><BeneficiaryCases id={row.id} /></div>
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-8">
+        <BeneficiaryCases id={row.id} />
+        <BeneficiaryContext profile={loaded.found} />
+      </div>
       <RegistroMercantil beneficiarioId={row.id} nif={row.nif} />
       <VinculoBlock rows={loaded.vinculos} />
-        <figure className="mt-8 min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
-          <figcaption className="text-xl font-bold tracking-tight text-ink">
-            De dónde llega, todos los instrumentos
-          </figcaption>
-          <HorizontalBars data={loaded.found.territorios} />
-          <DataTable data={loaded.found.territorios} firstColumn="Territorio" />
-        </figure>
       <ContratosPublicos nif={row.nif} />
       <h2 id="concesiones" className="section-title mt-10">Todas las concesiones</h2>
       <div className="mt-4">
@@ -236,6 +220,7 @@ const BeneficiarioPage = async ({
           path={path}
           filters={filters}
           rowKey={(item) => String(item.id)}
+          empty="No hay concesiones registradas para este beneficiario."
           caption="Concesiones del beneficiario"
         />
         <PaginationBar path={path} filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
