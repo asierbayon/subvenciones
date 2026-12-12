@@ -11,9 +11,11 @@ the CSV dump.
 from __future__ import annotations
 
 import sqlite3
+import statistics
 import sys
 import time
 from datetime import datetime, timedelta
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,11 +123,6 @@ def ensure_fraccion_schema(connection: sqlite3.Connection) -> None:
         );
         """
     )
-
-
-def median_amount(values) -> float:
-    ordered = sorted(values)
-    return ordered[len(ordered) // 2]
 
 
 def load_body_p75(connection: sqlite3.Connection) -> dict[str, float]:
@@ -242,7 +239,7 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
         calls, usual = gate
         dates = [row["day"] for row in rows]
         amount = sum(row["importe"] for row in rows)
-        cluster_median = median_amount(row["importe"] for row in rows)
+        cluster_median = statistics.median(row["importe"] for row in rows)
         span = (max(dates) - min(dates)).days
         proximity = sum(min(row["importe"] / threshold, 1.0) for row in rows) / len(rows)
         proximity_points = max(0.0, (proximity - BAND_LOW) / (1 - BAND_LOW)) * 40
@@ -326,7 +323,7 @@ def build_fraccionamiento(connection: sqlite3.Connection) -> int:
                     "suma",
                     de_minimis,
                     "de_minimis",
-                    "Varias subvenciones de al menos 50.000 €, de la misma convocatoria, suman entre 190.000 € y 200.000 € en menos de 180 días.",
+                    "Varias subvenciones de al menos 50.000 €, de la misma convocatoria, suman entre 190.000 € y 200.000 € en un plazo de hasta 180 días.",
                     rows,
                 )
 
@@ -898,7 +895,8 @@ def build_estadistica(connection: sqlite3.Connection) -> None:
 
     def flush_body() -> None:
         nonlocal global_round, global_base
-        if current is None or n < 30:
+        # Small issuers contribute to the overall rate even when too small to rank.
+        if current is None:
             return
         global_round += n_round
         global_base += n_base
@@ -908,7 +906,7 @@ def build_estadistica(connection: sqlite3.Connection) -> None:
             # 0.015 flags most bodies. 0.030 and at least 500 grants is the published cut.
             benford_rows.append((organismo, current, ccaa, n, mad, 1 if n >= 500 and mad > 0.030 else 0))
         if n_base >= 80:
-            round_rows.append((organismo, current, ccaa, n_base, n_round / n_base))
+            round_rows.append((organismo, current, ccaa, n_base, Fraction(n_round, n_base)))
 
     cursor = connection.execute(
         """
@@ -942,11 +940,12 @@ def build_estadistica(connection: sqlite3.Connection) -> None:
             digits[digit] += 1
         if amount >= 1000:
             n_base += 1
-            nearest = round(amount / 1000) * 1000
-            if abs(amount - nearest) < 0.05:
+            if amount % 1000 == 0:
                 n_round += 1
     flush_body()
-    baseline = (global_round / global_base) if global_base else 0
+    baseline = Fraction(global_round, global_base) if global_base else Fraction(0)
+    # Compare exact rates so a gap of exactly 20 percentage points never passes.
+    cutoff = baseline + Fraction(1, 5)
     connection.executemany(
         "INSERT INTO alert_benford (organismo, organismo_norm, ccaa, n, mad, alerta) VALUES (?,?,?,?,?,?)",
         benford_rows,
@@ -957,11 +956,11 @@ def build_estadistica(connection: sqlite3.Connection) -> None:
         VALUES (?,?,?,?,?,?,?)
         """,
         [
-            (*row, baseline, 1 if row[3] >= 80 and row[4] >= baseline + 0.20 else 0)
-            for row in round_rows
+            (*body, float(rate), float(baseline), int(rate > cutoff))
+            for *body, rate in round_rows
         ],
     )
-    log(f"Benford {len(benford_rows)}; redondos {sum(1 for row in round_rows if row[4] >= baseline + 0.20)}; base redondeo {baseline:.1%}")
+    log(f"Benford {len(benford_rows)}; redondos {sum(1 for row in round_rows if row[4] > cutoff)}; base redondeo {float(baseline):.1%}")
 
     log("Atípicos frente a beneficiarios parecidos")
     cursor = connection.execute(
@@ -988,8 +987,7 @@ def build_estadistica(connection: sqlite3.Connection) -> None:
         if var <= 0.02:
             return
         std = math.sqrt(var)
-        ordered = sorted(item[3] for item in group)
-        median = ordered[len(ordered) // 2]
+        median = statistics.median(item[3] for item in group)
         for item in group:
             zeta = (math.log(item[3]) - mean) / std
             if zeta < 3.5:
