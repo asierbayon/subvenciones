@@ -1,3 +1,4 @@
+import { PublicidadLink } from "@/components/publicidad-link";
 import { FindingHighlights } from "@/components/finding-links";
 import Link from "next/link";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
@@ -65,6 +66,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     return <><PageIntro eyebrow="Investigaciones" title="Aquí hay hilo del que tirar."><p>¿Por qué crece la cuota de una entidad? ¿Qué hay detrás de varios expedientes casi idénticos? Abre cada pista y contrasta los documentos.</p></PageIntro>
       <InvestigationTabs active="discover" />
       {!active.length && discovery.page === 1 && <FindingHighlights />}
+      {!active.length && discovery.page === 1 && <PublicidadLink />}
       <section className="min-w-0" aria-labelledby="pistas-destacadas">
       <h2 id="pistas-destacadas" className="font-display text-xl font-bold">Pistas destacadas</h2>
       <p className="mt-1 mb-4 text-sm text-muted">Patrones en subvenciones, contratos y registros. Una coincidencia por sí sola no demuestra una irregularidad.</p>

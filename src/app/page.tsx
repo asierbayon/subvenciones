@@ -1,3 +1,4 @@
+import { PublicidadLink } from "@/components/publicidad-link";
 import { FindingHighlights } from "@/components/finding-links";
 import Image from "next/image";
 import Link from "next/link";
@@ -85,6 +86,7 @@ const Home = async () => {
       <Hero />
       {meta !== "missing" && <Figures meta={meta} />}
       <FindingHighlights />
+      <PublicidadLink />
       <section className="pt-8 lg:pt-10" aria-labelledby="datos">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 id="datos" className="section-title">La cuenta, por favor.</h2>
