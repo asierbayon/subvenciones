@@ -48,7 +48,29 @@ const CasePage = async ({ params,searchParams }: { params: Promise<{key:string}>
         {String(fact.kind)} · concesión {String(fact.grant_id)} · {formatDate(String(fact.fecha))} · {fact.source_url ? <ExternalLink href={String(fact.source_url)}>{String(fact.source_id)}</ExternalLink> : <span>Fuente omitida por privacidad</span>}
       </li>)}</ul>
     </section> : null}
-    {programmeEvidence.length ? <section className="mt-6"><h2 className="font-display text-lg font-bold">Cuota observada en la convocatoria</h2><p className="mt-1 text-sm text-muted">Subvenciones registradas en dos años completos consecutivos para destinatarios presentes en ambos; no son pagos ni una fuente independiente.</p><ul className="mt-2 grid gap-2 text-sm">{programmeEvidence.map((item)=><li key={String(item.key)}><Link className="text-accent underline" href={`/convocatorias/${item.call_id}`}>Convocatoria {String(item.call_id)}</Link> · {String(item.anio_anterior)}: {percent(item.cuota_anterior)} de {formatEuro(Number(item.total_anterior))} · {String(item.anio_actual)}: {percent(item.cuota_actual)} de {formatEuro(Number(item.total_actual))}. Los IDs de concesión del destinatario se incluyen en la exportación.</li>)}</ul></section> : null}
+    {programmeEvidence.length > 0 && (
+      <section className="mt-6">
+        <h2 className="font-display text-lg font-bold">Cuota observada en la convocatoria</h2>
+        <p className="mt-1 text-sm text-muted">
+          Comparamos las subvenciones registradas en dos años completos consecutivos para destinatarios presentes en ambos.
+          Estos datos proceden del mismo archivo y no acreditan pagos.
+        </p>
+        <ul className="mt-2 grid gap-2 text-sm">
+          {programmeEvidence.map((item) => (
+            <li key={String(item.key)}>
+              {!item.codigo_bdns ? "Convocatoria sin código BDNS" : item.code_count === 1 ? (
+                <Link className="text-accent underline" href={`/convocatorias/${encodeURIComponent(String(item.codigo_bdns))}`}>
+                  Convocatoria {String(item.codigo_bdns)}
+                </Link>
+              ) : `Código BDNS ${item.codigo_bdns} compartido por varias convocatorias`}
+              {" · "}{String(item.anio_anterior)}: {percent(item.cuota_anterior)} de {formatEuro(Number(item.total_anterior))}
+              {" · "}{String(item.anio_actual)}: {percent(item.cuota_actual)} de {formatEuro(Number(item.total_actual))}.
+              La exportación incluye los identificadores de las concesiones del destinatario.
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
     {registryEvidence.length ? <section className="mt-6"><h2 className="font-display text-lg font-bold">Anuncio registral para comprobar</h2><p className="mt-1 text-sm text-muted">El NIF aparece en un anuncio clasificado como extinción anterior a la concesión. Su papel en el anuncio, la sucesión y la elegibilidad requieren comprobación.</p><ul className="mt-2 grid gap-1 text-sm">{registryEvidence.slice(0,12).map((item,index)=><li key={`${String(item.cve)}-${String(item.anuncio)}-${index}`}>{String(item.source_url).startsWith('https://') ? <ExternalLink href={String(item.source_url)}>{String(item.cve)}</ExternalLink> : 'Fuente no disponible'} · publicación {formatDate(String(item.fecha_publicacion))}</li>)}</ul></section> : null}
     {sanctionEvidence.length ? <section className="mt-6"><h2 className="font-display text-lg font-bold">Intervalo sancionador por comprobar</h2><p className="mt-1 text-sm text-muted">Una concesión coincide en fecha y NIF con un intervalo publicado en las páginas consultadas. La aplicabilidad, el alcance y la situación jurídica requieren verificación.</p><ul className="mt-2 grid gap-1 text-sm">{sanctionEvidence.slice(0,12).map((item,index)=><li key={`${String(item.fingerprint)}-${String(item.grant_id)}-${index}`}><Link className="text-accent underline" href={`/concesiones/${item.grant_id}`}>Concesión {String(item.grant_id)}</Link> · {formatDate(String(item.start_date))} – {formatDate(String(item.end_date))} · {item.scope_relation === 'misma_convocatoria' ? 'misma convocatoria registrada en la sanción' : 'convocatoria distinta o no indicada'}{String(item.source_url).startsWith('https://') ? <> · <ExternalLink href={String(item.source_url)}>Consulta oficial</ExternalLink></> : null}</li>)}</ul></section> : null}
     {(sourceRefs.some((ref) => ref.url.startsWith("https://")) || contractRefs.some((ref) => String(ref.url ?? "").startsWith("https://"))) ? <section className="mt-6">

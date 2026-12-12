@@ -1,3 +1,4 @@
+import { programmeEvidenceSql } from "@/lib/programme-evidence";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import type { SQLOutputValue } from "node:sqlite";
 import { publicSourceRow, redactPersonalIdentifiers, safePublicUrl } from "@/lib/redact-identifiers";
@@ -139,7 +140,13 @@ export const getCase = async (key: string) => {
   }
   const verifiedFacts = plainRows(db.prepare("SELECT * FROM case_qualified_fact WHERE case_key=? ORDER BY grant_id,kind,source_id").all(key));
   const programmeTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='programme_share'").get();
-  const programmeEvidence = programmeTable ? plainRows(db.prepare(`SELECT DISTINCT s.* FROM case_evidence e JOIN programme_share_item i ON i.grant_id=e.concesion_id JOIN programme_share s ON s.key=i.pattern_key WHERE e.case_key=? AND e.detector='programme_share'`).all(key)).map((r): Record<string,SQLOutputValue|number[]> => ({...r,grantIds:db.prepare('SELECT grant_id FROM programme_share_item WHERE pattern_key=? ORDER BY grant_id').all(asString(r.key)).map((x)=>asNumber(x.grant_id))})) : [];
+  const programmeEvidence = programmeTable
+    ? plainRows(db.prepare(programmeEvidenceSql).all(key)).map((item): Record<string, SQLOutputValue | number[]> => ({
+        ...item,
+        grantIds: db.prepare("SELECT grant_id FROM programme_share_item WHERE pattern_key=? ORDER BY grant_id")
+          .all(asString(item.key)).map((grant) => asNumber(grant.grant_id)),
+      }))
+    : [];
   const registryTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='registry_extinction_lead'").get();
   const registryEvidence = registryTable ? plainRows(db.prepare("SELECT r.* FROM case_evidence e JOIN registry_extinction_lead r ON r.grant_id=e.concesion_id WHERE e.case_key=? AND e.detector='registry_extinction_lead' ORDER BY r.fecha_publicacion,r.cve").all(key)) : [];
   const sanctionTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sanction_overlap'").get();
