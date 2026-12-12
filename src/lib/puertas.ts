@@ -184,6 +184,12 @@ const readMeta = async (): Promise<PuertaMeta> => {
   }
 };
 
+export const countPuertas = async () => {
+  const db = await getDb();
+  if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'alert_puerta'").get()) return null;
+  return asNumber(db.prepare("SELECT COUNT(*) AS n FROM alert_puerta").get()?.n ?? 0);
+};
+
 export const listPuertas = async (filters: AlertFilters) => {
   const db = await getDb();
   const { where, params } = whereOf(filters);

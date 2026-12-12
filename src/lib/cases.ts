@@ -1,3 +1,4 @@
+import { caseGuides } from "@/lib/case-guide";
 import { programmeEvidenceSql } from "@/lib/programme-evidence";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import type { SQLOutputValue } from "node:sqlite";
@@ -77,11 +78,12 @@ export const listCases = async (page: number, detector: string, selection?: {key
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM case_record c ${where}`).get(...params) as {n:number}).n);
-  const pages = Math.max(1, Math.ceil(total / 20));
+  const pageSize = 20;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const actualPage = Math.min(page, pages);
-  const rows = db.prepare(`SELECT c.* FROM case_record c ${where} ORDER BY CASE c.prioridad WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, c.fecha DESC, c.key LIMIT 20 OFFSET ?`)
-    .all(...params, (actualPage - 1) * 20) as Record<string, SQLOutputValue>[];
-  return { rows: rows.map(map), total, page: actualPage, pages, detector: selected, scope: actualScope };
+  const rows = db.prepare(`SELECT c.* FROM case_record c ${where} ORDER BY CASE c.prioridad WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, c.fecha DESC, c.key LIMIT ? OFFSET ?`)
+    .all(...params, pageSize, (actualPage - 1) * pageSize) as Record<string, SQLOutputValue>[];
+  return { rows: rows.map(map), total, page: actualPage, pages, pageSize, detector: selected, scope: actualScope };
 };
 export const getCase = async (key: string) => {
   if (!/^[a-f0-9]{64}$/.test(key) || !(await caseProjectionAvailable())) return null;
@@ -155,7 +157,8 @@ export const getCase = async (key: string) => {
   const bidderEvidence = asString(row.tipo) === 'single_bidder' && bidderTable ? plainRows(db.prepare('SELECT p.* FROM case_single_bidder m JOIN single_bidder_pattern p ON p.key=m.pattern_key WHERE m.case_key=?').all(key)).map((p):Record<string,unknown>=>({...p,items:plainRows(db.prepare('SELECT entrada_id,expediente,nif,fecha,ofertas,fuente,url,rol FROM single_bidder_pattern_item WHERE pattern_key=? ORDER BY fecha,entrada_id').all(asString(p.key)))})) : [];
   const cpvTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='case_procurement_pattern'").get();
   const cpvEvidence = asString(row.tipo) === 'procurement_cpv' && cpvTable ? plainRows(db.prepare('SELECT p.* FROM case_procurement_pattern m JOIN procurement_pattern p ON p.key=m.pattern_key WHERE m.case_key=?').all(key)).map((p):Record<string,unknown>=>({...p,items:plainRows(db.prepare('SELECT * FROM procurement_pattern_item WHERE pattern_key=? ORDER BY fecha,entrada_id').all(asString(p.key))),windows:plainRows(db.prepare('SELECT * FROM procurement_pattern_window WHERE pattern_key=? ORDER BY desde,window_key').all(asString(p.key))).map((w):Record<string,unknown>=>({...w,entryIds:db.prepare('SELECT entrada_id FROM procurement_pattern_window_item WHERE window_key=? ORDER BY entrada_id').all(asString(w.window_key)).map((x)=>redactPersonalIdentifiers(asString(x.entrada_id)))}))})) : [];
-  return { record: map(row), grants, contractRefs, pieces, lineage, legacyMeta, sourceRefs, verifiedFacts, programmeEvidence, registryEvidence, sanctionEvidence, leadWindows, bidderEvidence, cpvEvidence, evidence: refs.map((r): CaseEvidence => ({family:asString(r.familia),detector:asString(r.detector),detectorId:asNumber(r.detector_id),grantId:asNumber(r.concesion_id)})), metadata: { ...Object.fromEntries(metadata.map((r) => [r.key,r.value])), placspGeneration: placspGeneration?.value || '', programmeEvidence, registryEvidence, sanctionEvidence, leadWindows, bidderEvidence, cpvEvidence, sourceFiles, buildSha: process.env.FARO_BUILD_SHA || "" } };
+  const evidence = refs.map((r): CaseEvidence => ({family:asString(r.familia),detector:asString(r.detector),detectorId:asNumber(r.detector_id),grantId:asNumber(r.concesion_id)}));
+  return { record: map(row), grants, contractRefs, pieces, lineage, legacyMeta, sourceRefs, verifiedFacts, programmeEvidence, registryEvidence, sanctionEvidence, leadWindows, bidderEvidence, cpvEvidence, evidence, guides: row.tipo === "grant" ? caseGuides(db, evidence) : [], metadata: { ...Object.fromEntries(metadata.map((r) => [r.key,r.value])), placspGeneration: placspGeneration?.value || '', programmeEvidence, registryEvidence, sanctionEvidence, leadWindows, bidderEvidence, cpvEvidence, sourceFiles, buildSha: process.env.FARO_BUILD_SHA || "" } };
 };
 
 export const listBeneficiaryCases = async (beneficiaryId: number, page: number, pageSize = 20) => {

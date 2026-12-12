@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ALERT_LINKS, isCurrent, MAIN_LINKS, projectPath } from "@/components/nav-items";
+import { ALERT_LINKS, currentSection, isCurrent, MAIN_LINKS } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 
 const alertItems = ALERT_LINKS.filter((link) => link.href !== "/alertas");
@@ -23,7 +23,7 @@ export const SearchForm = () => {
   }, []);
 
   return (
-    <form action="/buscar" role="search" className="relative flex min-w-0 items-center max-sm:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:m-0 max-sm:focus-within:w-auto max-sm:focus-within:bg-paper sm:w-56 lg:w-44 xl:w-56">
+    <form action="/buscar" role="search" className="relative ml-auto flex min-w-0 items-center max-sm:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:m-0 max-sm:focus-within:w-auto max-sm:focus-within:bg-paper sm:w-56 lg:ml-0 lg:w-44 xl:w-56">
       <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-2.5 text-ink max-sm:left-[11px] sm:left-3.5" />
       <input
         ref={input}
@@ -45,7 +45,7 @@ export const PrimaryNav = () => {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const indicatorPage = pathname === "/alertas/detectores" || alertItems.some((link) => isCurrent(link.href, pathname));
+  const section = currentSection(pathname);
 
   return (
     <nav
@@ -71,15 +71,7 @@ export const PrimaryNav = () => {
         open ? "flex" : "hidden",
       )}>
         {MAIN_LINKS.map((link) => {
-          const active = link.href === "/explorar"
-            ? !isCurrent(projectPath, pathname) && ["/explorar", "/buscar", "/convocatorias", "/concesiones", "/beneficiarios", "/organismos"].some((path) => isCurrent(path, pathname))
-            : link.href === "/metodologia"
-              ? ["/metodologia", "/fuentes", "/calidad"].some((path) => isCurrent(path, pathname))
-              : link.href === "/alertas/detectores"
-                ? indicatorPage
-                : link.href === "/alertas"
-                  ? pathname.startsWith("/alertas") && !indicatorPage
-                  : isCurrent(link.href, pathname);
+          const active = link.href === section;
 
           return (
             <Link

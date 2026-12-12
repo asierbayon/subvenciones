@@ -1,6 +1,7 @@
-import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import Link from "@/components/result-link";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Fact } from "@/components/facts";
+import { ExternalLink } from "@/components/facts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import {
   confianzaLabel,
@@ -21,6 +22,13 @@ const rolLabel = (rol: string, kind: string) => {
   }
   return "Administrador";
 };
+
+const RegistryField = ({ label, value }: { label: string; value: string }) => (
+  <div className="bg-elev p-4">
+    <dt className="text-xs text-muted">{label}</dt>
+    <dd className="mt-1 text-sm font-bold wrap-anywhere">{value}</dd>
+  </div>
+);
 
 const Ficha = ({ ficha }: { ficha: RegistroFicha }) => {
   if (ficha.empty) {
@@ -54,17 +62,19 @@ const Ficha = ({ ficha }: { ficha: RegistroFicha }) => {
   }
   const capital = ficha.capitalConst ?? ficha.capital;
   return (
-    <section className="mt-10" aria-labelledby="registro-mercantil">
+    <section className="mt-10 border-t-2 border-ink pt-6" aria-labelledby="registro-mercantil">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="registro-mercantil" className="font-display text-xl font-bold tracking-tight text-ink">
+        <h2 id="registro-mercantil" className="text-2xl font-extrabold sm:text-3xl">
           Registro mercantil
         </h2>
         <Badge tone={ficha.confianza === "alta" ? "accent" : "neutral"}>{confianzaLabel(ficha.confianza)}</Badge>
       </div>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-        Datos leídos de los anuncios del BORME entre 2016 y 2023. El boletín identifica a la sociedad por el nombre y
-        la hoja registral, no por el NIF. Basado en datos de la Agencia Estatal Boletín Oficial del Estado. Es un
-        indicador para leer la concesión junto al registro, no una prueba.
+        Basado en datos de la <a href="https://www.boe.es" className={linkClass}>Agencia Estatal Boletín Oficial del Estado</a>{" "}
+        (BORME, 2016–2023). El boletín identifica a la sociedad por el nombre y la hoja registral, no por el NIF.
+        El cruce por nombre puede confundir sociedades y los cargos pueden haber cambiado.
+        Comprueba los anuncios originales antes de atribuir un cargo a una persona.{" "}
+        <Link prefetch={false} href="/aviso-legal#rectificaciones" className={linkClass}>Comunicar un error</Link>
       </p>
       {ficha.senales.length > 0 ? (
         <p className="mt-3 text-sm">
@@ -75,17 +85,17 @@ const Ficha = ({ ficha }: { ficha: RegistroFicha }) => {
           : {ficha.senales.join(", ")}.
         </p>
       ) : null}
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Fact label="Constitución" value={formatDate(ficha.fechaConstitucion)} />
-        <Fact
+      <dl className="mt-5 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <RegistryField label="Constitución" value={formatDate(ficha.fechaConstitucion)} />
+        <RegistryField
           label={ficha.capitalConst !== null ? "Capital en la constitución" : "Capital publicado"}
           value={capital === null ? "—" : formatEuro(capital)}
         />
-        <Fact
+        <RegistryField
           label="Situación en el extracto"
           value={ficha.disuelta ? `Disolución o extinción (${formatDate(ficha.fechaDisolucion)})` : "Sin cierre publicado"}
         />
-        <Fact label="Hoja" value={ficha.hoja ? `${ficha.hoja} · ${ficha.provincia}` : "—"} />
+        <RegistryField label="Hoja" value={ficha.hoja ? `${ficha.hoja} · ${ficha.provincia}` : "—"} />
       </dl>
       {ficha.domicilio ? (
         <p className="mt-4 text-sm text-ink">
@@ -99,9 +109,13 @@ const Ficha = ({ ficha }: { ficha: RegistroFicha }) => {
         </p>
       ) : null}
       {ficha.personas.length > 0 ? (
-        <div className="mt-5">
-          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">Administradores y socio único</h3>
-          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-elev">
+        <details className="group mt-3 rounded-xl border border-line bg-elev" open={ficha.personas.length <= 5}>
+          <summary className="flex cursor-pointer items-center gap-3 p-4 text-sm font-bold hover:text-accent">
+            <span className="grow">Administradores y socio único</span>
+            {formatNumber(ficha.personas.length)}
+            <ChevronDown size={16} className="shrink-0 text-accent group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="divide-y divide-line border-t border-line wrap-anywhere">
             {ficha.personas.map((persona) => (
               <li key={`${persona.rol}-${persona.nombre}`} className="flex flex-col gap-1 px-4 py-2.5 text-sm sm:flex-row sm:justify-between">
                 <span className="font-semibold text-ink">{persona.nombre}</span>
@@ -109,12 +123,16 @@ const Ficha = ({ ficha }: { ficha: RegistroFicha }) => {
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
       {ficha.relacionadas.length > 0 ? (
-        <div className="mt-5">
-          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">Otras sociedades del volcado</h3>
-          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-elev">
+        <details className="group mt-3 rounded-xl border border-line bg-elev" open={ficha.relacionadas.length <= 5}>
+          <summary className="flex cursor-pointer items-center gap-3 p-4 text-sm font-bold hover:text-accent">
+            <span className="grow">Otras sociedades del volcado</span>
+            {formatNumber(ficha.relacionadas.length)}
+            <ChevronDown size={16} className="shrink-0 text-accent group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="divide-y divide-line border-t border-line wrap-anywhere">
             {ficha.relacionadas.map((item) => (
               <li key={item.id} className="px-4 py-2.5 text-sm">
                 <Link href={`/beneficiarios/${item.id}`} className={linkClass}>
@@ -124,7 +142,7 @@ const Ficha = ({ ficha }: { ficha: RegistroFicha }) => {
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
       {ficha.fuentes.length > 0 ? (
         <ul className="mt-4 flex flex-wrap gap-4 text-sm">

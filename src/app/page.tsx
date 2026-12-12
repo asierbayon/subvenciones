@@ -1,9 +1,12 @@
 import { ProjectBanner } from "@/components/project-links";
-import { FindingHighlights } from "@/components/finding-links";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/loading";
 import Image from "next/image";
 import Link from "next/link";
 import { projectPath } from "@/components/nav-items";
 import { ArrowRight, Banknote, ChartNoAxesColumn, Files, MapPin, Megaphone, ScanSearch, UsersRound } from "lucide-react";
+import { PuertasSection } from "@/components/puertas-link";
+import { TerritoryBanner } from "@/components/territory-search";
 import { Categories } from "@/components/categories";
 import { DiscoveryPreview } from "@/components/discovery-list";
 import { Button } from "@/components/ui/button";
@@ -12,6 +15,21 @@ import { listDiscovery } from "@/lib/discovery";
 import { formatCompactEuro, formatDate, formatEuroExact, formatNumber } from "@/lib/format";
 import { featuredProjects } from "@/lib/projects";
 import { getMeta, type Meta } from "@/lib/queries";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+
+const description = "Consulta las subvenciones públicas en España. Busca quién concede cada ayuda, quién la recibe y por qué importe, con datos y documentos de la BDNS.";
+
+export const metadata = pageMetadata("/", "PagasTú.es · Buscador de subvenciones públicas en España", description);
+
+const website = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "PagasTú.es",
+  alternateName: "PagasTú",
+  url: siteUrl.href,
+  inLanguage: "es",
+  description,
+};
 
 const Hero = () => (
   <section className="grid items-center gap-y-8 pb-8 md:grid-cols-[48%_52%] lg:pb-12">
@@ -46,19 +64,19 @@ const Hero = () => (
       sizes="(min-width: 1280px) 632px, (min-width: 768px) 50vw, 95vw"
       preload
       alt="Un cerdo de traje y gorrito de fiesta sopla un matasuegras entre billetes de euro."
-      className="hero-print mx-auto w-full max-w-lg mix-blend-multiply md:max-w-none"
+      className="mx-auto w-full max-w-lg mix-blend-multiply md:max-w-none"
     />
   </section>
 );
 
-const Figures = ({ meta }: { meta: Meta }) => {
-  const years = [meta.fechaMin, meta.fechaMax].map(date => date?.slice(0, 4));
+const Figures = ({ meta }: { meta?: Meta }) => {
+  const years = [meta?.fechaMin, meta?.fechaMax].map(date => date?.slice(0, 4));
   const period = years.every(Boolean) ? [...new Set(years)].join("–") : "";
   const figures = [
-    { icon: Banknote, value: formatCompactEuro(meta.importeSubvencion), label: "Subvenciones", href: "/explorar/panel" },
-    { icon: Files, value: formatNumber(meta.nConcesiones), label: "Concesiones", href: "/concesiones" },
-    { icon: UsersRound, value: formatNumber(meta.nBeneficiarios), label: "Beneficiarios", href: "/beneficiarios" },
-    { icon: Megaphone, value: formatNumber(meta.nConvocatorias), label: "Convocatorias", href: "/convocatorias" },
+    { icon: Banknote, value: meta && formatCompactEuro(meta.importeSubvencion), label: "Subvenciones", href: "/explorar/panel" },
+    { icon: Files, value: meta && formatNumber(meta.nConcesiones), label: "Concesiones", href: "/concesiones" },
+    { icon: UsersRound, value: meta && formatNumber(meta.nBeneficiarios), label: "Beneficiarios", href: "/beneficiarios" },
+    { icon: Megaphone, value: meta && formatNumber(meta.nConvocatorias), label: "Convocatorias", href: "/convocatorias" },
   ];
   return (
     <nav aria-label="El archivo en cifras" className="figures">
@@ -66,7 +84,9 @@ const Figures = ({ meta }: { meta: Meta }) => {
         <Link key={href} href={href} className="group flex items-center justify-center gap-2 sm:gap-4">
           <Icon className="size-6 shrink-0 text-flame transition-transform group-hover:-rotate-12 sm:size-9 lg:size-10" strokeWidth={1.8} aria-hidden="true" />
           <span>
-            <strong className="block font-poster text-[clamp(1.4rem,3vw,2.4rem)] leading-tight font-normal group-hover:text-flame">{value}</strong>
+            <strong className="block font-poster text-[clamp(1.4rem,3vw,2.4rem)] leading-tight font-normal group-hover:text-flame">
+              {value ?? <Skeleton className="my-[.125em] h-[1em] w-[4em] bg-white/25" />}
+            </strong>
             <span className="mt-1 block font-mono text-[10px] font-semibold tracking-wider uppercase lg:text-xs">
               {label}{href === "/explorar/panel" && <span className="max-lg:sr-only"> {period}</span>}
             </span>
@@ -77,7 +97,7 @@ const Figures = ({ meta }: { meta: Meta }) => {
   );
 };
 
-const Home = async () => {
+const HomeData = async () => {
   const [data, meta, projects] = await Promise.all([
     guard(() => listDiscovery(1, { kind: "", q: "", sort: "relevance" })),
     guard(getMeta),
@@ -87,16 +107,16 @@ const Home = async () => {
 
   return (
     <>
-      <Hero />
       {meta !== "missing" && <Figures meta={meta} />}
+      <TerritoryBanner />
       {projects === "missing" || !projects.length ? <ProjectBanner /> : (
-        <section className="mt-9 mb-10" aria-labelledby="proyectos">
+        <section className="mt-9 mb-8" aria-labelledby="proyectos">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="section-title" id="proyectos">Proyectos bajo la lupa</h2>
             <Link className="section-link" href={projectPath}>Ver todos los proyectos <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
           <p className="mt-2 mb-4 text-sm text-muted">
-            Varias subvenciones a una misma entidad en cada convocatoria. Abre cada ficha para consultar el reparto y la fuente oficial.
+            Varias subvenciones a una misma entidad en cada convocatoria. Consulta los importes y quién los concede.
           </p>
           <ul className="grid gap-4 md:grid-cols-3">
             {projects.map(project => <li key={project.code}>
@@ -115,7 +135,7 @@ const Home = async () => {
           </ul>
         </section>
       )}
-      <FindingHighlights />
+      <PuertasSection />
       <section className="pt-8 lg:pt-10" aria-labelledby="datos">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 id="datos" className="section-title">La cuenta, por favor.</h2>
@@ -169,4 +189,16 @@ const Home = async () => {
   );
 };
 
-export default Home;
+export default function Home() {
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{
+        __html: JSON.stringify(website).replace(/</g, "\\u003c"),
+      }} />
+      <Hero />
+      <Suspense fallback={<><span role="status" className="sr-only">Cargando cifras del archivo</span><Figures /></>}>
+        <HomeData />
+      </Suspense>
+    </>
+  );
+}

@@ -8,6 +8,20 @@ Visor en español para leer la [Base de Datos Nacional de Subvenciones](https://
 
 No sustituye al portal oficial. Sirve para buscar, filtrar y cruzar el extracto que ese repositorio publicó cuando la BDNS todavía no dejaba descargar el conjunto completo.
 
+## Aviso legal, privacidad y rectificaciones
+
+Las páginas `/aviso-legal` y `/privacidad` funcionan aunque falte el índice. El titular y el correo público se mantienen en `src/components/legal-page.tsx`. Revisa la información publicada cuando cambien los proveedores, las fuentes o los criterios de conservación.
+
+Antes de publicar, comprueba el ámbito de la [LSSI y los datos del artículo 10](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758#a10) según el establecimiento y la actividad económica del titular. Documenta la ponderación del interés legítimo, la información a las personas que figuran en las fuentes, las condiciones aplicables a datos que revelen opiniones políticas y si procede una evaluación de impacto según el [RGPD](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32016R0679). Contrasta los plazos de los registros de acceso, la región y la retención de Umami con la configuración real.
+
+Al recibir una solicitud, distingue los errores del archivo de los de origen. Revisa sin demora si se aplica el [derecho de rectificación](https://www.boe.es/eli/es/lo/1984/03/26/2/con). Comprueba también las vistas previas, las exportaciones y las cachés afectadas. Si el error procede de una importación, evita que vuelva a aparecer al reconstruir el índice.
+
+## Analítica
+
+Umami Cloud solo se carga con consentimiento previo en producción en `pagastu.es` y `www.pagastu.es`. El visitante puede cambiar su elección en `/privacidad#cookies`. La preferencia local tiene una validez de 180 días. Se respeta Do Not Track. Antes de cada envío se vuelve a comprobar el permiso y solo se incluyen el identificador del sitio, el dominio y la sección. Con `pnpm dev` no se carga el script.
+
+Para desactivar la analítica, ejecuta `NEXT_PUBLIC_UMAMI_WEBSITE_ID="" pnpm build` o `docker build --build-arg NEXT_PUBLIC_UMAMI_WEBSITE_ID= -t pagastu .`. Para cambiar el identificador, usa el valor de `data-website-id` del [código de seguimiento](https://docs.umami.is/docs/collect-data) en esa misma variable.
+
 ## Qué hay en los datos de origen
 
 El repositorio upstream está **archivado** (nota de octubre de 2025). La licencia del repositorio es **GPL-3.0**. Los ficheros de datos viven en `files/` y son CSV comprimidos, **sin cabecera** (las columnas están documentadas en `db/mongodb/data/`):
@@ -494,6 +508,24 @@ docker build -t pagastu .
 docker run --rm -p 43123:43123 pagastu
 ```
 
+### Límite de solicitudes
+
+Usa `pnpm start` también en el servicio de producción. Arranca `server.mjs`, que aplica el límite antes de que Next.js consulte SQLite o genere una imagen. Tanto `next start` como `pnpm dev` omiten este control. Con Caddy en el mismo servidor, define `LISTEN_HOST=127.0.0.1` para que solo se pueda acceder al puerto de la aplicación desde el propio servidor.
+
+Cada dirección IPv4 o red IPv6 /64 tiene tres cupos independientes. La ráfaga es la capacidad inicial y máxima de cada cupo. La capacidad se recupera de forma continua.
+
+| Solicitudes que llegan al servidor | Ráfaga | Recuperación por minuto |
+| --- | ---: | ---: |
+| Búsquedas (`/buscar`) e imágenes para compartir (`/og/`) | 10 | 30 |
+| Páginas, precargas, optimización de imágenes y demás rutas | 40 | 120 |
+| Archivos de `/_next/static/`, ilustraciones WebP e iconos del sitio | 150 | 1200 |
+
+Al agotar un cupo, el servidor devuelve HTTP 429 con `Retry-After` en segundos y `Cache-Control: private, no-store`. Los contadores viven en la memoria de cada proceso y se reinician con él. Los archivos que sirve Vercel directamente quedan fuera de estos límites.
+
+Por defecto, el servidor usa la IP de la conexión. Solo acepta la última dirección de `X-Forwarded-For` si la conexión viene de `RATE_LIMIT_TRUSTED_PROXY` (por defecto, `127.0.0.1` para Caddy local). Para acceso directo sin proxy, define la variable vacía. Si Caddy está en otro contenedor, indica su IP exacta y restringe el acceso al puerto de la aplicación.
+
+Con Vercel delante de Caddy, comprueba que dos visitantes de redes distintas llegan con IP distintas. Si Caddy solo ve la IP de salida de Vercel, ambos comparten cupo. Configura [los proxies de confianza de Caddy](https://caddyserver.com/docs/caddyfile/options#trusted-proxies) solo para orígenes verificados, activa `trusted_proxies_strict` y usa `header_up X-Forwarded-For {client_ip}` dentro de `reverse_proxy`. Si no puedes verificar el origen, conserva la IP de la conexión y aplica también límites en Vercel.
+
 ## Actualizar desde el repositorio de origen
 
 ```bash
@@ -509,3 +541,18 @@ Las URL están fijas en `pipeline/build_index.py` y apuntan a `raw.githubusercon
 - Datos de fondo: Base de Datos Nacional de Subvenciones, Ministerio de Hacienda, [infosubvenciones.es](https://www.infosubvenciones.es).
 - Municipios de apoyo para estimar la comunidad autónoma: relación INE redistribuida por [codeforspain/ds-organizacion-administrativa](https://github.com/codeforspain/ds-organizacion-administrativa), incluida en `pipeline/vendor/municipios.csv`.
 - Anuncios del Registro Mercantil: Agencia Estatal Boletín Oficial del Estado, [API de sumarios del BORME](https://www.boe.es/datosabiertos/api/api.php), reutilizados con las condiciones de la sede electrónica.
+
+## Antiguos cargos públicos en la fecha de concesión
+
+La comparación en `/alertas/puertas-giratorias/consejos` usa una instantánea agregada, independiente del listado de puertas giratorias. Para regenerarla después de preparar BDNS, BORME, electos locales y BOE, ejecuta desde la raíz
+
+```bash
+python3 pipeline/consejos.py > public/consejos.json.tmp && mv public/consejos.json.tmp public/consejos.json
+python3 -m unittest tests.test_consejos
+```
+
+El proceso abre las cuatro bases en modo de lectura. Admite `BDNS_DB`, `BORME_DB`, `POLITICOS_DB` y `BOE_DB`. El fichero público solo contiene agregados. Antes de publicar una nueva instantánea, comprueba que el texto de la conclusión y el ejemplo del expediente 48406855 siguen correspondiendo a los datos y vuelve a compilar.
+
+Cada empresa aporta una observación en la primera concesión positiva de subvención entre el 15 de junio de 2019 y el 16 de junio de 2023. Para empates de fecha se usa el menor ID. Se exige un cruce mercantil de confianza alta, una sola hoja candidata y cargo de persona física observado en esa fecha. El decil superior se calcula sobre la muestra cubierta, incluyendo los empates del umbral. El indicador local exige los dos apellidos y el nombre normalizados, provincia coincidente y ausencia de los dos apellidos en el mismo municipio en 2019. Para los cargos estatales se toman las dos últimas palabras del nombre como apellidos. Puede haber homónimos y errores de segmentación.
+
+Las tasas ajustadas ponderan los grupos comunes de año, sector y número de administradores por el producto de los tamaños de ambos lados dividido por su suma. Los intervalos de la razón de momios de Mantel-Haenszel usan la varianza de Robins, Breslow y Greenland. La comparación no identifica el efecto de un cargo sobre la probabilidad de obtener una subvención.

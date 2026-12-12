@@ -11,6 +11,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY . .
+ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID
 RUN python3 pipeline/build_index.py && pnpm build
 
 EXPOSE 43123

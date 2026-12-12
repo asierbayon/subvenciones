@@ -2,13 +2,15 @@ import { CallBudget } from "@/components/call-budget";
 import { RelatedProjects } from "@/components/project-links";
 import { RelatedFinding } from "@/components/finding-links";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { DataView, type Column } from "@/components/data-view";
 import { ExternalLink, Fact } from "@/components/facts";
 import { PaginationBar } from "@/components/pagination-bar";
-import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { cache } from "react";
+import { callMetadata, unlistedRecord } from "@/lib/record-metadata";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
@@ -60,13 +62,15 @@ const columns: Column<Concesion>[] = [
   },
 ];
 
+const loadConvocatoria = cache(getConvocatoria);
+
 export const generateMetadata = async ({ params }: { params: Promise<Params> }): Promise<Metadata> => {
   const { codigo } = await params;
-  const loaded = await guard(() => getConvocatoria(codigo));
+  const loaded = await guard(() => loadConvocatoria(codigo));
   if (loaded === "missing" || !loaded) {
-    return { title: "Convocatoria" };
+    return unlistedRecord("Convocatoria");
   }
-  return { title: loaded.convocatoria.titulo };
+  return callMetadata(loaded.convocatoria);
 };
 
 const ConvocatoriaPage = async ({
@@ -80,7 +84,7 @@ const ConvocatoriaPage = async ({
   const { page, sort, dir } = await searchParams;
   const filters = parseFilters({ page, sort, dir });
   const loaded = await guard(async () => {
-    const found = await getConvocatoria(codigo);
+    const found = await loadConvocatoria(codigo);
     if (!found) {
       return null;
     }
@@ -146,7 +150,15 @@ const ConvocatoriaPage = async ({
           filters={filters}
           rowKey={(item) => String(item.id)}
           caption="Concesiones de la convocatoria"
-          empty="Esta convocatoria no tiene concesiones a personas jurídicas en el volcado."
+          empty={
+            <EmptyState
+              compact
+              title="Sin concesiones registradas en PagasTú.es"
+              action={<ExternalLink href={bdnsConvocatoriaUrl(row.codigoBdns)}>Consultar la ficha oficial en la BDNS</ExternalLink>}
+            >
+              El archivo no recoge concesiones a personas jurídicas para esta convocatoria.
+            </EmptyState>
+          }
         />
         <PaginationBar path={path} filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>

@@ -1,14 +1,22 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { DataView, type Column } from "@/components/data-view";
 import { FilterForm } from "@/components/filter-form";
 import { PaginationBar } from "@/components/pagination-bar";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { listingMetadata } from "@/lib/seo";
 import { guard } from "@/lib/db";
 import { formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { getFacets, searchHint, searchBeneficiarios, type Beneficiario } from "@/lib/queries";
 
-export const metadata = { title: "Beneficiarios" };
+export function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return listingMetadata(
+    "/beneficiarios",
+    "Beneficiarios de subvenciones y ayudas públicas",
+    "Busca empresas y otras entidades por nombre o NIF. Compara el número de concesiones y el importe total de las ayudas, incluidas las garantías.",
+    searchParams,
+  );
+}
 
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";

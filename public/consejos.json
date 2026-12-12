@@ -1,0 +1,76 @@
+{
+  "start": "2019-06-15",
+  "end": "2023-06-16",
+  "snapshot": "2026-12-12T11:36:13Z",
+  "universe": 392293,
+  "sample": {
+    "companies": 94703,
+    "matches": 315,
+    "local": 310,
+    "national": 5,
+    "bounded": 68,
+    "anyDate": 327,
+    "cents": 983688952103
+  },
+  "thresholdCents": 9361899,
+  "repeat": {
+    "odds": {
+      "ratio": 1.0375370205457848,
+      "low": 0.7874679190398756,
+      "high": 1.3670183165246044
+    },
+    "selected": {
+      "companies": 44321,
+      "matches": 174,
+      "local": 171,
+      "national": 3,
+      "bounded": 48,
+      "anyDate": 186,
+      "cents": 880049746114
+    },
+    "reference": {
+      "companies": 50382,
+      "matches": 141,
+      "local": 139,
+      "national": 2,
+      "bounded": 20,
+      "anyDate": 141,
+      "cents": 103639205989
+    },
+    "comparable": 94146,
+    "adjusted": [
+      0.0030592183447491427,
+      0.002949169079173703
+    ]
+  },
+  "largest": {
+    "odds": {
+      "ratio": 1.0253158544908763,
+      "low": 0.718720221243501,
+      "high": 1.4627007427890173
+    },
+    "selected": {
+      "companies": 9472,
+      "matches": 59,
+      "local": 58,
+      "national": 1,
+      "bounded": 29,
+      "anyDate": 65,
+      "cents": 862359695457
+    },
+    "reference": {
+      "companies": 85231,
+      "matches": 256,
+      "local": 252,
+      "national": 4,
+      "bounded": 39,
+      "anyDate": 262,
+      "cents": 121329256646
+    },
+    "comparable": 93427,
+    "adjusted": [
+      0.004367235686353082,
+      0.004260048895728515
+    ]
+  }
+}

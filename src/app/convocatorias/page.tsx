@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { Badge } from "@/components/ui/badge";
 import { DataView, type Column } from "@/components/data-view";
 import { FilterForm } from "@/components/filter-form";
@@ -7,10 +7,18 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
+import { listingMetadata } from "@/lib/seo";
 import { ContratosPublicos } from "@/components/contratos-publicos";
 import { getFacets, searchHint, searchConvocatorias, type Convocatoria } from "@/lib/queries";
 
-export const metadata = { title: "Convocatorias" };
+export function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return listingMetadata(
+    "/convocatorias",
+    "Convocatorias de subvenciones de la BDNS",
+    "Busca convocatorias por organismo, territorio o fecha de registro y consulta cuánto se ha concedido en cada una según los datos disponibles.",
+    searchParams,
+  );
+}
 
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";

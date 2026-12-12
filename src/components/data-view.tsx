@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { EmptyState } from "@/components/setup-needed";
 import { toQuery, type Filters } from "@/lib/params";
 import { cn } from "@/lib/utils";
@@ -19,8 +19,9 @@ type DataViewProps<T> = {
   filters: Filters;
   rowKey: (row: T) => string;
   caption: string;
-  empty?: string;
+  empty?: string | React.ReactElement;
   defaultSort?: string;
+  anchor?: string;
 };
 
 export const DataView = <T,>({
@@ -30,11 +31,23 @@ export const DataView = <T,>({
   filters,
   rowKey,
   caption,
-  empty = "Ningún resultado con estos filtros. Prueba a quitar algún criterio.",
+  empty,
   defaultSort = "fecha",
+  anchor = "",
 }: DataViewProps<T>) => {
   if (rows.length === 0) {
-    return <EmptyState>{empty}</EmptyState>;
+    if (empty && typeof empty !== "string") return empty;
+
+    const filtered = toQuery(filters, { page: 1, sort: defaultSort, dir: "desc", vista: "subvencion" }, defaultSort);
+    return filtered ? (
+      <EmptyState action={<a href={path} className="section-link text-accent">Limpiar filtros</a>}>
+        {empty ?? "Prueba a quitar algún filtro o a buscar con menos palabras."}
+      </EmptyState>
+    ) : (
+      <EmptyState title="Sin registros" action={<Link href="/fuentes" className="section-link text-accent">Ver fuentes</Link>}>
+        El archivo aún no contiene datos para esta lista.
+      </EmptyState>
+    );
   }
 
   const sortLink = (column: Column<T>) => {
@@ -44,7 +57,7 @@ export const DataView = <T,>({
     const Arrow = filters.dir === "asc" ? ArrowUp : ArrowDown;
     return (
       <Link
-        href={`${path}${toQuery(filters, { sort: column.sortKey, dir, page: 1 }, defaultSort)}`}
+        href={`${path}${toQuery(filters, { sort: column.sortKey, dir, page: 1 }, defaultSort)}${anchor}`}
         className={cn(
           "inline-flex items-center gap-1.5 transition-colors hover:underline hover:underline-offset-4 md:uppercase",
           "max-md:min-h-10 max-md:rounded-lg max-md:border max-md:border-line max-md:px-3",
@@ -78,7 +91,7 @@ export const DataView = <T,>({
                     aria-sort={active ? (filters.dir === "asc" ? "ascending" : "descending") : undefined}
                     className={cn(
                       "px-4 py-3.5 text-[11px] font-bold tracking-wider uppercase",
-                      active ? "text-[#ff996c] dark:text-accent" : "text-paper",
+                      active ? "text-[#ff996c]" : "text-paper",
                       align,
                     )}
                   >

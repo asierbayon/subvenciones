@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ChevronDown, BookOpen, ScanSearch } from "lucide-react";
 
@@ -16,7 +16,7 @@ const items = [
 
 export const AlertTypeNav = () => {
   const pathname = usePathname();
-  if (pathname === "/alertas/detectores") return null;
+  if (pathname === "/alertas/detectores" || pathname.startsWith("/alertas/casos/")) return null;
 
   const isIndicator = items.some((item) => item.href === pathname && pathname !== "/alertas");
   return (

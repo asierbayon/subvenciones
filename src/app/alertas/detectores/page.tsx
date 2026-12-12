@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import {
   ArrowRight,
   Building2,
@@ -13,13 +13,19 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { PageIntro } from "@/components/setup-needed";
+import { EmptyState, PageIntro } from "@/components/setup-needed";
 import { DatabaseMissingError, getDb, guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 import { indicators, type Indicator } from "@/lib/indicators";
+import { countPuertas } from "@/lib/puertas";
 import { countBormeAlerts } from "@/lib/registro";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Indicadores" };
+export const metadata = pageMetadata(
+  "/alertas/detectores",
+  "Indicadores para analizar subvenciones públicas",
+  "Explora el reparto de ayudas por fecha e importe y consulta los cruces con contratos, datos del Registro Mercantil y listas de cargos públicos.",
+);
 
 type Entry = {
   id: Indicator;
@@ -92,12 +98,12 @@ const AlertasPage = async () => {
     const concentracion = await countTable(
       "SELECT COUNT(*) AS n FROM alert_concentracion WHERE anio = 0 AND alerta = 1",
     );
-    const calendario = await countTable("SELECT COUNT(*) AS n FROM alert_calendario WHERE tipo != 'diciembre'");
+    const calendario = await countTable("SELECT COUNT(*) AS n FROM alert_calendario");
     const outliers = await countTable("SELECT COUNT(*) AS n FROM alert_outlier");
     const directa = await countTable("SELECT COUNT(*) AS n FROM alert_directa");
     const contratos = await countTable("SELECT COUNT(*) AS n FROM alert_contrato");
     const vinculo = await countTable("SELECT COUNT(*) AS n FROM alert_vinculo");
-    const puertas = await countTable("SELECT COUNT(*) AS n FROM alert_puerta");
+    const puertas = await countPuertas();
     let sociedad: number | null = null;
     let registro: number | null = null;
     try {
@@ -130,13 +136,20 @@ const AlertasPage = async () => {
   return (
     <>
       <PageIntro eyebrow="Indicadores" title="¿Qué quieres saber?">
-        <p>Elige una pregunta. Los resultados son pistas que hay que comprobar.</p>
+        <p>Cada indicador responde a una pregunta distinta. Abre una comparación para ver los importes, las fechas y las fuentes. Un mismo expediente puede aparecer en varios indicadores.</p>
       </PageIntro>
-      {!data && <p className="mb-5 text-muted">Los resultados aún no están disponibles.</p>}
+      {!data && (
+        <div className="mb-5">
+          <EmptyState compact title="Indicadores sin datos">
+            Puedes explorar las preguntas del catálogo. Para ver los resultados hace falta el{" "}
+            <Link className="text-accent underline" href="/concesiones">índice de subvenciones</Link>.
+          </EmptyState>
+        </div>
+      )}
       <div className="grid gap-8 lg:grid-cols-2">
         <IndicatorGroup
           id="grupo-01"
-          title="Cómo se reparten las ayudas"
+          title="Reparto, fechas e importes"
           entries={[
             {
               id: "concentracion",
@@ -178,7 +191,7 @@ const AlertasPage = async () => {
         <div id="grupo-02">
           <IndicatorGroup
             id="grupo-03"
-            title="Empresas y cargos públicos"
+            title="Empresas, contratos y cargos públicos"
             entries={[
               {
                 id: "contratos",
@@ -198,22 +211,22 @@ const AlertasPage = async () => {
                 id: "registro",
                 icon: Network,
                 count: data?.registro ?? null,
-                singular: "grupo de empresas",
-                plural: "grupos de empresas",
+                singular: "grupo de empresas con datos en común",
+                plural: "grupos de empresas con datos en común",
               },
               {
                 id: "vinculos",
                 icon: Users,
                 count: data?.vinculo ?? null,
-                singular: "coincidencia con un cargo público",
-                plural: "coincidencias con cargos públicos",
+                singular: "coincidencia de nombre por verificar",
+                plural: "coincidencias de nombre por verificar",
               },
               {
                 id: "puertas-giratorias",
                 icon: UserRoundSearch,
                 count: data?.puertas ?? null,
                 singular: "nombramiento por verificar",
-                plural: "coincidencias de nombres por verificar",
+                plural: "nombramientos por verificar",
               },
             ]}
           />

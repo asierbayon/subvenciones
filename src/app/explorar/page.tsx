@@ -2,10 +2,16 @@ import { ProjectBanner } from "@/components/project-links";
 import Link from "next/link";
 import { ArrowRight, ChartColumn, Radio } from "lucide-react";
 import { ArchiveSearch } from "@/components/archive-search";
+import { TerritoryBanner } from "@/components/territory-search";
 import { Categories } from "@/components/categories";
 import { PageIntro } from "@/components/setup-needed";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Explorar" };
+export const metadata = pageMetadata(
+  "/explorar",
+  "Buscador de subvenciones públicas en España",
+  "Busca ayudas por entidad, organismo, NIF o código BDNS. Explora las convocatorias y las concesiones de tu municipio, provincia o comunidad autónoma.",
+);
 
 const Page = () => (
   <>
@@ -13,6 +19,7 @@ const Page = () => (
       <p>El boletín oficial tiene miles de páginas. Tú tienes un buscador. Prueba con una entidad, un organismo, un NIF o un código BDNS.</p>
     </PageIntro>
     <ArchiveSearch />
+    <TerritoryBanner />
     <ProjectBanner />
     <section aria-labelledby="categorias" className="border-y border-line py-8">
       <h2 id="categorias" className="section-title mb-5">La cuenta, por partes.</h2>

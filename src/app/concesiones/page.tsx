@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { DataView, type Column } from "@/components/data-view";
 import { FilterForm } from "@/components/filter-form";
@@ -7,10 +7,18 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
+import { listingMetadata } from "@/lib/seo";
 import { ContratosPublicos } from "@/components/contratos-publicos";
 import { getFacets, searchHint, searchConcesiones, type Concesion } from "@/lib/queries";
 
-export const metadata = { title: "Concesiones" };
+export function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return listingMetadata(
+    "/concesiones",
+    "Subvenciones y ayudas concedidas en España",
+    "Consulta qué organismo concedió cada ayuda, a qué entidad, en qué fecha y por qué importe. Filtra por territorio, sector o tipo de ayuda.",
+    searchParams,
+  );
+}
 
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";

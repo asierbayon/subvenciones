@@ -1,23 +1,25 @@
-import Link from "next/link";
+import { ArrowUpRight, Building2, Landmark } from "lucide-react";
+import Link from "@/components/result-link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
-import {
-  AlertCard,
-  AlertDisclosure,
-  AlertEvidenceList,
-  AlertFlow,
-  AlertMetaRow,
-  AlertResultsBar,
-  alertLinkClass,
-} from "@/components/alert-ui";
-import { ExternalLink } from "@/components/facts";
+import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
+import { AlertResultsBar } from "@/components/alert-ui";
+import { MatchDialog } from "@/components/match-dialog";
+import { PartyBadge } from "@/components/party-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
-import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { matchEvidence } from "@/lib/match-evidence";
+import { CompanyName, MatchEvidence } from "./evidence";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Coincidencias de nombres" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/vinculos",
+    "Nombres de cargos públicos en el Registro Mercantil",
+    "Contrasta nombres de cargos públicos con los que figuran en el Registro Mercantil de empresas beneficiarias. Puede tratarse de personas distintas.",
+    searchParams,
+  );
 
 const ROLES = [
   { value: "alcalde", label: "Alcaldía" },
@@ -44,27 +46,92 @@ const METHODOLOGY: MethodologyItem[] = [
 
 const roleLabel = (rol: string) => ROLES.find((item) => item.value === rol)?.label ?? rol;
 
-
-const CompanyName = ({ alert }: { alert: VinculoAlert }) => {
-  if (!alert.beneficiarioId) {
-    return alert.empresa;
-  }
-  return (
-    <Link href={`/beneficiarios/${alert.beneficiarioId}`} className={alertLinkClass}>
-      {alert.empresa}
-    </Link>
-  );
+const companyEvents = ({ adminDesde, adminHasta }: VinculoAlert) => {
+  if (adminDesde && adminHasta) return `BORME · ${formatDate(adminDesde)} y ${formatDate(adminHasta)}`;
+  if (adminDesde) return `BORME · Inicio ${formatDate(adminDesde)} · Sin fecha de fin`;
+  if (adminHasta) return `BORME · Fin ${formatDate(adminHasta)} · Sin fecha de inicio`;
+  return "Sin fechas de nombramiento";
 };
 
-const companyTenure = (alert: VinculoAlert) => {
-  if (!alert.adminDesde && !alert.adminHasta) {
-    return "Sin fechas de nombramiento";
-  }
-  return `Eventos publicados: ${alert.adminDesde ? formatDate(alert.adminDesde) : "inicio desconocido"} – ${alert.adminHasta ? formatDate(alert.adminHasta) : "fin desconocido"}`;
+const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
+  const heading = `coincidencia-${alert.id}`;
+
+  return (
+    <article
+      aria-labelledby={heading}
+      className="flex h-full flex-col rounded-xl border border-line-strong bg-elev wrap-anywhere"
+    >
+      <div className="@container grow p-4 sm:p-5">
+        <div className="grid gap-x-3 gap-y-5 min-[440px]:grid-cols-[2.25rem_1fr] @4xl:grid-cols-[2.25rem_1fr_2.25rem_1fr]">
+          <div className="relative hidden justify-center min-[440px]:flex after:absolute after:top-10 after:-bottom-4 after:border-l after:border-dashed after:border-line-strong @4xl:after:hidden">
+            <span className="grid size-9 place-items-center rounded-full bg-subtle">
+              <Landmark size={18} aria-hidden="true" />
+            </span>
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <p className="text-xs font-bold tracking-wider text-muted uppercase">1 · Cargo público</p>
+              <p className="rounded bg-terra-soft px-2 py-0.5 text-xs font-medium text-terra">Identidad sin confirmar</p>
+            </div>
+            <h2 id={heading} className="mt-1 text-[1.35rem] leading-tight font-extrabold sm:text-2xl">
+              {alert.politicoNombre}
+              <span className="sr-only"> · {alert.empresa} · {alert.anio}</span>
+            </h2>
+            <p className="mt-1 text-sm leading-snug">
+              {[roleLabel(alert.rol), alert.cuerpo].filter(Boolean).join(" · ")}{" "}
+              {alert.partido && <PartyBadge party={alert.partido} />}
+            </p>
+            <p className="mt-1 text-sm text-muted tabular-nums">
+              Mandato · {formatDate(alert.mandatoDesde)} – {formatDate(alert.mandatoHasta)}
+            </p>
+          </div>
+          <span className="hidden size-9 place-items-center rounded-full bg-accent-soft text-accent min-[440px]:grid">
+            <Building2 size={19} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-bold tracking-wider text-muted uppercase">2 · Nombre en el Registro Mercantil</p>
+            <p className="mt-1 text-base leading-tight font-bold tracking-tight">{alert.adminNombre}</p>
+            <p className="mt-1 text-sm leading-snug">
+              {alert.adminCargo ? `${alert.adminCargo} en` : "Cargo no informado en"} <CompanyName beneficiarioId={alert.beneficiarioId} empresa={alert.empresa} />
+            </p>
+            <p className="mt-1 text-sm text-muted tabular-nums">{companyEvents(alert)}</p>
+          </div>
+        </div>
+        {alert.lugares > 1 && <p className="mt-3 text-sm text-terra">Nombre repetido en otro órgano</p>}
+      </div>
+      <MatchDialog
+        title={`${alert.politicoNombre} · ${alert.anio}`}
+        summary={
+          <span>
+            <span className="mb-1 block text-xs font-bold tracking-wider text-muted uppercase">3 · Ayudas a la empresa</span>
+            <span className="flex flex-wrap items-baseline gap-x-3">
+              <strong className="text-xl font-extrabold tracking-tight tabular-nums sm:text-2xl">{formatEuro(alert.importeSuma)}</strong>
+              <span className="text-sm font-semibold">
+                {formatNumber(alert.n)} {alert.n === 1 ? "concesión" : "concesiones"} en {alert.anio}
+              </span>
+            </span>
+            <span className="mt-0.5 block text-sm text-muted">
+              {[alert.organismo, alert.ccaa].filter(Boolean).join(" · ")}
+              {alert.fechaInicio && (
+                <span className="mt-1 block">
+                  {alert.fechaFin && alert.fechaFin !== alert.fechaInicio
+                    ? `Del ${formatDate(alert.fechaInicio)} al ${formatDate(alert.fechaFin)}`
+                    : `Concesión del ${formatDate(alert.fechaInicio)}`}
+                </span>
+              )}
+            </span>
+          </span>
+        }
+      >
+        <MatchEvidence alert={matchEvidence(alert)} />
+      </MatchDialog>
+    </article>
+  );
 };
 
 const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);
+  if (!ROLES.some(item => item.value === filters.tipo)) filters.tipo = "";
   const loaded = await guard(async () => {
     try {
       return await listVinculos(filters);
@@ -99,17 +166,24 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       <IndicatorIntro
         id="vinculos"
         methodology={METHODOLOGY}
-        note="Pueden ser personas distintas. La coincidencia no demuestra que el cargo interviniera."
+        note="Puede tratarse de personas distintas. La coincidencia no demuestra que el cargo interviniera en la concesión."
       >
-        Comparamos los nombres de quienes administran la empresa con los de los cargos públicos del organismo que le concedió la ayuda.
+        Cada ficha compara dos nombres. Uno figura en un cargo público y el otro en el Registro Mercantil de una empresa que recibió ayudas de ese organismo.
       </IndicatorIntro>
+      <Link href="/alertas/puertas-giratorias/consejos" className="section-link mb-6 text-pretty">
+        ¿Hay más coincidencias entre las empresas que repiten o reciben más dinero?
+        <ArrowUpRight size={16} aria-hidden="true" className="shrink-0" />
+      </Link>
+      <AlertViews action="/alertas/vinculos" label="Cargo público" filters={filters} tipos={ROLES.filter(item => loaded.roles.includes(item.value) || item.value === filters.tipo)} all="Todos los cargos" />
       <AlertFilterForm
+        key={filters.tipo}
+        hiddenFields={{ tipo: filters.tipo }}
+        clearHref={filters.tipo ? `/alertas/vinculos?tipo=${filters.tipo}` : undefined}
         action="/alertas/vinculos"
         filters={filters}
         ccaa={loaded.ccaa}
         anios={loaded.anios}
         organismos={loaded.organismos}
-        tipos={ROLES}
       />
       <AlertResultsBar
         total={loaded.total}
@@ -120,79 +194,16 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
         plural="coincidencias"
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>No hay resultados con estos filtros.</EmptyState>
+        <EmptyState title="Sin coincidencias de nombres">
+          Prueba con otro organismo o cambia el tipo de vínculo.
+        </EmptyState>
       ) : (
-        <ol className="grid gap-4">
-          {loaded.alerts.map((alert) => {
-            const partyDetail = alert.partido ? `${alert.cuerpo} · ${alert.partido}` : alert.cuerpo;
-            return (
-              <li key={alert.id}>
-                <AlertCard
-                  tone="terra"
-                  badges={
-                    <>
-                      <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
-                      {alert.lugares > 1 ? <Badge>Nombre repetido en otro órgano</Badge> : null}
-                    </>
-                  }
-                  title={<CompanyName alert={alert} />}
-                  subtitle={
-                    <AlertMetaRow
-                      items={[
-                        alert.organismo,
-                        alert.ccaa,
-                        <span key="nif" className="font-mono">{alert.nif}</span>,
-                        alert.anio,
-                      ]}
-                    />
-                  }
-                  metric={formatEuro(alert.importeSuma)}
-                  metricLabel={`${formatNumber(alert.n)} ${alert.n === 1 ? "concesión" : "concesiones"}`}
-                  footer={
-                    <>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        {alert.fuenteUrl ? <ExternalLink href={alert.fuenteUrl}>Fuente del cargo</ExternalLink> : null}
-                        {alert.fuente ? <span className="text-muted">{alert.fuente}</span> : null}
-                      </div>
-                      {alert.items.length > 0 ? (
-                        <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, alert.items.length)}>
-                          <AlertEvidenceList
-                            items={alert.items.slice(0, 12).map((item) => ({
-                              key: String(item.concesionId),
-                              amount: item.importe,
-                              date: item.fecha,
-                              title: item.titulo,
-                              href: `/concesiones/${item.concesionId}`,
-                            }))}
-                          />
-                        </AlertDisclosure>
-                      ) : null}
-                      <AlertDisclosure label="Por qué aparece aquí">
-                        <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
-                      </AlertDisclosure>
-                    </>
-                  }
-                >
-                  <AlertFlow
-                    connector="Coincidencia de nombre"
-                    connectorTone="terra"
-                    left={{
-                      eyebrow: "Cargo público",
-                      title: alert.politicoNombre,
-                      detail: partyDetail,
-                      dates: `Mandato: ${formatDate(alert.mandatoDesde)} – ${formatDate(alert.mandatoHasta)}`,
-                    }}
-                    right={{
-                      eyebrow: "En la sociedad",
-                      title: alert.adminNombre,
-                      detail: alert.adminCargo || "Cargo no informado",
-                      dates: companyTenure(alert),
-                    }}
-                  />
-                </AlertCard>
-              </li>
-            );
-          })}
+        <ol className="grid gap-5 lg:grid-cols-2">
+          {loaded.alerts.map((alert) => (
+            <li key={alert.id} className="min-w-0 lg:last:odd:col-span-2">
+              <MatchCard alert={alert} />
+            </li>
+          ))}
         </ol>
       )}
       <AlertPager path="/alertas/vinculos" filters={filters} total={loaded.total} pageSize={loaded.pageSize} />

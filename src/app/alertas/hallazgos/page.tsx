@@ -6,11 +6,13 @@ import { getDb, guard } from "@/lib/db";
 import { reviewedFindings, type Evidence } from "@/lib/findings";
 import { formatDate, formatEuroExact } from "@/lib/format";
 import { bdnsConvocatoriaUrl } from "@/lib/utils";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Cruces del archivo",
-  description: "Compara los registros de la BDNS con las bases, los convenios y las resoluciones de cada ayuda.",
-};
+export const metadata = pageMetadata(
+  "/alertas/hallazgos",
+  "Subvenciones de la BDNS y documentos originales",
+  "Contrasta importes y beneficiarios de la BDNS con convenios y resoluciones. Revisa qué diferencias tienen explicación y cuáles quedan por aclarar.",
+);
 
 type Story = ReturnType<typeof reviewedFindings>[number];
 const link = "font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent";
@@ -108,7 +110,7 @@ export default async function FindingsPage() {
         <p>¿Qué pasa cuando dos convocatorias comparten una lista entera? ¿Y si el importe del convenio y el de la concesión difieren? Compara los registros con los documentos originales.</p>
         <p>Una concesión no acredita un pago. Estas coincidencias, por sí solas, tampoco prueban una irregularidad.</p>
       </PageIntro>
-      <nav id="indice" aria-label="Índice de cruces" className="mb-6 grid gap-x-8 md:grid-cols-2">
+      {stories.length > 0 && <nav id="indice" aria-label="Índice de cruces" className="mb-6 grid gap-x-8 md:grid-cols-2">
         {stories.map(story => (
           <a key={story.slug} href={`#${story.slug}`} className="border-t border-line py-3 font-bold hover:text-accent">
             <span className="mb-1 block font-mono text-xs text-accent uppercase">
@@ -117,13 +119,20 @@ export default async function FindingsPage() {
             {story.title}
           </a>
         ))}
-      </nav>
+      </nav>}
       <details className="mb-8 max-w-3xl text-sm leading-relaxed text-muted">
         <summary className="cursor-pointer font-semibold text-accent">Cómo se eligieron estos cruces · 12 dic 2026</summary>
         <p className="mt-2">Buscamos listas que se repiten entre convocatorias, importes iguales en distintas administraciones, diferencias entre títulos y concesiones y desfases de fechas. Contrastamos una selección con la BDNS y los documentos enlazados. Se puede consultar cada identificador por separado. Solo agrupamos en una fila los que comparten NIF, fecha e importe al céntimo.</p>
         <p className="mt-2">La selección es puntual y no asigna una puntuación de riesgo. Si cambian los registros comparados en el índice local, retiramos el cruce hasta revisarlo. <Link className={link} href="/calidad">Cobertura de los datos</Link></p>
       </details>
-      {stories.length === 0 && <EmptyState>El índice actual no contiene los registros tal como se revisaron. <Link className={link} href="/alertas">Ver otras investigaciones</Link></EmptyState>}
+      {stories.length === 0 && (
+        <EmptyState
+          title="Sin cruces disponibles"
+          action={<Link className={link} href="/alertas">Ver otras investigaciones</Link>}
+        >
+          El índice actual no contiene los registros tal como se revisaron.
+        </EmptyState>
+      )}
       {stories.map(story => <Article key={story.slug} story={story} />)}
     </>
   );

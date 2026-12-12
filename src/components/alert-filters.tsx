@@ -1,6 +1,7 @@
 import { resultPage } from "@/lib/page-number";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { AlertTabs } from "@/components/alert-ui";
 import { CleanGetForm } from "@/components/clean-get-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -18,6 +19,28 @@ type AlertFilterFormProps = {
   hiddenFields?: Record<string, string>;
   clearHref?: string;
 };
+
+export function AlertViews({ action, filters, tipos, label, extra, all = "Todos" }: {
+  action: string;
+  filters: AlertFilters;
+  tipos: { value: string; label: string }[];
+  label: string;
+  extra?: Record<string, string>;
+  all?: string;
+}) {
+  const options = [{ value: "", label: all }, ...tipos];
+  return (
+    <AlertTabs label={label} items={options.map(({ value, label }) => {
+      const params = new URLSearchParams(alertQuery(filters, { tipo: value, page: 1, pagina: 1 }));
+      for (const [key, val] of Object.entries(extra ?? {})) params.set(key, val);
+      return {
+        label,
+        active: filters.tipo === value,
+        href: params.size ? `${action}?${params}` : action,
+      };
+    })} />
+  );
+}
 
 const pagerButtonClass =
   "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-elev px-3 text-sm font-medium text-ink transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
@@ -136,9 +159,7 @@ export const AlertFilterForm = ({
                   Tipo
                 </label>
                 <Select id="alerta-tipo" name="tipo" defaultValue={filters.tipo}>
-                  <option value="">
-                    {action === "/alertas/calendario" ? "Todos salvo diciembre" : "Todos los tipos"}
-                  </option>
+                  <option value="">Todos los tipos</option>
                   {tipos.map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}
@@ -189,6 +210,7 @@ export const AlertPager = ({
   pageSize,
   field = "page",
   extraParams,
+  anchor = "",
 }: {
   path: string;
   filters: AlertFilters;
@@ -196,6 +218,7 @@ export const AlertPager = ({
   pageSize: number;
   field?: "page" | "pagina";
   extraParams?: Record<string, string>;
+  anchor?: string;
 }) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const page = resultPage(filters[field], total, pageSize);
@@ -207,13 +230,13 @@ export const AlertPager = ({
     const patch = field === "pagina" ? { pagina: targetPage } : { page: targetPage };
     const baseQuery = alertQuery(filters, patch);
     if (!extraParams || Object.keys(extraParams).length === 0) {
-      return `${path}${baseQuery}`;
+      return `${path}${baseQuery}${anchor}`;
     }
     const params = new URLSearchParams(baseQuery.startsWith("?") ? baseQuery.slice(1) : baseQuery);
     for (const [key, value] of Object.entries(extraParams)) {
       params.set(key, value);
     }
-    return `${path}?${params.toString()}`;
+    return `${path}?${params.toString()}${anchor}`;
   };
 
   const previousHref = page > 1 ? buildHref(page - 1) : null;

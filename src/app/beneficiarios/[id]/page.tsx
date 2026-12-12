@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { notFound } from "next/navigation";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { Badge } from "@/components/ui/badge";
-import { DataTable, HorizontalBars, YearChart, YearTable } from "@/components/dashboard-charts";
 import { DataView, type Column } from "@/components/data-view";
-import { ExternalLink, Fact } from "@/components/facts";
+import { ExternalLink } from "@/components/facts";
 import { RegistroMercantil } from "@/components/registro-mercantil";
 import { PaginationBar } from "@/components/pagination-bar";
 import { AlertBanner } from "@/components/alert-banner";
 import { AlertCard, AlertDisclosure, AlertFlow } from "@/components/alert-ui";
-import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { BeneficiaryOverview } from "@/components/beneficiary-overview";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { listVinculosBeneficiario, type VinculoAlert } from "@/lib/alerts";
+import { cache } from "react";
+import { beneficiaryMetadata, unlistedRecord } from "@/lib/record-metadata";
 import { guard } from "@/lib/db";
 import { parseRecordId } from "@/lib/record-id";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
-import { BeneficiarySourceContext } from "@/components/source-context";
+import { BeneficiaryContext } from "@/components/beneficiary-context";
 import { BeneficiaryCases } from "@/components/beneficiary-cases";
 import { getBeneficiario, getMeta, searchConcesiones, type Concesion } from "@/lib/queries";
 
@@ -50,15 +52,16 @@ const VinculoBlock = ({ rows }: { rows: VinculoAlert[] }) => {
     return null;
   }
   return (
-    <section className="mt-10" aria-label="Vínculos políticos">
+    <section className="mt-10" aria-label="Coincidencias de nombre con cargos públicos">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl font-bold tracking-tight text-ink">Vínculos políticos</h2>
+        <h2 className="font-display text-xl font-bold tracking-tight text-ink">Coincidencias de nombre con cargos públicos</h2>
         <Link href="/alertas/vinculos" className={`${linkClass} text-sm`}>
-          Ver todos los vínculos
+          Ver todas las coincidencias
         </Link>
       </div>
       <AlertBanner>
-        Coincidencia por nombre con un cargo público del organismo concedente. Puede haber homónimos y las fechas societarias pueden ser desconocidas.
+        Puede haber homónimos y las fechas societarias pueden ser desconocidas. La coincidencia no acredita que el cargo interviniera en la concesión.{" "}
+        <Link className={linkClass} href="/aviso-legal#rectificaciones">Comunicar un error</Link>
       </AlertBanner>
       <ul className="grid gap-4">
         {rows.map((alert) => (
@@ -93,7 +96,7 @@ const VinculoBlock = ({ rows }: { rows: VinculoAlert[] }) => {
               }
             >
               <AlertFlow
-                connector="Mismo órgano"
+                connector="Coincidencia de nombre"
                 connectorTone="terra"
                 left={{
                   eyebrow: "Cargo público",
@@ -156,17 +159,19 @@ const columns: Column<Concesion>[] = [
   },
 ];
 
+const loadBeneficiario = cache(getBeneficiario);
+
 export const generateMetadata = async ({ params }: { params: Promise<Params> }): Promise<Metadata> => {
   const { id } = await params;
   const numeric = parseRecordId(id);
   if (numeric === null) {
-    return { title: "Beneficiario" };
+    return unlistedRecord("Beneficiario");
   }
-  const loaded = await guard(() => getBeneficiario(numeric));
+  const loaded = await guard(() => loadBeneficiario(numeric));
   if (loaded === "missing" || !loaded) {
-    return { title: "Beneficiario" };
+    return unlistedRecord("Beneficiario");
   }
-  return { title: loaded.beneficiario.nombre };
+  return beneficiaryMetadata(loaded.beneficiario);
 };
 
 const BeneficiarioPage = async ({
@@ -184,7 +189,7 @@ const BeneficiarioPage = async ({
   const { page, sort, dir } = await searchParams;
   const filters = parseFilters({ page, sort, dir });
   const loaded = await guard(async () => {
-    const found = await getBeneficiario(numeric);
+    const found = await loadBeneficiario(numeric);
     if (!found) {
       return null;
     }
@@ -204,72 +209,36 @@ const BeneficiarioPage = async ({
 
   return (
     <>
-      <PageIntro eyebrow={row.nif || "Sin NIF"} title={row.nombre}>
-        <p>
-          {formatNumber(row.nSubvencion)} subvenciones dinerarias y {formatEuro(row.importeSubvencion)} acumulados en
-          este volcado.
-          {row.nGarantia > 0
-            ? ` Aparte, ${formatNumber(row.nGarantia)} garantías por ${formatEuro(row.importeGarantia)}, que no son una entrega de dinero.`
-            : ""}{" "}
-          La clasificación fiscal se infiere de la letra del NIF.
-        </p>
-      </PageIntro>
-      {loaded.found.aliases.length > 1 ? (
-        <details className="mb-5 rounded-xl border border-line bg-subtle p-4 text-sm">
-          <summary className="cursor-pointer font-medium text-ink">Ver denominaciones observadas ({formatNumber(loaded.found.aliases.length)})</summary>
-          <p className="mt-2 text-muted">El nombre de esta ficha es el observado en más IDs de concesión. Una concesión puede tener más de una denominación en las fuentes.</p>
-          <ul className="mt-2 grid gap-1 text-muted">
-            {loaded.found.aliases.map((alias) => <li key={alias.nombre}>{alias.nombre} · {formatNumber(alias.n)} IDs · {formatDate(alias.desde)} – {formatDate(alias.hasta)}</li>)}
-          </ul>
-        </details>
-      ) : null}
-      {loaded.found.bormeAliases.length ? <details className="mb-5 rounded-xl border border-line bg-subtle p-4 text-sm"><summary className="cursor-pointer font-medium text-ink">Denominaciones que coinciden con hojas BORME ({formatNumber(loaded.found.bormeAliases.length)})</summary><p className="mt-2 text-muted">Son coincidencias por denominación, no una identidad confirmada. Se conservan también los resultados ambiguos.</p><ul className="mt-2 grid gap-1 text-muted">{loaded.found.bormeAliases.map((alias,index)=><li key={`${alias.nombre}-${alias.registro}-${index}`}>{alias.nombre} · hoja {alias.registro}{alias.desde ? ` · ${formatDate(alias.desde)} – ${formatDate(alias.hasta)}` : ''}</li>)}</ul></details> : null}
-      <div className="mb-5">
-        <Badge tone="accent">Clasificación fiscal inferida del NIF: {row.tipo}</Badge>
+      <BeneficiaryOverview profile={loaded.found} endDate={loaded.endDate} />
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-8">
+        <BeneficiaryCases id={row.id} />
+        <BeneficiaryContext profile={loaded.found} />
       </div>
-      <dl className="grid gap-3.5 sm:grid-cols-3">
-        <Fact label="NIF" value={<span className="font-mono">{row.nif || "—"}</span>} />
-        <Fact label="Subvenciones" value={<span className="tabular-nums">{formatNumber(row.nSubvencion)}</span>} />
-        <Fact label="Importe subvenciones" value={<span className="tabular-nums">{formatEuro(row.importeSubvencion)}</span>} />
-        {row.nGarantia > 0 ? (
-          <Fact label="Garantías" value={`${formatNumber(row.nGarantia)} · ${formatEuro(row.importeGarantia)}`} />
-        ) : null}
-      </dl>
-      <BeneficiarySourceContext nif={row.nif} />
-      <BeneficiaryCases id={row.id} />
       <RegistroMercantil beneficiarioId={row.id} nif={row.nif} />
       <VinculoBlock rows={loaded.vinculos} />
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
-          <figcaption className="text-xl font-bold tracking-tight text-ink">
-            Importe por año, todos los instrumentos
-          </figcaption>
-          <p className="mt-1 text-xs text-muted">
-            Suma subvenciones y garantías. Las cifras de arriba las separan.
-          </p>
-          <YearChart data={loaded.found.years} endDate={loaded.endDate} />
-          <YearTable data={loaded.found.years} />
-        </figure>
-        <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
-          <figcaption className="text-xl font-bold tracking-tight text-ink">
-            De dónde llega, todos los instrumentos
-          </figcaption>
-          <HorizontalBars data={loaded.found.territorios} />
-          <DataTable data={loaded.found.territorios} firstColumn="Territorio" />
-        </figure>
-      </div>
       <ContratosPublicos nif={row.nif} />
-      <h2 className="mt-10 font-display text-xl font-bold tracking-tight text-ink">Todas las concesiones</h2>
+      <h2 id="concesiones" className="section-title mt-10 border-t-2 border-ink pt-6">
+        Todas las concesiones
+        <span className="ml-3 inline-block rounded-md bg-accent-soft px-2 py-1 align-middle font-mono text-base leading-none tracking-normal text-accent">
+          {formatNumber(loaded.grants.total)}
+        </span>
+      </h2>
       <div className="mt-4">
         <DataView
           rows={loaded.grants.rows}
           columns={columns}
           path={path}
+          anchor="#concesiones"
           filters={filters}
           rowKey={(item) => String(item.id)}
+          empty={
+            <EmptyState compact title="Sin concesiones registradas">
+              El archivo no recoge concesiones para este beneficiario.
+            </EmptyState>
+          }
           caption="Concesiones del beneficiario"
         />
-        <PaginationBar path={path} filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
+        <PaginationBar path={path} anchor="#concesiones" filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>
     </>
   );
