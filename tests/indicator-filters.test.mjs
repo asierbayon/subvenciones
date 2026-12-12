@@ -154,7 +154,14 @@ test("punctuation-only searches match no issuers and linked contract evidence is
   `);
   const paired = await listContratos(parseAlertFilters({ tipo: "con_ayuda" }));
   assert.deepEqual(paired.alerts.map(row => row.id), [2]);
+  assert.deepEqual(paired.counts, { todos: 2, menor_umbral: 1, con_ayuda: 1 });
+  const subtype = await listContratos(parseAlertFilters({ tipo: "mismo_organo", ccaa: "Castilla y León" }));
+  assert.equal(subtype.total, 0);
+  assert.deepEqual(subtype.counts, { todos: 1, menor_umbral: 1, con_ayuda: 0 });
+  const empty = await listContratos(parseAlertFilters({ tipo: "menor_umbral", anio: "2021" }));
+  assert.deepEqual(empty.counts, { todos: 0, menor_umbral: 0, con_ayuda: 0 });
   const result = await listContratos(parseAlertFilters({ organismo: "avila" }));
+  assert.deepEqual(result.counts, subtype.counts);
   assert.equal(result.total, 1);
   const last = await listContratos(parseAlertFilters({ organismo: "avila", page: "999" }));
   assert.deepEqual(last.alerts, result.alerts);

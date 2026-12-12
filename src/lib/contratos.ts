@@ -231,10 +231,19 @@ const whereOf = (filters: AlertFilters) => {
 export const listContratos = async (filters: AlertFilters) => {
   const db = await getDb();
   try {
+    // Each tab replaces tipo but keeps the territory, year and authority.
+    const scope = whereOf({ ...filters, tipo: "" });
+    const row = db.prepare(
+      `SELECT COUNT(*) AS todos,
+              COUNT(*) FILTER (WHERE nivel = 'menor_umbral') AS menor_umbral,
+              COUNT(*) FILTER (WHERE nivel != 'menor_umbral') AS con_ayuda
+       FROM alert_contrato ${scope.where}`,
+    ).get(...scope.params) as { todos: number; menor_umbral: number; con_ayuda: number };
     const { where, params } = whereOf(filters);
-    const total = asNumber(
-      (db.prepare(`SELECT COUNT(*) AS n FROM alert_contrato ${where}`).get(...params) as { n: number }).n,
-    );
+    const tipo = filters.tipo || "todos";
+    const total = tipo === "todos" || tipo === "menor_umbral" || tipo === "con_ayuda"
+      ? row[tipo]
+      : asNumber(db.prepare(`SELECT COUNT(*) AS n FROM alert_contrato ${where}`).get(...params)?.n ?? 0);
     let rows: Record<string, SQLOutputValue>[];
     try {
       rows = db
@@ -283,7 +292,7 @@ export const listContratos = async (filters: AlertFilters) => {
     for (const row of metaRows) {
       meta[row.key] = row.value;
     }
-    return { alerts, total, ccaa, anios, organismos, meta, pageSize: ALERT_PAGE_SIZE };
+    return { alerts, total, counts: { ...row }, ccaa, anios, organismos, meta, pageSize: ALERT_PAGE_SIZE };
   } catch (error) {
     if (missingTable(error)) {
       return null;
