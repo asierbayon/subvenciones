@@ -19,7 +19,7 @@ const hooks = registerHooks({
   },
 });
 const { getDashboard, searchBeneficiarios, searchConcesiones, searchConvocatorias } = await import("../src/lib/queries.ts");
-const { parseFilters, toQuery } = await import("../src/lib/params.ts");
+const { parseFilters, toQuery, rangeError, amountParam } = await import("../src/lib/params.ts");
 hooks.deregister();
 
 const dir = mkdtempSync(join(tmpdir(), "explorer-"));
@@ -128,4 +128,21 @@ test("indicator links preserve the full normalized issuer without matching longe
   }
   assert.equal(toQuery(filters, { page: 1 }), "?organismoNormalizado=Ayuntami%C3%A9nto.");
   assert.equal(toQuery(filters, { page: 1, organismoNormalizado: "" }), "");
+});
+
+test("invalid amounts or dates never silently return unrestricted grant or call lists", async () => {
+  for (const query of [
+    { desde: "2026-02-29" }, { hasta: "2025-13-01" }, { desde: "2023-12-01", hasta: "2023-01-01" },
+    { min: "0x20" }, { max: "1.2.3,4" }, { min: "1 2" }, { min: "200,50", max: "200" },
+  ]) {
+    const filters = parseFilters(query);
+    assert.ok(rangeError(filters));
+    assert.equal((await searchConcesiones(filters)).total, 0);
+    assert.equal((await searchConvocatorias(filters)).total, 0);
+  }
+  const valid = parseFilters({ desde: "2020-02-29", hasta: "2020-02-29", min: "-1.000", max: "0" });
+  assert.equal(rangeError(valid), null);
+  for (const text of ["1.250,50", "1 250,50", "1250,50", "1250.50"]) assert.equal(amountParam(text), 1250.5);
+  assert.equal(amountParam("0,01"), 0.01);
+  assert.equal(amountParam("-1.000"), -1000);
 });

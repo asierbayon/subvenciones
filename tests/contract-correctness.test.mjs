@@ -12,7 +12,7 @@ test('minor contract totals and means use the accumulated amount', () => {
 test('pagination accepts pages beyond 400 and rejects invalid offsets', () => {
   assert.equal(parsePageNumber('401'), 401);
   assert.equal(parsePageNumber('1391'), 1391);
-  for (const value of ['-1', '1.5', '123abc', '999999999999999999']) assert.equal(parsePageNumber(value), 1);
+  for (const value of ['-1', '1.5', '123abc', '0x10', '2e3', '999999999999999999']) assert.equal(parsePageNumber(value), 1);
 });
 
 test('grant and convocatoria matches include all actual evidence and exclude unrelated dates', () => {

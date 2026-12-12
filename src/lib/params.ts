@@ -106,23 +106,32 @@ export const isoDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
   }
-  return value;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
 };
 
 export const amountParam = (value: string) => {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return null;
+  const text = value.trim();
+  // Spanish thousands separators and decimal commas, plus ungrouped
+  // decimal points for links. Preserve the existing 1.000 = 1000 convention.
+  const grouped = /^[+-]?\d{1,3}([.\s])\d{3}(?:\1\d{3})*(?:,\d+)?$/.test(text);
+  if (!grouped && !/^[+-]?(?:\d+|\d*[.,]\d+)$/.test(text)) return null;
+  const normalized = grouped ? text.replace(/[.\s]/g, "") : text;
+  const number = Number(normalized.replace(",", "."));
+  return Number.isFinite(number) ? number : null;
+};
+
+export const rangeError = (filters: Filters) => {
+  const { desde, hasta, importeMin, importeMax } = filters;
+  if ((desde && !isoDate(desde)) || (hasta && !isoDate(hasta))) {
+    return "Revisa las fechas. Usa el formato AAAA-MM-DD.";
   }
-  let normalized = trimmed.replace(/\s/g, "");
-  if (normalized.includes(",")) {
-    normalized = normalized.replace(/\./g, "").replace(",", ".");
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(normalized)) {
-    normalized = normalized.replace(/\./g, "");
+  if (desde && hasta && desde > hasta) return "La fecha inicial debe ser anterior o igual a la final.";
+  const min = amountParam(importeMin);
+  const max = amountParam(importeMax);
+  if ((importeMin && min === null) || (importeMax && max === null)) {
+    return "Revisa los importes. Escribe solo la cifra, por ejemplo 1.250,50.";
   }
-  const parsed = Number(normalized);
-  if (!Number.isFinite(parsed)) {
-    return null;
-  }
-  return parsed;
+  if (min !== null && max !== null && min > max) return "El importe mínimo no puede superar el máximo.";
+  return null;
 };

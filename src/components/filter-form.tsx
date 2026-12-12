@@ -2,7 +2,7 @@ import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { CleanGetForm } from "@/components/clean-get-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
-import { toQuery, type Filters } from "@/lib/params";
+import { rangeError, toQuery, type Filters } from "@/lib/params";
 import type { Facets } from "@/lib/queries";
 import { formatInstrumentLabel } from "@/lib/instrument-label";
 import { compareCcaa } from "@/lib/utils";
@@ -52,6 +52,7 @@ export const FilterForm = ({
   defaultSort = "fecha",
 }: FilterFormProps) => {
   const territorios = [...facets.ccaa].sort(compareCcaa);
+  const error = showFechas || showImporte ? rangeError(filters) : null;
   const keepsSort = filters.sort !== defaultSort;
   const keepsAscending = filters.dir === "asc";
   const active: { label: string; title?: string; patch: Partial<Filters> }[] = [];
@@ -92,7 +93,8 @@ export const FilterForm = ({
         <input key={key} type="hidden" name={key} value={value} />
       ))}
       {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={`${action}${toQuery(filters,{...item.patch,page:1},defaultSort)}`} title={item.title ?? item.label} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-line bg-subtle px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap text-ink" aria-label={`Quitar filtro ${item.label}`}><span className="min-w-0 truncate">{item.label}</span><span aria-hidden="true">×</span></a>)}</div> : null}
-      <details className="group rounded-lg border border-ink bg-elev">
+      {error && <p role="alert" className="mb-3 text-sm font-semibold text-terra">{error}</p>}
+      <details open={error ? true : undefined} className="group rounded-lg border border-ink bg-elev">
         <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 text-[15px] font-bold hover:text-accent [&::-webkit-details-marker]:hidden">
           <SlidersHorizontal aria-hidden="true" size={18} className="text-accent" />
           Filtros{active.length ? ` (${active.length})` : ""}

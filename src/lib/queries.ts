@@ -1,6 +1,6 @@
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asOptionalString, asString, getDb } from "@/lib/db";
-import { amountParam, isoDate, type Direction, type Filters, type Vista } from "@/lib/params";
+import { amountParam, isoDate, rangeError, type Direction, type Filters, type Vista } from "@/lib/params";
 import { fold } from "@/lib/utils";
 import { redactPersonalIdentifiers, safePublicUrl } from "@/lib/redact-identifiers";
 
@@ -374,7 +374,7 @@ export const searchConvocatorias = async (
   pageSize = PAGE_SIZE,
 ): Promise<Page<Convocatoria>> => {
   const fts = toFts(filters.q);
-  if (filters.q && !fts) return emptyPage(pageSize);
+  if ((filters.q && !fts) || rangeError(filters)) return emptyPage(pageSize);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
   if (filters.ccaa) {
@@ -445,7 +445,7 @@ export const searchConcesiones = async (
   pageSize = PAGE_SIZE,
 ): Promise<Page<Concesion>> => {
   const fts = toFts(filters.q);
-  if (filters.q && !fts) return emptyPage(pageSize);
+  if ((filters.q && !fts) || rangeError(filters)) return emptyPage(pageSize);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
   if (filters.ccaa) {
