@@ -8,6 +8,14 @@ Visor en español para leer la [Base de Datos Nacional de Subvenciones](https://
 
 No sustituye al portal oficial. Sirve para buscar, filtrar y cruzar el extracto que ese repositorio publicó cuando la BDNS todavía no dejaba descargar el conjunto completo.
 
+## Aviso legal, privacidad y rectificaciones
+
+Las páginas `/aviso-legal` y `/privacidad` funcionan aunque falte el índice. El titular y el correo público se mantienen en `src/components/legal-page.tsx`. Revisa la información publicada cuando cambien los proveedores, las fuentes o los criterios de conservación.
+
+Antes de publicar, comprueba el ámbito de la [LSSI y los datos del artículo 10](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758#a10) según el establecimiento y la actividad económica del titular. Documenta la ponderación del interés legítimo, la información a las personas que figuran en las fuentes, las condiciones aplicables a datos que revelen opiniones políticas y si procede una evaluación de impacto según el [RGPD](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32016R0679). Contrasta los plazos de los registros de acceso, la región y la retención de Umami con la configuración real.
+
+Al recibir una solicitud, distingue los errores del archivo de los de origen. Revisa sin demora si se aplica el [derecho de rectificación](https://www.boe.es/eli/es/lo/1984/03/26/2/con). Comprueba también las vistas previas, las exportaciones y las cachés afectadas. Si el error procede de una importación, evita que vuelva a aparecer al reconstruir el índice.
+
 ## Analítica
 
 Umami Cloud solo se carga con consentimiento previo en producción en `pagastu.es` y `www.pagastu.es`. El visitante puede cambiar su elección en `/privacidad#cookies`. La preferencia local tiene una validez de 180 días. Se respeta Do Not Track. Antes de cada envío se vuelve a comprobar el permiso y solo se incluyen el identificador del sitio, el dominio y la sección. Con `pnpm dev` no se carga el script.

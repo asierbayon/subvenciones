@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SetupNeeded } from "@/components/setup-needed";
+import { AlertBanner } from "@/components/alert-banner";
 import { CaseExport } from "@/components/case-export";
 import { CaseSummary, Evidence } from "./evidence";
 import { guard } from "@/lib/db";
@@ -64,6 +65,12 @@ const CasePage = async ({ params, searchParams }: Props) => {
             </details>
           : <p className="mt-3 max-w-3xl leading-snug text-muted sm:text-lg">{String(subject)}</p>)}
       </header>
+      <AlertBanner title="Pista de investigación">
+        Este cruce no demuestra una irregularidad. Comprueba las identidades, fechas e importes en los documentos originales.
+        Antes de compartir el archivo, revisa los datos personales y las{" "}
+        <Link className="underline underline-offset-2" href="/aviso-legal#reutilizacion">condiciones de reutilización</Link>.{" "}
+        <Link className="font-semibold underline underline-offset-2" href="/aviso-legal#rectificaciones">Comunicar un error</Link>
+      </AlertBanner>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-10">
         <section aria-label="Resumen" className="min-w-0 rounded-lg border border-ink bg-elev p-5 shadow-[3px_3px_0_var(--ink)] sm:p-7">
           {selected ? <LeadSummary selected={selected} /> : <CaseSummary data={loaded} />}

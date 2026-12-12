@@ -310,7 +310,7 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
         id="puertas-giratorias"
         title="¿Cuándo aparece el nombre del cargo en la empresa?"
         methodology={METHODOLOGY}
-        note="La identidad está sin confirmar. Algunas fechas de cese son estimadas. Los importes corresponden a la empresa."
+        note="La identidad está sin confirmar. Algunas fechas de cese son estimadas. Los importes corresponden a la empresa. La coincidencia no acredita una incompatibilidad."
       >
         Buscamos posibles puertas giratorias comparando nombres de cargos públicos con nombramientos en empresas que recibieron ayudas o contratos.{" "}
         {filters.tipo === "despues" ? "El anuncio mercantil se publicó tras la fecha de cese que usamos como referencia."

@@ -70,8 +70,11 @@ const Ficha = ({ ficha }: { ficha: RegistroFicha }) => {
         <Badge tone={ficha.confianza === "alta" ? "accent" : "neutral"}>{confianzaLabel(ficha.confianza)}</Badge>
       </div>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-        El BORME identifica a la sociedad por el nombre y la hoja registral. La coincidencia no acredita su identidad
-        fiscal. Datos de la Agencia Estatal Boletín Oficial del Estado, de 2016 a 2023.
+        Basado en datos de la <a href="https://www.boe.es" className={linkClass}>Agencia Estatal Boletín Oficial del Estado</a>{" "}
+        (BORME, 2016–2023). El boletín identifica a la sociedad por el nombre y la hoja registral, no por el NIF.
+        El cruce por nombre puede confundir sociedades y los cargos pueden haber cambiado.
+        Comprueba los anuncios originales antes de atribuir un cargo a una persona.{" "}
+        <Link prefetch={false} href="/aviso-legal#rectificaciones" className={linkClass}>Comunicar un error</Link>
       </p>
       {ficha.senales.length > 0 ? (
         <p className="mt-3 text-sm">

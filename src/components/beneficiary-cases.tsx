@@ -55,7 +55,7 @@ export const BeneficiaryCases = async ({ id }: { id: number }) => {
     <section className="min-w-0" aria-labelledby="casos">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="casos" className="flex items-center gap-3 text-2xl font-extrabold sm:text-3xl">
-          Casos atribuibles
+          Pistas de investigación
           <span className="rounded-md bg-accent-soft px-2 py-1 font-mono text-base leading-none text-accent">{formatNumber(page.total)}</span>
         </h2>
         {page.total > 0 && (
@@ -64,7 +64,7 @@ export const BeneficiaryCases = async ({ id }: { id: number }) => {
           </Link>
         )}
       </div>
-      <p className="mt-2 text-sm text-muted">Consulta los patrones y las fuentes de cada caso. Los importes de contratos y concesiones se muestran por separado.</p>
+      <p className="mt-2 text-sm text-muted">Los patrones detectados no demuestran una irregularidad. Los importes de contratos y concesiones se muestran por separado.</p>
       <BeneficiaryCaseList rows={page.rows} />
     </section>
   );

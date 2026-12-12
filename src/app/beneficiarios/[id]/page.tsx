@@ -50,15 +50,16 @@ const VinculoBlock = ({ rows }: { rows: VinculoAlert[] }) => {
     return null;
   }
   return (
-    <section className="mt-10" aria-label="Vínculos políticos">
+    <section className="mt-10" aria-label="Coincidencias de nombre con cargos públicos">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl font-bold tracking-tight text-ink">Vínculos políticos</h2>
+        <h2 className="font-display text-xl font-bold tracking-tight text-ink">Coincidencias de nombre con cargos públicos</h2>
         <Link href="/alertas/vinculos" className={`${linkClass} text-sm`}>
-          Ver todos los vínculos
+          Ver todas las coincidencias
         </Link>
       </div>
       <AlertBanner>
-        Coincidencia por nombre con un cargo público del organismo concedente. Puede haber homónimos y las fechas societarias pueden ser desconocidas.
+        Puede haber homónimos y las fechas societarias pueden ser desconocidas. La coincidencia no acredita que el cargo interviniera en la concesión.{" "}
+        <Link className={linkClass} href="/aviso-legal#rectificaciones">Comunicar un error</Link>
       </AlertBanner>
       <ul className="grid gap-4">
         {rows.map((alert) => (
@@ -93,7 +94,7 @@ const VinculoBlock = ({ rows }: { rows: VinculoAlert[] }) => {
               }
             >
               <AlertFlow
-                connector="Mismo órgano"
+                connector="Coincidencia de nombre"
                 connectorTone="terra"
                 left={{
                   eyebrow: "Cargo público",

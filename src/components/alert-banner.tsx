@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { indicators, type Indicator } from "@/lib/indicators";
 import { AlertTriangle, ChevronRight, Info } from "lucide-react";
 
@@ -57,6 +58,9 @@ export const IndicatorIntro = ({ id, title, children, note, methodology }: Indic
           ))}
         </dl>
       </details>
+      <Link prefetch={false} href="/aviso-legal#rectificaciones" className="font-semibold text-accent underline-offset-4 hover:underline">
+        Comunicar un error
+      </Link>
     </div>
   </header>
 );

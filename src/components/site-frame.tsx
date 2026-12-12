@@ -21,7 +21,17 @@ const Credits = () => (
           <Link className="hover:text-accent" href="/metodologia">Metodología</Link>
           <Link className="hover:text-accent" href="/fuentes">Fuentes</Link>
           <Link className="hover:text-accent" href="/calidad">Calidad de datos</Link>
-          <Link prefetch={false} className="hover:text-accent" href="/privacidad#cookies">Privacidad y cookies</Link>
+        </nav>
+      </div>
+      <div className="mt-6 border-y border-line py-5 text-sm leading-relaxed">
+        <p>
+          <strong>PagasTú.es es un proyecto independiente.</strong> Una concesión no acredita un pago
+          y una alerta no demuestra una irregularidad. Contrasta los datos con los documentos oficiales.
+        </p>
+        <nav aria-label="Información legal" className="mt-3 flex flex-wrap gap-x-6 gap-y-2 font-bold text-accent underline-offset-4">
+          <Link prefetch={false} className="hover:underline" href="/aviso-legal">Aviso legal</Link>
+          <Link prefetch={false} className="hover:underline" href="/privacidad#cookies">Privacidad y cookies</Link>
+          <Link prefetch={false} className="hover:underline" href="/aviso-legal#rectificaciones">Contacto y rectificaciones</Link>
         </nav>
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted">
@@ -35,6 +45,9 @@ const Credits = () => (
         </a>{" "}y en el archivo histórico de{" "}
         <a className="underline underline-offset-4 hover:text-accent" href="https://github.com/JaimeObregon/subvenciones">
           Jaime Obregón
+        </a>. Basado en datos de la{" "}
+        <a className="underline underline-offset-4 hover:text-accent" href="https://www.boe.es">
+          Agencia Estatal Boletín Oficial del Estado
         </a>.
         {process.env.FARO_BUILD_SHA && <span className="ml-2 font-mono text-xs">Revisión {process.env.FARO_BUILD_SHA.slice(0, 8)}</span>}
       </p>

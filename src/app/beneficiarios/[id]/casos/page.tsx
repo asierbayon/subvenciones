@@ -36,7 +36,7 @@ const Page = async ({ params, searchParams }: {
       </Link>
       <PageIntro eyebrow="Casos del beneficiario" title={loaded.beneficiary.beneficiario.nombre}>
         {cases ? (
-          <p>{formatNumber(cases.total)} {cases.total === 1 ? "caso" : "casos"} con patrones observados y fuentes relacionadas.</p>
+          <p>{formatNumber(cases.total)} {cases.total === 1 ? "caso" : "casos"} con patrones observados y fuentes relacionadas. Una alerta no demuestra una irregularidad.</p>
         ) : <p>Los casos deben actualizarse antes de consultarlos.</p>}
       </PageIntro>
       {cases && <BeneficiaryCaseList rows={cases.rows} />}
