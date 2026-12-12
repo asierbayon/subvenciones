@@ -55,6 +55,8 @@ test("punctuation-only searches match no issuers and linked contract evidence is
   `);
   const result = await listContratos(parseAlertFilters({ organismo: "avila" }));
   assert.equal(result.total, 1);
+  const last = await listContratos(parseAlertFilters({ organismo: "avila", page: "999" }));
+  assert.deepEqual(last.alerts, result.alerts);
   const [piece] = result.alerts[0].piezas;
   assert.doesNotMatch(piece.expediente, /12345678/);
   assert.doesNotMatch(piece.titulo, /12345678/);

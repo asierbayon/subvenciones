@@ -1,3 +1,4 @@
+import { pageOffset } from "@/lib/page-number";
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { ALERT_PAGE_SIZE, alertAuthorityPrefix, parseAlertFilters, type AlertFilters, type AlertSearch } from "@/lib/alerts";
@@ -122,7 +123,7 @@ export const listSociedades = async (filters: AlertFilters, includeVehicles = fa
       .prepare(
         `SELECT * FROM alert_borme_sociedad ${where} ORDER BY importe DESC, id DESC LIMIT ? OFFSET ?`,
       )
-      .all(...base.params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+      .all(...base.params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
     return { total, rows };
   };
   let total = 0;
@@ -230,7 +231,7 @@ export const listVinculos = async (filters: AlertFilters) => {
     .prepare(
       `SELECT * FROM alert_borme_vinculo ${where} ORDER BY n_beneficiarios DESC, importe DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ids = rows.map((row) => asNumber(row.id));
   const miembros = new Map<number, VinculoMiembro[]>();
   if (ids.length > 0) {

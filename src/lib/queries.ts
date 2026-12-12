@@ -1,3 +1,4 @@
+import { resultPage } from "@/lib/page-number";
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asOptionalString, asString, getDb } from "@/lib/db";
 import { amountParam, isoDate, rangeError, type Direction, type Filters, type Vista } from "@/lib/params";
@@ -294,9 +295,6 @@ const pushFilter = (
 
 const orderBy = (expr: string, dir: Direction, idExpr: string) =>
   `${expr} ${directionSql(dir)}, ${idExpr} DESC`;
-
-const resultPage = (requested: number, total: number, pageSize: number) =>
-  Math.min(requested, Math.max(1, Math.ceil(total / pageSize)));
 
 const emptyPage = <T,>(pageSize: number): Page<T> => ({
   rows: [],

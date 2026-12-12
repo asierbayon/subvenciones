@@ -1,7 +1,7 @@
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
-import { parsePageNumber } from "@/lib/page-number";
+import { pageOffset, parsePageNumber } from "@/lib/page-number";
 import { grantPatternExplanation, politicalNameExplanation } from "@/lib/evidence-quality";
 
 export const ALERT_PAGE_SIZE = 15;
@@ -184,9 +184,9 @@ export const listConcentracion = async (filters: AlertFilters) => {
   );
   const rows = db
     .prepare(
-      `SELECT * FROM alert_concentracion ${where} ORDER BY alerta DESC, hhi DESC, importe DESC LIMIT ? OFFSET ?`,
+      `SELECT * FROM alert_concentracion ${where} ORDER BY alerta DESC, hhi DESC, importe DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ccaa = (
     db.prepare("SELECT DISTINCT ccaa FROM alert_concentracion WHERE anio = 0 ORDER BY ccaa").all() as {
       ccaa: string;
@@ -249,9 +249,9 @@ export const listRecurrentes = async (filters: AlertFilters) => {
   );
   const rows = db
     .prepare(
-      `SELECT r.* ${from} ${where} ORDER BY r.n_anios DESC, r.importe DESC LIMIT ? OFFSET ?`,
+      `SELECT r.* ${from} ${where} ORDER BY r.n_anios DESC, r.importe DESC, r.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, (filters.pagina - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.pagina, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ids = rows.map((row) => asNumber(row.id));
   const years = new Map<number, number[]>();
   if (ids.length > 0) {
@@ -328,9 +328,9 @@ export const listCalendario = async (filters: AlertFilters) => {
   );
   const rows = db
     .prepare(
-      `SELECT * FROM alert_calendario ${where} ORDER BY n DESC, importe DESC LIMIT ? OFFSET ?`,
+      `SELECT * FROM alert_calendario ${where} ORDER BY n DESC, importe DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const mapped: CalendarioRow[] = rows.map((row) => ({
     id: asNumber(row.id),
     tipo: asString(row.tipo),
@@ -384,8 +384,8 @@ export const listOutliers = async (filters: AlertFilters) => {
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_outlier ${where}`).get(...params) as { n: number }).n);
   const rows = db
-    .prepare(`SELECT * FROM alert_outlier ${where} ORDER BY zeta DESC LIMIT ? OFFSET ?`)
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .prepare(`SELECT * FROM alert_outlier ${where} ORDER BY zeta DESC, id DESC LIMIT ? OFFSET ?`)
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ccaa = (db.prepare("SELECT DISTINCT ccaa FROM alert_outlier ORDER BY ccaa").all() as { ccaa: string }[]).map(
     (row) => row.ccaa,
   );
@@ -435,8 +435,8 @@ const listSimpleAlert = (
   const where = `WHERE ${clauses.join(" AND ")}`;
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM ${table} ${where}`).get(...params) as { n: number }).n);
   const rows = db
-    .prepare(`SELECT * FROM ${table} ${where} ORDER BY ${metric} DESC LIMIT ? OFFSET ?`)
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .prepare(`SELECT * FROM ${table} ${where} ORDER BY ${metric} DESC, id DESC LIMIT ? OFFSET ?`)
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ccaa = (db.prepare(`SELECT DISTINCT ccaa FROM ${table} ORDER BY ccaa`).all() as { ccaa: string }[]).map(
     (row) => row.ccaa,
   );
@@ -477,8 +477,8 @@ export const listDirecta = async (filters: AlertFilters) => {
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_directa ${where}`).get(...params) as { n: number }).n);
   const rows = db
-    .prepare(`SELECT * FROM alert_directa ${where} ORDER BY cuota DESC, n_directa DESC LIMIT ? OFFSET ?`)
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .prepare(`SELECT * FROM alert_directa ${where} ORDER BY cuota DESC, n_directa DESC, id DESC LIMIT ? OFFSET ?`)
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ccaa = (db.prepare("SELECT DISTINCT ccaa FROM alert_directa ORDER BY ccaa").all() as { ccaa: string }[]).map(
     (row) => row.ccaa,
   );
@@ -512,7 +512,7 @@ export const listFraccionamiento = async (filters: AlertFilters) => {
     .prepare(
       `SELECT * FROM alert_fraccion ${where} ORDER BY puntuacion DESC, importe_suma DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ids = rows.map((row) => asNumber(row.id));
   const itemsByAlert = new Map<number, FraccionItem[]>();
   if (ids.length > 0) {
@@ -709,7 +709,7 @@ export const listVinculos = async (filters: AlertFilters) => {
     .prepare(
       `SELECT * FROM alert_vinculo ${where} ORDER BY confianza DESC, importe_suma DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const grouped = vinculoItems(
     db,
     rows.map((row) => asNumber(row.id)),

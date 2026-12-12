@@ -1,3 +1,4 @@
+import { pageOffset } from "@/lib/page-number";
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { ALERT_PAGE_SIZE, alertAuthorityPrefix, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
@@ -235,14 +236,14 @@ export const listContratos = async (filters: AlertFilters) => {
     try {
       rows = db
         .prepare(`SELECT * FROM alert_contrato ${where} ${alertOrder} LIMIT ? OFFSET ?`)
-        .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+        .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
     } catch (error) {
       if (!isMissingColumn(error)) {
         throw error;
       }
       rows = db
         .prepare(`SELECT * FROM alert_contrato ${where} ${alertOrderLegacy} LIMIT ? OFFSET ?`)
-        .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+        .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
     }
     const alerts = rows.map(mapAlert);
     const ids = alerts.map((alert) => alert.id);

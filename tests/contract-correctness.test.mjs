@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { contractEvidenceIds, minorContractAmounts } from '../src/lib/contract-evidence.ts';
-import { parsePageNumber } from '../src/lib/page-number.ts';
+import { parsePageNumber, pageOffset, resultPage } from '../src/lib/page-number.ts';
 
 test('minor contract totals and means use the accumulated amount', () => {
   assert.deepEqual(minorContractAmounts(72000, 6), { total: 72000, average: 12000 });
@@ -28,4 +28,11 @@ test('grant and convocatoria matches include all actual evidence and exclude unr
   assert.deepEqual(db.prepare(contractEvidenceIds('convocatoria')).all(42).map(x => x.id), [1]);
   assert.deepEqual(db.prepare(contractEvidenceIds('grant')).all(101), []);
   db.close();
+});
+
+test('page numbering and SQL offsets agree on the last page, including empty lists', () => {
+  for (const [total, page, offset] of [[0, 1, 0], [15, 1, 0], [16, 2, 15], [30, 2, 15]]) {
+    assert.equal(resultPage(999, total, 15), page);
+    assert.equal(pageOffset(999, total, 15), offset);
+  }
 });

@@ -1,3 +1,4 @@
+import { pageOffset } from "@/lib/page-number";
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { ALERT_PAGE_SIZE, alertAuthorityPrefix, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
@@ -193,7 +194,7 @@ export const listPuertas = async (filters: AlertFilters) => {
     .prepare(
       `SELECT * FROM alert_puerta ${where} ORDER BY puntuacion DESC, importe_mandato DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, (filters.page - 1) * ALERT_PAGE_SIZE) as Record<string, SQLOutputValue>[];
+    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const ids = rows.map((row) => asNumber(row.id));
   const grouped = new Map<number, PuertaItem[]>();
   if (ids.length > 0) {

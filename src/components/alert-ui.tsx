@@ -1,3 +1,4 @@
+import { pageOffset } from "@/lib/page-number";
 import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { ExternalLink } from "@/components/facts";
@@ -314,7 +315,7 @@ export const AlertResultsBar = ({
   plural = "resultados",
   extra,
 }: AlertResultsBarProps) => {
-  const from = total === 0 || shown === 0 ? 0 : (page - 1) * pageSize + 1;
+  const from = total === 0 || shown === 0 ? 0 : pageOffset(page, total, pageSize) + 1;
   const to = total === 0 || shown === 0 ? 0 : Math.min(total, from + shown - 1);
   const noun = total === 1 ? singular : plural;
 
