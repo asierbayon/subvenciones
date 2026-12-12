@@ -1,4 +1,3 @@
-import { FindingHighlights } from "@/components/finding-links";
 import Link from "next/link";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { CleanGetForm } from "@/components/clean-get-form";
@@ -27,6 +26,12 @@ const InvestigationTabs = ({ active, detector }: { active: string; detector?: st
   }))} />
 );
 
+const ArchiveLink = () => (
+  <Link href="/alertas/hallazgos" prefetch={false} className="mt-5 inline-block text-sm text-accent underline underline-offset-4">
+    Ver cruces del archivo
+  </Link>
+);
+
 const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) => {
   const params = await searchParams;
   const scope=first(params.scope);
@@ -41,7 +46,6 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
             <p>Las pistas destacadas aún no están disponibles. Consulta qué patrones busca PagasTú.es y qué fuentes necesitas para comprobarlos.</p>
           </PageIntro>
           {discovery !== "missing" && <InvestigationTabs active="discover" />}
-          <FindingHighlights />
           <div className="grid gap-4 md:grid-cols-3">
             {[
               ["01", "Subvenciones", "Compara importes, fechas de concesión y concentración de las ayudas."],
@@ -56,6 +60,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
               </Link>
             ))}
           </div>
+          {discovery === null && <ArchiveLink />}
           {discovery === "missing" && <p className="mt-6 text-sm text-muted">Para ver los expedientes, <Link className="text-accent underline" href="/concesiones">prepara el índice local de subvenciones</Link>.</p>}
         </>
       );
@@ -64,7 +69,6 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     const active=[discovery.filters.q,kindLabel,discovery.filters.sort==='recent'?'Fecha más reciente':''].filter(Boolean);
     return <><PageIntro eyebrow="Investigaciones" title="Aquí hay hilo del que tirar."><p>¿Por qué crece la cuota de una entidad? ¿Qué hay detrás de varios expedientes casi idénticos? Abre cada pista y contrasta los documentos.</p></PageIntro>
       <InvestigationTabs active="discover" />
-      {!active.length && discovery.page === 1 && <FindingHighlights />}
       <section className="min-w-0" aria-labelledby="pistas-destacadas">
       <h2 id="pistas-destacadas" className="font-display text-xl font-bold">Pistas destacadas</h2>
       <p className="mt-1 mb-4 text-sm text-muted">Patrones en subvenciones, contratos y registros. Una coincidencia por sí sola no demuestra una irregularidad.</p>
@@ -96,7 +100,9 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
       </div>
       {active.length?<p className="mt-2 text-xs text-muted">Filtros activos: {active.join(' · ')} · <Link href="/alertas" className="text-accent underline">Limpiar</Link></p>:null}
       <DiscoveryList key={`${discovery.filters.kind}:${discovery.filters.q}:${discovery.filters.sort}:${discovery.page}`} initial={discovery}/>
-      <details className="mt-6 text-sm text-muted"><summary className="cursor-pointer text-accent">Cómo se eligen estas pistas</summary><p className="mt-2">Las comparaciones de cuota exigen que aumente el importe del destinatario, al menos tres concesiones y tres destinatarios en ambos años, y que el total posterior conserve al menos la mitad del anterior. Para destacar primero se piden cinco destinatarios y al menos el 70 % del total anterior. Los expedientes se comparan por títulos en ventanas de hasta 90 días con al menos dos fechas diferentes; las fechas pueden ser de publicación o adjudicación. Las pistas registrales enlazan concesiones concretas con fechas recogidas en un extracto y una coincidencia por nombre.</p><p className="mt-2">Se alternan familias y se reduce la repetición de una entidad o un organismo. Se sitúan después los títulos que sugieren gastos rutinarios o se repiten entre varias contrapartes, los NIF de clasificación fiscal pública y las convocatorias que mencionan creación, empleo o COVID. El NIF no acredita titularidad. Las fechas, identidades y fuentes pueden necesitar comprobación; el orden es editorial y no es una medida de riesgo.</p></details><p className="mt-4 text-xs text-muted">El histórico de concesiones de Jaime Obregón abarca de 2018 a marzo de 2022. El archivo incorpora datos de la API de la BDNS desde 2022. La cobertura varía según el indicador.</p></section></>;
+      <details className="mt-6 text-sm text-muted"><summary className="cursor-pointer text-accent">Cómo se eligen estas pistas</summary><p className="mt-2">Las comparaciones de cuota exigen que aumente el importe del destinatario, al menos tres concesiones y tres destinatarios en ambos años, y que el total posterior conserve al menos la mitad del anterior. Para destacar primero se piden cinco destinatarios y al menos el 70 % del total anterior. Los expedientes se comparan por títulos en ventanas de hasta 90 días con al menos dos fechas diferentes; las fechas pueden ser de publicación o adjudicación. Las pistas registrales enlazan concesiones concretas con fechas recogidas en un extracto y una coincidencia por nombre.</p><p className="mt-2">Se alternan familias y se reduce la repetición de una entidad o un organismo. Se sitúan después los títulos que sugieren gastos rutinarios o se repiten entre varias contrapartes, los NIF de clasificación fiscal pública y las convocatorias que mencionan creación, empleo o COVID. El NIF no acredita titularidad. Las fechas, identidades y fuentes pueden necesitar comprobación; el orden es editorial y no es una medida de riesgo.</p></details><p className="mt-4 text-xs text-muted">El histórico de concesiones de Jaime Obregón abarca de 2018 a marzo de 2022. El archivo incorpora datos de la API de la BDNS desde 2022. La cobertura varía según el indicador.</p>
+      {!active.length && discovery.page === 1 && <ArchiveLink />}
+      </section></>;
   }
   const loaded = await guard(() => listCases(parsePageNumber(first(params.page)), first(params.detector), undefined, first(params.scope)));
   if (loaded === "missing") return <SetupNeeded section="Investigaciones" />;
