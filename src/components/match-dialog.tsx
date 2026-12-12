@@ -19,7 +19,10 @@ export function MatchDialog({ title, actionLabel = "Detalles", summary, children
       <button
         type="button"
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          dialog.current?.showModal();
+          dialog.current?.scrollTo(0, 0);
+        }}
         className="grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-x-2 rounded-b-xl border-t border-line bg-subtle/50 px-4 py-3 text-left transition-colors hover:bg-highlight sm:px-5"
       >
         {summary}
