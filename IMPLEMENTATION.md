@@ -73,6 +73,7 @@ Validated restoration: 3,794,474 distinct grant IDs / 3,810,368 source observati
 
 ## Production runbook
 
+- Keep the rate limiter in the request path. Run `/usr/bin/node /opt/faro-releases/<sha>/server.mjs` with `NODE_ENV=production`, `LISTEN_HOST=127.0.0.1` and `PORT=43123`. Direct `next start` bypasses the limiter. Use the same entry point with a different port for staging.
 - The service runs an immutable archive in `/opt/faro-releases/<sha>`. `/etc/systemd/system/faro.service.d/release.conf` selects the release; `db.conf` selects `BDNS_DB`. Pulling Git in `/opt/faro` no longer changes the running application.
 - Build the pinned archive without an external `data` directory symlink: Turbopack's CSS scanner follows that link outside its roots. Add a pipeline data link only after the build succeeds. Application reads use the explicit `BDNS_DB` path.
 - Supply the same full commit as `FARO_BUILD_SHA` at build and runtime. Rebuild and validate on an isolated SQLite copy, with a single writer. Use SQLite backup for a WAL database, never copy only its main file while it is being written.

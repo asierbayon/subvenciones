@@ -482,6 +482,24 @@ docker build -t pagastu .
 docker run --rm -p 43123:43123 pagastu
 ```
 
+### Límite de solicitudes
+
+Usa `pnpm start` también en el servicio de producción. Arranca `server.mjs`, que aplica el límite antes de que Next.js consulte SQLite o genere una imagen. Tanto `next start` como `pnpm dev` omiten este control. Con Caddy en el mismo servidor, define `LISTEN_HOST=127.0.0.1` para que solo se pueda acceder al puerto de la aplicación desde el propio servidor.
+
+Cada dirección IPv4 o red IPv6 /64 tiene tres cupos independientes. La ráfaga es la capacidad inicial y máxima de cada cupo. La capacidad se recupera de forma continua.
+
+| Solicitudes que llegan al servidor | Ráfaga | Recuperación por minuto |
+| --- | ---: | ---: |
+| Búsquedas (`/buscar`) e imágenes para compartir (`/og/`) | 10 | 30 |
+| Páginas, precargas, optimización de imágenes y demás rutas | 40 | 120 |
+| Archivos de `/_next/static/`, ilustraciones WebP e iconos del sitio | 150 | 1200 |
+
+Al agotar un cupo, el servidor devuelve HTTP 429 con `Retry-After` en segundos y `Cache-Control: private, no-store`. Los contadores viven en la memoria de cada proceso y se reinician con él. Los archivos que sirve Vercel directamente quedan fuera de estos límites.
+
+Por defecto, el servidor usa la IP de la conexión. Solo acepta la última dirección de `X-Forwarded-For` si la conexión viene de `RATE_LIMIT_TRUSTED_PROXY` (por defecto, `127.0.0.1` para Caddy local). Para acceso directo sin proxy, define la variable vacía. Si Caddy está en otro contenedor, indica su IP exacta y restringe el acceso al puerto de la aplicación.
+
+Con Vercel delante de Caddy, comprueba que dos visitantes de redes distintas llegan con IP distintas. Si Caddy solo ve la IP de salida de Vercel, ambos comparten cupo. Configura [los proxies de confianza de Caddy](https://caddyserver.com/docs/caddyfile/options#trusted-proxies) solo para orígenes verificados, activa `trusted_proxies_strict` y usa `header_up X-Forwarded-For {client_ip}` dentro de `reverse_proxy`. Si no puedes verificar el origen, conserva la IP de la conexión y aplica también límites en Vercel.
+
 ## Actualizar desde el repositorio de origen
 
 ```bash
