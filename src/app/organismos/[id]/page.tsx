@@ -1,29 +1,94 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageIntro,SetupNeeded } from "@/components/setup-needed";
-import { Fact } from "@/components/facts";
-import { guard } from "@/lib/db";
-import { getAuthority } from "@/lib/authority";
-import { parsePageNumber } from "@/lib/page-number";
+import { ArrowRight } from "lucide-react";
 import { InstrumentBadge } from "@/components/instrument-badge";
-import { formatDate,formatEuro,formatNumber } from "@/lib/format";
+import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { getAuthority } from "@/lib/authority";
+import { guard } from "@/lib/db";
+import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
+import { parsePageNumber } from "@/lib/page-number";
+import type { SearchParams } from "@/lib/params";
+import { AuthorityPager } from "../shared";
+import { Overview, type Profile } from "./overview";
 
 export const metadata = { title: "Ficha del organismo" };
 
-const Page = async ({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}) => {
-  const key=(await params).id;if(!/^[a-f0-9]{64}$/.test(key))notFound();const p=await searchParams;
-  const first=(v:string|string[]|undefined)=>Array.isArray(v)?v[0] ?? "":v ?? "";
-  const data=await guard(()=>getAuthority(key,first(p.tab),parsePageNumber(first(p.page))));
-  if(data==='missing')return <SetupNeeded />;
-  if(!data)return <PageIntro eyebrow="Organismo" title="Estadísticas pendientes"><p>Esta ficha requiere la agregación por organismo exacto.</p></PageIntro>;
-  if(data.missing)notFound();const a=data.authority;
-  const href=(tab:string,n=1)=>`/organismos/${key}?tab=${tab}${n>1?`&page=${n}`:''}`;
-  return <><PageIntro eyebrow="Organismo registrado" title={a.name}><p>{[a.administration,a.department,a.body].filter(Boolean).join(' · ')}</p></PageIntro>
-    <p className="mb-4 text-sm text-muted">Esta ficha usa la combinación exacta de administración, departamento y órgano del volcado. Los nombres iguales de otras administraciones no se suman.</p>
-    <dl className="grid gap-3 sm:grid-cols-3"><Fact label="Subvenciones concedidas" value={`${formatNumber(a.cashCount)} · ${formatEuro(a.cash)}`}/><Fact label="Garantías nominales" value={`${formatNumber(a.guaranteeCount)} · ${formatEuro(a.guarantee)}`}/><Fact label="Convocatorias" value={formatNumber(a.calls)}/><Fact label="Beneficiarios" value={formatNumber(a.beneficiaries)}/><Fact label="Otros instrumentos" value={formatNumber(a.otherCount)}/><Fact label="Periodo de concesiones" value={`${formatDate(a.from)} – ${formatDate(a.to)}`}/></dl>
-    <section className="mt-8"><h2 className="font-display text-lg font-bold">Concentración descriptiva</h2><p className="mt-1 text-sm text-muted">Hasta cinco beneficiarios con identificador de entidad jurídica por importe concedido en subvenciones. Es contexto, no prueba de irregularidad; los porcentajes usan el total de subvenciones del organismo.</p><ol className="mt-3 grid gap-2">{data.top.map((row)=><li key={row.id} className="text-sm"><Link className="text-accent underline" href={`/beneficiarios/${row.id}`}>{row.name}</Link> · {formatEuro(row.amount)} · {a.cash>0 ? `${(row.amount/a.cash*100).toLocaleString('es-ES',{maximumFractionDigits:1})} %` : '—'}</li>)}</ol></section>
-    <section className="mt-8"><div className="flex gap-4 text-sm"><Link href={href('concesiones')} className="text-accent underline">Concesiones</Link><Link href={href('convocatorias')} className="text-accent underline">Convocatorias</Link></div><h2 className="mt-4 font-display text-lg font-bold">{data.tab==='convocatorias'?'Convocatorias':'Concesiones'} · {formatNumber(data.total)}</h2>
-      <ol className="mt-3 grid gap-2">{data.rows.map((row)=><li key={row.id} className="flex flex-wrap items-center rounded-lg border border-line p-3 text-sm">{data.tab==='convocatorias' && row.code && row.uniqueCode ? <Link href={`/convocatorias/${row.code}`} className="text-accent underline">{row.title}</Link> : data.tab==='concesiones' ? <Link href={`/concesiones/${row.id}`} className="text-accent underline">{row.beneficiary || `Concesión ${row.id}`}</Link> : <>{row.title}{row.code ? ` · BDNS ${row.code} (código compartido)` : ''}</>} · {formatDate(row.date)}{data.tab==='concesiones' ? <> · <InstrumentBadge value={row.instrument} /> · <span className="tabular-nums">{formatEuro(row.amount)}</span></> : null}</li>)}</ol>
-      <nav aria-label="Paginación del organismo" className="mt-5 flex gap-4 text-sm">{data.page>1?<Link className="text-accent underline" href={href(data.tab,data.page-1)}>Anterior</Link>:null}{data.page<data.pages?<Link className="text-accent underline" href={href(data.tab,data.page+1)}>Siguiente</Link>:null}</nav></section>
-  </>;
-};export default Page;
+function Activity(data: Profile) {
+  const { authority, tab, rows } = data;
+  const calls = tab === "convocatorias";
+  const href = (section: string, n = 1) =>
+    `/organismos/${authority.key}?tab=${section}${n > 1 ? `&page=${n}` : ""}#actividad`;
+  const tabs = [
+    { id: "concesiones", label: "Concesiones", count: authority.grants },
+    { id: "convocatorias", label: "Convocatorias", count: authority.calls },
+  ];
+
+  return (
+    <section id="actividad" aria-label="Actividad del organismo" className="mt-9">
+      <nav aria-label="Actividad" className="flex gap-4 border-b border-line-strong sm:gap-8">
+        {tabs.map(item => (
+          <Link key={item.id} href={href(item.id)} aria-current={tab === item.id ? "page" : undefined}
+            className="-mb-px flex flex-col gap-1 border-b-4 border-transparent pb-2 text-base font-extrabold tracking-tight text-muted hover:text-accent aria-[current=page]:border-flame aria-[current=page]:text-ink sm:flex-row sm:items-center sm:gap-3 sm:pb-3 sm:text-2xl">
+            {item.label}
+            <span className="w-fit rounded-full bg-subtle px-2.5 py-1 text-xs font-bold tabular-nums">{formatNumber(item.count)}</span>
+          </Link>
+        ))}
+      </nav>
+      <h2 className="sr-only">{calls ? "Convocatorias" : "Concesiones"}</h2>
+      {rows.length ? (
+        <>
+          <ol className="divide-y divide-line border-b border-line">
+            {rows.map(row => {
+              const url = calls ? row.code && row.uniqueCode ? `/convocatorias/${row.code}` : null : `/concesiones/${row.id}`;
+              const title = calls ? row.title || `Convocatoria ${row.id}` : row.beneficiary || `Concesión ${row.id}`;
+              return (
+                <li key={row.id} className="group relative grid items-center gap-x-5 gap-y-2 py-4 text-sm has-[a]:hover:bg-highlight/60 sm:px-3 md:grid-cols-[7rem_minmax(0,1fr)_auto]">
+                  <span className="text-muted tabular-nums">{formatDate(row.date)}</span>
+                  <div className="min-w-0 wrap-anywhere">
+                    <h3 className="text-base leading-snug font-bold tracking-tight">
+                      {url ? (
+                        <Link href={url} prefetch={false} className="after:absolute after:inset-0 text-accent hover:underline md:text-ink md:hover:text-accent">
+                          {title}
+                        </Link>
+                      ) : title}
+                    </h3>
+                    {!calls && row.title && <p className="mt-1 text-sm leading-snug text-muted">{row.title}</p>}
+                    {calls && row.code && <p className="mt-1 text-xs text-muted">BDNS {row.code}{!row.uniqueCode && " · Código compartido"}</p>}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
+                    {!calls && (
+                      <>
+                        <InstrumentBadge value={row.instrument} className="leading-tight wrap-anywhere whitespace-normal" />
+                        <span className="ml-auto text-right text-base font-extrabold tabular-nums lg:min-w-36">{formatEuroExact(row.amount)}</span>
+                      </>
+                    )}
+                    {url && <ArrowRight aria-hidden size={17} className="hidden text-accent transition-transform group-hover:translate-x-1 md:block" />}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <AuthorityPager {...data} label="Paginación del organismo" href={n => href(tab, n)} />
+        </>
+      ) : <div className="mt-5"><EmptyState>Este organismo no tiene {tab} en el archivo.</EmptyState></div>}
+    </section>
+  );
+}
+
+export default async function Organismo({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<SearchParams>;
+}) {
+  const { id } = await params;
+  if (!/^[a-f0-9]{64}$/.test(id)) notFound();
+  const { tab, page } = await searchParams;
+  const first = (v: SearchParams[string]) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const data = await guard(() => getAuthority(id, first(tab), parsePageNumber(first(page))));
+  if (data === "missing") return <SetupNeeded section="Organismos" />;
+  if (!data) return (
+    <PageIntro eyebrow="Organismo" title="Estadísticas pendientes">
+      <p>Esta ficha requiere la agregación por organismo exacto.</p>
+    </PageIntro>
+  );
+  if (data.missing) notFound();
+  return <><Overview {...data} /><Activity {...data} /></>;
+}
