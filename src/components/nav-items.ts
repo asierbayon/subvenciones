@@ -5,10 +5,12 @@ export type NavItem = {
   label: string;
 };
 
+export const projectPath = "/explorar/proyectos";
 export const puertasLink = { href: "/alertas/puertas-giratorias", label: "Puertas giratorias" };
 
 export const MAIN_LINKS: NavItem[] = [
   { href: "/explorar", label: "Explorar" },
+  { href: projectPath, label: "Proyectos" },
   { href: "/alertas", label: "Investigaciones" },
   { href: "/alertas/detectores", label: "Indicadores" },
   { href: "/metodologia", label: "Metodología" },
@@ -39,6 +41,7 @@ export const isCurrent = (href: string, pathname: string) => {
 };
 
 export const currentSection = (pathname: string) => {
+  if (isCurrent(projectPath, pathname)) return projectPath;
   if (pathname.startsWith("/alertas/")) {
     const indicator = ALERT_LINKS.some(link => isCurrent(link.href, pathname));
     return indicator || pathname === "/alertas/detectores" ? "/alertas/detectores" : "/alertas";

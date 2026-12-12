@@ -6,7 +6,7 @@
     "dev": "next dev -p 43123 -H 0.0.0.0",
     "build": "next build",
     "start": "NODE_ENV=production node server.mjs",
-    "data": "python3 pipeline/build_index.py",
+    "data": "python3 pipeline/build_index.py && python3 pipeline/project_index.py --db data/bdns.sqlite",
     "alerts": "python3 pipeline/alerts.py",
     "borme": "python3 pipeline/borme.py run",
     "contratos": "python3 pipeline/contratos.py",

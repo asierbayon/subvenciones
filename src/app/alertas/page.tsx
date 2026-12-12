@@ -1,3 +1,4 @@
+import { ProjectBanner } from "@/components/project-links";
 import { PuertasLink } from "@/components/puertas-link";
 import Link from "next/link";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
@@ -91,7 +92,10 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     return <><PageIntro eyebrow="Investigaciones" title="Aquí hay hilo del que tirar."><p>¿Por qué crece la cuota de una entidad? ¿Qué hay detrás de varios expedientes casi idénticos? Abre cada pista y contrasta los documentos.</p></PageIntro>
       <InvestigationTabs active="discover" />
       {!active.length && discovery.page === 1 && (
-        <div className="my-7 empty:hidden"><PuertasLink /></div>
+        <div className="my-7 grid gap-5 lg:grid-cols-2 [&>a]:my-0 [&>a:only-child]:col-span-full">
+          <PuertasLink />
+          <ProjectBanner />
+        </div>
       )}
       <section className="min-w-0" aria-labelledby="pistas-destacadas">
       <h2 id="pistas-destacadas" className="font-display text-xl font-bold">Pistas destacadas</h2>

@@ -34,9 +34,9 @@ export const SearchForm = () => {
         type="search"
         aria-label="Buscar convocatoria, organismo o NIF"
         placeholder="Buscar…"
-        className="peer h-10 min-w-0 flex-1 rounded-lg border border-ink bg-transparent pr-1 pl-8 text-base placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 max-sm:placeholder:text-transparent max-sm:focus:placeholder:text-muted sm:pr-10 sm:pl-10 sm:text-sm"
+        className="peer h-10 min-w-0 flex-1 rounded-lg border border-ink bg-transparent pr-1 pl-8 text-base placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 max-sm:placeholder:text-transparent max-sm:focus:placeholder:text-muted sm:pr-10 sm:pl-10 sm:text-sm lg:max-[1120px]:pr-2"
       />
-      <kbd aria-hidden="true" className="pointer-events-none absolute right-3 hidden size-5 place-items-center rounded border border-line bg-paper text-xs text-muted sm:peer-placeholder-shown:grid peer-focus:invisible">/</kbd>
+      <kbd aria-hidden="true" className="pointer-events-none absolute right-3 hidden size-5 place-items-center rounded border border-line bg-paper text-xs text-muted sm:peer-placeholder-shown:grid peer-focus:invisible lg:max-[1120px]:peer-placeholder-shown:hidden">/</kbd>
     </form>
   );
 };
@@ -67,7 +67,7 @@ export const PrimaryNav = () => {
         {open ? <X size={22} /> : <Menu size={22} />}
       </button>
       <div id="sections" className={cn(
-        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
+        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-3 min-[1120px]:gap-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
         open ? "flex" : "hidden",
       )}>
         {MAIN_LINKS.map((link) => {
@@ -80,7 +80,7 @@ export const PrimaryNav = () => {
               aria-current={active ? "page" : undefined}
               onClick={() => setOpen(false)}
               className={cn(
-                "primary-link inline-flex min-h-11 items-center text-[15px] font-bold whitespace-nowrap transition-colors",
+                "primary-link inline-flex min-h-11 items-center text-[15px] lg:max-[1120px]:text-sm font-bold whitespace-nowrap transition-colors",
                 active ? "text-accent lg:text-ink" : "text-ink hover:text-accent",
               )}
             >

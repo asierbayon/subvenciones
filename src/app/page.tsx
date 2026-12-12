@@ -1,8 +1,10 @@
+import { ProjectBanner } from "@/components/project-links";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/loading";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Banknote, ChartNoAxesColumn, Files, Megaphone, ScanSearch, UsersRound } from "lucide-react";
+import { projectPath } from "@/components/nav-items";
+import { ArrowRight, Banknote, ChartNoAxesColumn, Files, MapPin, Megaphone, ScanSearch, UsersRound } from "lucide-react";
 import { PuertasSection } from "@/components/puertas-link";
 import { TerritoryBanner } from "@/components/territory-search";
 import { Categories } from "@/components/categories";
@@ -10,7 +12,8 @@ import { DiscoveryPreview } from "@/components/discovery-list";
 import { Button } from "@/components/ui/button";
 import { guard } from "@/lib/db";
 import { listDiscovery } from "@/lib/discovery";
-import { formatCompactEuro, formatDate, formatNumber } from "@/lib/format";
+import { formatCompactEuro, formatDate, formatEuroExact, formatNumber } from "@/lib/format";
+import { featuredProjects } from "@/lib/projects";
 import { getMeta, type Meta } from "@/lib/queries";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 
@@ -46,11 +49,12 @@ const Hero = () => (
       </p>
       <div className="mt-6 flex flex-wrap gap-3 lg:mt-7 lg:gap-4">
         <Button asChild size="lg" className="group">
-          <Link href="/explorar">Explorar datos <ArrowRight size={19} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>
+          <Link href={projectPath}>Ver proyectos <ArrowRight size={19} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="bg-transparent">
-          <Link href="/alertas"><ScanSearch size={19} aria-hidden="true" /> Investigaciones</Link>
+          <Link href="/explorar">Explorar datos</Link>
         </Button>
+        <Link href="/alertas" className="section-link min-h-10"><ScanSearch size={18} aria-hidden="true" /> Investigaciones</Link>
       </div>
     </div>
     <Image
@@ -94,9 +98,10 @@ const Figures = ({ meta }: { meta?: Meta }) => {
 };
 
 const HomeData = async () => {
-  const [data, meta] = await Promise.all([
+  const [data, meta, projects] = await Promise.all([
     guard(() => listDiscovery(1, { kind: "", q: "", sort: "relevance" })),
     guard(getMeta),
+    guard(featuredProjects),
   ]);
   const leads = data && data !== "missing" ? data.rows.slice(0, 3) : [];
 
@@ -104,6 +109,32 @@ const HomeData = async () => {
     <>
       {meta !== "missing" && <Figures meta={meta} />}
       <TerritoryBanner />
+      {projects === "missing" || !projects.length ? <ProjectBanner /> : (
+        <section className="mt-9 mb-8" aria-labelledby="proyectos">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="section-title" id="proyectos">Proyectos bajo la lupa</h2>
+            <Link className="section-link" href={projectPath}>Ver todos los proyectos <ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+          <p className="mt-2 mb-4 text-sm text-muted">
+            Varias subvenciones a una misma entidad en cada convocatoria. Consulta los importes y quién los concede.
+          </p>
+          <ul className="grid gap-4 md:grid-cols-3">
+            {projects.map(project => <li key={project.code}>
+              <Link href={`/convocatorias/${project.code}`} prefetch={false}
+                className="group flex h-full flex-col gap-3 rounded-xl border border-ink bg-elev p-5 transition-shadow hover:shadow-[4px_4px_0_var(--flame)]">
+                <span className="flex items-center gap-1.5 font-mono text-xs font-bold tracking-wider text-accent uppercase">
+                  <MapPin size={16} aria-hidden="true" /> {project.countries.join(" · ")}
+                </span>
+                <span className="font-poster text-3xl leading-tight tracking-tight lg:text-4xl">{formatEuroExact(project.amount)}</span>
+                <h3 className="line-clamp-4 leading-snug font-semibold group-hover:underline">{project.title}</h3>
+                <span className="mt-auto flex items-center justify-between pt-2 text-sm text-muted">
+                  {formatNumber(project.grants)} concesiones · BDNS {project.code} <ArrowRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+            </li>)}
+          </ul>
+        </section>
+      )}
       <PuertasSection />
       <section className="pt-8 lg:pt-10" aria-labelledby="datos">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

@@ -1,3 +1,4 @@
+import { ProjectBanner } from "@/components/project-links";
 import Link from "next/link";
 import { ArrowRight, ChartColumn, Radio } from "lucide-react";
 import { ArchiveSearch } from "@/components/archive-search";
@@ -19,6 +20,7 @@ const Page = () => (
     </PageIntro>
     <ArchiveSearch />
     <TerritoryBanner />
+    <ProjectBanner />
     <section aria-labelledby="categorias" className="border-y border-line py-8">
       <h2 id="categorias" className="section-title mb-5">La cuenta, por partes.</h2>
       <Categories />
