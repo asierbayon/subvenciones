@@ -1,7 +1,7 @@
-import { PuertasLink } from "@/components/puertas-link";
+import { puertasLink } from "@/components/nav-items";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Banknote, ChartNoAxesColumn, Files, Megaphone, ScanSearch, UsersRound } from "lucide-react";
+import { ArrowRight, Banknote, ChartNoAxesColumn, Files, Megaphone, RefreshCw, ScanSearch, UsersRound } from "lucide-react";
 import { TerritoryBanner } from "@/components/territory-search";
 import { Categories } from "@/components/categories";
 import { DiscoveryPreview } from "@/components/discovery-list";
@@ -34,8 +34,10 @@ const Hero = () => (
         <Button asChild size="lg" variant="outline" className="bg-transparent">
           <Link href="/alertas"><ScanSearch size={19} aria-hidden="true" /> Investigaciones</Link>
         </Button>
+        <Link href={puertasLink.href} className="section-link min-h-11">
+          <RefreshCw size={18} className="text-accent" aria-hidden="true" /> {puertasLink.label}
+        </Link>
       </div>
-      <PuertasLink compact />
     </div>
     <Image
       src="/pagastu/fiesta.webp"
