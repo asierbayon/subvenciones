@@ -20,14 +20,14 @@ const copy = {
   redondo: {
     question: "¿Dónde abundan las",
     accent: "cifras redondas?",
-    summary: "Contamos las ayudas de 1.000 €, 2.000 €, 3.000 € y otros múltiplos de mil. Comparamos su frecuencia en cada organismo con la del conjunto.",
+    summary: "Contamos las ayudas de 1.000 €, 2.000 €, 3.000 € y otros múltiplos de mil. Comparamos su frecuencia en cada organismo con la del conjunto.",
     method: "Contamos ayudas de al menos 1.000 €. Dividimos el número de múltiplos exactos de mil entre el total de ayudas de la muestra. La proporción global incluye también a los organismos pequeños.",
-    cutoff: "Mostramos organismos con al menos 80 ayudas de ese importe o más cuando su porcentaje de cifras redondas supera en más de 20 puntos porcentuales al del conjunto.",
+    cutoff: "Exigimos al menos 80 ayudas de 1.000 € o más por organismo. Su porcentaje de cifras redondas debe superar al del conjunto en más de 20 puntos porcentuales.",
   },
   benford: {
     question: "¿Con qué cifra empiezan",
     accent: "los importes?",
-    summary: "Tanto 1.200 € como 15.000 € empiezan por 1. Comparamos la frecuencia de cada primer dígito con la que predice la ley de Benford.",
+    summary: "Tanto 1.200 € como 15.000 € empiezan por 1. Comparamos la frecuencia de cada primer dígito con la que predice la ley de Benford.",
     method: "Para los dígitos del 1 al 9 calculamos la diferencia absoluta entre el porcentaje observado y el previsto. La media de las nueve diferencias se expresa en puntos porcentuales.",
     cutoff: "La diferencia media debe superar los 3 puntos. Exigimos al menos 500 ayudas de 1 € o más y que el importe mayor sea al menos 100 veces el menor.",
   },
@@ -37,13 +37,13 @@ function ExpectedDigits() {
   return (
     <figure className="mt-4 max-w-sm md:absolute md:top-6 md:right-0 md:mt-0 md:w-[27%]">
       <figcaption className="mb-1 text-xs font-bold">Primer dígito previsto por Benford</figcaption>
-      <ol className="flex items-end gap-1 text-center text-xs tabular-nums">
+      <ol className="flex items-end gap-0.5 text-center text-xs tabular-nums">
         {Array.from({ length: 9 }, (_, index) => {
           const digit = index + 1;
           const rate = Math.log10(1 + 1 / digit);
           return (
             <li key={digit} className="min-w-0 flex-1">
-              <span className="text-[10px] text-muted">{Math.round(rate * 100)} %</span>
+              <span className="text-[10px] whitespace-nowrap text-muted md:max-lg:text-[9px]">{Math.round(rate * 100)} %</span>
               <span aria-hidden className="mx-auto block w-4/5 bg-flame" style={{ height: `${rate * 270}px` }} />
               <span className="block border-t border-ink pt-1 font-bold">{digit}</span>
             </li>
@@ -99,8 +99,8 @@ export function StatisticsIntro({ filters, kind, counts }: {
               className="group flex flex-col items-center justify-between gap-1.5 px-1 py-3 text-center text-xs font-bold hover:bg-highlight aria-[current=page]:bg-ink aria-[current=page]:text-paper focus-visible:-outline-offset-4 sm:text-base lg:flex-row lg:justify-center lg:gap-3 lg:py-4">
               <Icon size={18} aria-hidden className="hidden text-accent group-aria-[current=page]:text-flame lg:block" />
               <span className="my-auto text-balance">{label}</span>
-              <span className="rounded-full bg-subtle px-2 py-0.5 text-xs tabular-nums group-aria-[current=page]:bg-flame group-aria-[current=page]:text-ink">
-                {formatNumber(n)} <span className="max-sm:sr-only">{unit}</span>
+              <span className="rounded-xl bg-subtle px-1.5 py-0.5 text-xs sm:rounded-full sm:px-2 tabular-nums group-aria-[current=page]:bg-flame group-aria-[current=page]:text-ink">
+                {formatNumber(n)} <span className="max-sm:block max-sm:text-[10px]">{unit}</span>
               </span>
             </Link>
           );
