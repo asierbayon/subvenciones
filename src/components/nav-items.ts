@@ -8,7 +8,6 @@ export type NavItem = {
 export const puertasLink = { href: "/alertas/puertas-giratorias", label: "Puertas giratorias" };
 
 export const MAIN_LINKS: NavItem[] = [
-  { href: "/", label: "Portada" },
   { href: "/explorar", label: "Explorar" },
   { href: "/alertas", label: "Investigaciones" },
   { href: "/alertas/detectores", label: "Indicadores" },
