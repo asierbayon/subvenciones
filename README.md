@@ -8,6 +8,12 @@ Visor en español para leer la [Base de Datos Nacional de Subvenciones](https://
 
 No sustituye al portal oficial. Sirve para buscar, filtrar y cruzar el extracto que ese repositorio publicó cuando la BDNS todavía no dejaba descargar el conjunto completo.
 
+## Analítica
+
+La compilación de producción incluye el identificador público de PagasTú en Umami Cloud. Solo se registran páginas vistas en `pagastu.es` y `www.pagastu.es`. El script respeta Do Not Track y excluye los parámetros de búsqueda, los filtros de la URL y los fragmentos. Con `pnpm dev` no se carga.
+
+Para desactivar la analítica, ejecuta `NEXT_PUBLIC_UMAMI_WEBSITE_ID="" pnpm build` o `docker build --build-arg NEXT_PUBLIC_UMAMI_WEBSITE_ID= -t pagastu .`. Para cambiar el identificador, usa el valor de `data-website-id` del [código de seguimiento](https://docs.umami.is/docs/collect-data) en esa misma variable.
+
 ## Qué hay en los datos de origen
 
 El repositorio upstream está **archivado** (nota de octubre de 2025). La licencia del repositorio es **GPL-3.0**. Los ficheros de datos viven en `files/` y son CSV comprimidos, **sin cabecera** (las columnas están documentadas en `db/mongodb/data/`):
