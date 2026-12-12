@@ -21,7 +21,7 @@ import {
   type ContratoRow,
 } from "@/lib/contratos";
 
-const nivelLabel = (nivel: string) => {
+export const nivelLabel = (nivel: string) => {
   if (nivel === "menor_umbral") {
     return "Contratos menores de importes similares";
   }
@@ -47,7 +47,7 @@ const bandaLabel = (codigo: string) => {
   return "Contrato menor";
 };
 
-const fuenteLabel = (fuente: string) => {
+export const fuenteLabel = (fuente: string) => {
   if (fuente === "menores") {
     return "Contratos menores";
   }
@@ -60,7 +60,7 @@ const fuenteLabel = (fuente: string) => {
   return "PLACSP";
 };
 
-const gapLabel = (dias: number) => {
+export const gapLabel = (dias: number) => {
   if (dias === 0) {
     return "Mismo día";
   }

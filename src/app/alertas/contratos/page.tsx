@@ -4,7 +4,7 @@ import { resultPage } from "@/lib/page-number";
 import { IndicatorUnavailable } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import { AlertResultsBar, alertLinkClass } from "@/components/alert-ui";
-import { ContratoAlertCard } from "@/components/contratos-publicos";
+import { ContractResult } from "./result";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
@@ -66,8 +66,8 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
           tipos={TIPOS}
         />
         <AlertResultsBar
-          singular={series ? "serie de contratos" : paired ? "contrato con ayudas cercanas" : "resultado"}
-          plural={series ? "series de contratos" : paired ? "contratos con ayudas cercanas" : "resultados"}
+          singular={series ? "serie de contratos" : paired ? "contrato con ayuda" : "resultado"}
+          plural={series ? "series de contratos" : paired ? "contratos con ayuda" : "resultados"}
           total={loaded.total}
           extra={loaded.total > 1 && order}
           shown={loaded.alerts.length}
@@ -83,7 +83,7 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
           <ol className="grid gap-4">
             {loaded.alerts.map((alert) => (
               <li key={alert.id} className="min-w-0">
-                <ContratoAlertCard alert={alert} />
+                <ContractResult alert={alert} />
               </li>
             ))}
           </ol>
