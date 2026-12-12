@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { SetupNeeded } from "@/components/setup-needed";
 import { CaseExport } from "@/components/case-export";
 import { ExternalLink } from "@/components/facts";
 import { guard } from "@/lib/db";
 import { DETECTOR_LINKS, FAMILY_LABELS, getCase } from "@/lib/cases";
 import { parsePageNumber } from "@/lib/page-number";
-import { DETECTOR_LABELS, investigationHref } from "@/lib/case-labels";
+import { investigationHref, DETECTOR_LABELS } from "@/lib/case-labels";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { getDiscoveryForCase } from '@/lib/discovery';
-import { DiscoveryCard } from '@/components/discovery-list';
+import { ArrowLeft, ArrowUpRight, FolderOpen, Landmark } from "lucide-react";
+import { CopyLink } from "@/components/copy-link";
+import { Disclosure } from "./documents";
+import { LeadSources, LeadSummary } from "./lead";
 
 export const metadata = { title: "Pista de investigación" };
 
@@ -82,14 +85,58 @@ const CasePage = async ({ params,searchParams }: { params: Promise<{key:string}>
       </ul>
     </section> : null}
   </>;
-  return <>
-    <PageIntro eyebrow="Detalle del caso" title={record.name}>
-      <p>{record.nif} · {record.authority} · {formatDate(record.date)} – {formatDate(record.endDate)}</p>
-    </PageIntro>
-    {selected?<><DiscoveryCard lead={selected.lead} detail/><section className="mt-4 text-sm"><h2 className="font-semibold">Fuentes de esta pista</h2>{selected.lead.kind==='procurement'?<><p className="mt-1 text-muted">Se muestran hasta 12 de los expedientes de la ventana seleccionada; la exportación incluye todos.</p><ul className="mt-1">{selected.entries.slice(0,12).map((entry,index)=><li key={`${String(entry.entrada_id)}-${index}`}>{String(entry.url ?? '').startsWith('https://')?<ExternalLink href={String(entry.url)}>Expediente {String(entry.expediente ?? '')}</ExternalLink>:<span>Expediente {String(entry.expediente ?? '')} · enlace no disponible</span>} · {formatDate(String(entry.fecha ?? ''))} · {String(entry.fecha_tipo ?? 'fecha sin precisar')}</li>)}</ul></>:null}{selected.lead.kind==='programme'?<><p className="mt-1 text-muted">Las cifras corresponden a las concesiones observadas de la convocatoria en cada año, no a pagos. Se muestran hasta 12 IDs; la exportación los conserva todos.</p><ul>{selected.grants.slice(0,12).map((grant)=><li key={String(grant.id)}><Link className="text-accent underline" href={`/concesiones/${String(grant.id)}`}>Concesión {String(grant.id)}</Link> · {formatDate(String(grant.fecha ?? ''))} · {formatEuro(typeof grant.importe==='number'?grant.importe:null)}</li>)}</ul>{selected.lead.otherCaseKey?<Link className="text-accent underline" href={`/alertas/casos/${selected.lead.otherCaseKey}`}>Ver el caso del año anterior</Link>:null}</>:null}{selected.lead.kind==='young'?<>{selected.lead.info.same_act_supported === true ? <p className="mt-1 text-muted">El anuncio {String(selected.lead.info.source_announcement ?? '')} recoge {String(selected.lead.info.source_event_type ?? '').split('+').map(part => ({voluntaria:'disolución voluntaria',extincion:'extinción',disolucion:'disolución',provisional:'cierre provisional de la hoja'} as Record<string,string>)[part]).filter(Boolean).join(' y ') || 'un acto registral'}: {selected.lead.info.source_date_role === 'inscription' ? 'inscripción' : 'publicación'} del {formatDate(String(selected.lead.info.source_event_date))}; publicación del anuncio: {formatDate(String(selected.lead.info.source_publication_date))}. {String(selected.lead.info.source_url ?? '').startsWith('https://') ? <ExternalLink href={String(selected.lead.info.source_url)}>Consultar anuncio oficial</ExternalLink> : null} La identidad relacionada con el NIF es una coincidencia por nombre y debe contrastarse.</p> : <p className="mt-1 text-muted">La fecha del extracto puede ser de inscripción o publicación. La identidad es una coincidencia por nombre y debe contrastarse con los anuncios. Hoja recogida: {String(selected.lead.info.registry_sheet ?? 'sin determinar')}.{selected.lead.info.dissolution_cause_in_aggregate ? ` Clasificación agregada del extracto: ${String(selected.lead.info.dissolution_cause_in_aggregate)}; confirma si corresponde al anuncio.` : ''}</p>}<p><Link className="text-accent underline" href={`/concesiones/${String(selected.lead.info.grant_id)}`}>Concesión {String(selected.lead.info.grant_id)}</Link>{['registry_cve','dissolution_cve'].map(field=>{const cve=String(selected.lead.info[field] ?? '');return /^BORME-[A-Z]-[0-9-]+$/.test(cve)?<span key={field}> · <ExternalLink href={`https://www.boe.es/diario_borme/txt.php?id=${encodeURIComponent(cve)}`}>{cve}</ExternalLink></span>:null;})}</p></>:null}</section></>:<p className="rounded-xl border border-line bg-subtle p-4 text-sm text-muted">{record.reason}</p>}
-    {selected ? <details className="mt-6 rounded-xl border border-line p-4"><summary className="cursor-pointer font-semibold">Todo el contexto y los indicadores</summary>{fullContext}</details> : fullContext}
-    <CaseExport record={record} evidence={evidence} metadata={{...metadata,selectedDiscovery:selected}} grants={grants} contractRefs={contractRefs} pieces={pieces} lineage={lineage} legacyMeta={legacyMeta} sourceRefs={sourceRefs} verifiedFacts={verifiedFacts} />
-    <p className="mt-5 text-sm"><Link href={backHref} className="text-accent underline">{selected?'Volver a las pistas':'Volver a los casos'}</Link></p>
-  </>;
+  const lead = selected?.lead;
+  const category = lead?.kind === "programme" ? "Cuota en convocatoria" :
+    lead?.kind === "procurement" ? "Contratación" : lead ? "Registro y concesión" :
+    record.kind === "grant" ? "Subvenciones" : "Contratos públicos";
+  const subject = lead?.info.call_title || lead?.info.object || lead?.info.grant_title;
+  const period = record.date === record.endDate ? formatDate(record.date) : `${formatDate(record.date)} – ${formatDate(record.endDate)}`;
+  return (
+    <article className="mx-auto max-w-5xl wrap-anywhere">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <Link href={selected ? `${backHref}#pistas-destacadas` : backHref} className="inline-flex min-h-10 items-center gap-2 text-sm font-bold hover:text-accent">
+          <ArrowLeft size={17} aria-hidden /> {selected ? "Pistas" : "Casos"}
+        </Link>
+        <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+          <CopyLink />
+          <CaseExport record={record} evidence={evidence} metadata={{...metadata,selectedDiscovery:selected}} grants={grants} contractRefs={contractRefs} pieces={pieces} lineage={lineage} legacyMeta={legacyMeta} sourceRefs={sourceRefs} verifiedFacts={verifiedFacts} />
+        </div>
+      </div>
+      <header className="mt-6 mb-6 sm:mt-8 sm:mb-8">
+        <p className="eyebrow">{category}</p>
+        <h1 className="mt-2 text-3xl leading-tight text-balance font-black tracking-[-.05em] sm:text-5xl">{record.name}</h1>
+        {!!subject && (String(subject).length > 170
+          ? <details className="mt-3 max-w-3xl text-muted">
+              <summary className="cursor-pointer font-semibold text-accent">{lead?.kind === "procurement" ? "Objeto del contrato" : "Título de la convocatoria"}</summary>
+              <p className="mt-1">{String(subject)}</p>
+            </details>
+          : <p className="mt-3 max-w-3xl leading-snug text-muted sm:text-lg">{String(subject)}</p>)}
+      </header>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-10">
+        <section aria-label="Resumen" className="min-w-0 rounded-lg border border-ink bg-elev p-5 shadow-[3px_3px_0_var(--ink)] sm:p-7">
+          {selected ? <LeadSummary selected={selected} /> : <p>{record.reason}</p>}
+        </section>
+        <aside className="min-w-0 self-start text-sm">
+          <h2 className="flex items-center gap-2 text-base font-bold"><Landmark size={18} aria-hidden className="text-accent" /> Organismo</h2>
+          <p className="mt-2 font-semibold">{lead?.authority || record.authority}</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+            {record.nif && <span className="font-mono text-xs text-muted">NIF {record.nif}</span>}
+            {record.beneficiaryId && <Link href={`/beneficiarios/${record.beneficiaryId}`} className="inline-flex items-center gap-1 font-bold text-accent hover:underline">
+              Ver beneficiario <ArrowUpRight size={16} aria-hidden />
+            </Link>}
+          </div>
+        </aside>
+      </div>
+      <section className="mt-9 border-t-2 border-ink sm:mt-11" aria-label="Documentación">
+        {selected ? <>
+          <LeadSources selected={selected} />
+          <Disclosure title="Contexto del caso e indicadores" icon={FolderOpen}>
+            <p>{record.authority} · {period}</p>
+            {fullContext}
+          </Disclosure>
+        </> : <><p className="mt-4">{period}</p>{fullContext}</>}
+      </section>
+    </article>
+  );
 };
 export default CasePage;

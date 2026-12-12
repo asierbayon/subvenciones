@@ -16,7 +16,7 @@ const items = [
 
 export const AlertTypeNav = () => {
   const pathname = usePathname();
-  if (pathname === "/alertas/detectores") return null;
+  if (pathname === "/alertas/detectores" || pathname.startsWith("/alertas/casos/")) return null;
 
   const isIndicator = items.some((item) => item.href === pathname && pathname !== "/alertas");
   return (
