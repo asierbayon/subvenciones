@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { PrimaryNav, SearchForm } from "@/components/nav-links";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 const Wordmark = () => (
   <Link href="/" aria-label="PagasTú.es, inicio" className="inline-flex shrink-0 items-center gap-1.5 text-[26px] max-[370px]:text-[21px] leading-none font-black tracking-[-.075em] sm:text-[33px]">
@@ -49,10 +48,7 @@ export const SiteFrame = ({ children }: { children: React.ReactNode }) => (
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-1 px-5 max-[370px]:px-3 sm:gap-3 sm:px-6 lg:h-20 lg:justify-between lg:gap-4 lg:px-8">
         <Wordmark />
         <PrimaryNav />
-        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-3 lg:ml-0">
-          <SearchForm />
-          <ThemeToggle />
-        </div>
+        <SearchForm />
       </div>
     </header>
     <main id="contenido" className="mx-auto w-full max-w-7xl flex-1 px-5 pt-8 sm:px-6 lg:px-8 lg:pt-12">

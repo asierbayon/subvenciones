@@ -23,7 +23,7 @@ export const SearchForm = () => {
   }, []);
 
   return (
-    <form action="/buscar" role="search" className="relative flex min-w-0 items-center max-sm:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:m-0 max-sm:focus-within:w-auto max-sm:focus-within:bg-paper sm:w-56 lg:w-44 xl:w-56">
+    <form action="/buscar" role="search" className="relative ml-auto flex min-w-0 items-center max-sm:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:m-0 max-sm:focus-within:w-auto max-sm:focus-within:bg-paper sm:w-56 lg:ml-0 lg:w-44 xl:w-56">
       <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-2.5 text-ink max-sm:left-[11px] sm:left-3.5" />
       <input
         ref={input}
