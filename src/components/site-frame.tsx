@@ -24,7 +24,6 @@ const Credits = () => (
         </nav>
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted">
-        <strong className="text-ink">Los chistes son nuestros. Las cifras, públicas.</strong>{" "}
         Datos de la{" "}
         <a className="underline underline-offset-4 hover:text-accent" href="https://www.infosubvenciones.es">
           Base de Datos Nacional de Subvenciones
