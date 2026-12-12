@@ -13,6 +13,7 @@ import { AlertCard, AlertDisclosure, AlertFlow } from "@/components/alert-ui";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { listVinculosBeneficiario, type VinculoAlert } from "@/lib/alerts";
 import { guard } from "@/lib/db";
+import { parseRecordId } from "@/lib/record-id";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
@@ -157,8 +158,8 @@ const columns: Column<Concesion>[] = [
 
 export const generateMetadata = async ({ params }: { params: Promise<Params> }): Promise<Metadata> => {
   const { id } = await params;
-  const numeric = Number(id);
-  if (!Number.isInteger(numeric)) {
+  const numeric = parseRecordId(id);
+  if (numeric === null) {
     return { title: "Beneficiario" };
   }
   const loaded = await guard(() => getBeneficiario(numeric));
@@ -176,8 +177,8 @@ const BeneficiarioPage = async ({
   searchParams: Promise<SearchParams>;
 }) => {
   const { id } = await params;
-  const numeric = Number(id);
-  if (!Number.isInteger(numeric) || numeric < 0) {
+  const numeric = parseRecordId(id);
+  if (numeric === null) {
     notFound();
   }
   const filters = parseFilters(await searchParams, "fecha");

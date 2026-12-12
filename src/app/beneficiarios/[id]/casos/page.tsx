@@ -4,13 +4,15 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { listBeneficiaryCases } from "@/lib/cases";
 import { getBeneficiario } from "@/lib/queries";
 import { guard } from "@/lib/db";
+import { parseRecordId } from "@/lib/record-id";
 import { parsePageNumber } from "@/lib/page-number";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
 export const metadata = { title: "Casos del beneficiario" };
 
 const Page = async ({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}) => {
-  const id=Number((await params).id);if (!Number.isSafeInteger(id) || id < 1) notFound();
+  const id = parseRecordId((await params).id);
+  if (id === null) notFound();
   const raw=(await searchParams).page;const page=parsePageNumber(Array.isArray(raw)?raw[0] ?? "":raw ?? "");
   const loaded=await guard(async () => ({beneficiary:await getBeneficiario(id),cases:await listBeneficiaryCases(id,page)}));
   if (loaded === "missing") return <SetupNeeded />;

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Fact } from "@/components/facts";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
+import { parseRecordId } from "@/lib/record-id";
 import { formatDate, formatEuroExact } from "@/lib/format";
 import { ContratosPublicos } from "@/components/contratos-publicos";
 import { getConcesion, getConvocatoria, getPossibleMatchingGrants } from "@/lib/queries";
@@ -18,8 +19,8 @@ const linkClass =
 
 export const generateMetadata = async ({ params }: { params: Promise<Params> }): Promise<Metadata> => {
   const { id } = await params;
-  const numeric = Number(id);
-  if (!Number.isInteger(numeric)) {
+  const numeric = parseRecordId(id);
+  if (numeric === null) {
     return { title: "Concesión" };
   }
   const loaded = await guard(() => getConcesion(numeric));
@@ -31,8 +32,8 @@ export const generateMetadata = async ({ params }: { params: Promise<Params> }):
 
 const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
   const { id } = await params;
-  const numeric = Number(id);
-  if (!Number.isInteger(numeric) || numeric < 0) {
+  const numeric = parseRecordId(id);
+  if (numeric === null) {
     notFound();
   }
   const loaded = await guard(async () => {
