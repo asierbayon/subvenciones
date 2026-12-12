@@ -17,6 +17,7 @@ import { PageIntro } from "@/components/setup-needed";
 import { DatabaseMissingError, getDb, guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 import { indicators, type Indicator } from "@/lib/indicators";
+import { countPuertas } from "@/lib/puertas";
 import { countBormeAlerts } from "@/lib/registro";
 
 export const metadata = { title: "Indicadores" };
@@ -97,7 +98,7 @@ const AlertasPage = async () => {
     const directa = await countTable("SELECT COUNT(*) AS n FROM alert_directa");
     const contratos = await countTable("SELECT COUNT(*) AS n FROM alert_contrato");
     const vinculo = await countTable("SELECT COUNT(*) AS n FROM alert_vinculo");
-    const puertas = await countTable("SELECT COUNT(*) AS n FROM alert_puerta");
+    const puertas = await countPuertas();
     let sociedad: number | null = null;
     let registro: number | null = null;
     try {

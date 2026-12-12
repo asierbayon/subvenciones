@@ -1,3 +1,4 @@
+import { PuertasLink } from "@/components/puertas-link";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Banknote, ChartNoAxesColumn, Files, Megaphone, ScanSearch, UsersRound } from "lucide-react";
@@ -34,6 +35,7 @@ const Hero = () => (
           <Link href="/alertas"><ScanSearch size={19} aria-hidden="true" /> Investigaciones</Link>
         </Button>
       </div>
+      <PuertasLink compact />
     </div>
     <Image
       src="/pagastu/fiesta.webp"
