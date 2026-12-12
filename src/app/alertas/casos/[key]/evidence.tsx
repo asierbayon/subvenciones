@@ -4,7 +4,7 @@ import { ExternalLink } from "@/components/facts";
 import type { getCase } from "@/lib/cases";
 import { DETECTOR_LABELS, DETECTOR_LINKS, FAMILY_LABELS } from "@/lib/case-labels";
 import { formatDate, formatEuro, formatEuroExact, formatNumber } from "@/lib/format";
-import { ContractContext, ContractGuide } from "./guide";
+import { ContractContext, ContractGuide, Guide } from "./guide";
 import { Disclosure, Grants, limit, link, rows } from "./documents";
 
 type Case = NonNullable<Awaited<ReturnType<typeof getCase>>>;
@@ -14,9 +14,29 @@ const secure = (url: unknown) => String(url ?? "").startsWith("https://");
 const list = (items: unknown) => Array.isArray(items) ? items as Row[] : [];
 const percent = new Intl.NumberFormat("es-ES", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+function GrantGuides({ data }: { data: Case }) {
+  const [first, ...others] = data.guides;
+  if (!first) return <p className="mt-4 text-sm">{data.record.reason}</p>;
+  function renderGuide(guide: Case["guides"][number]) {
+    const destination = guide.source === "registro" && data.sourceRefs.some(ref => secure(ref.url)) ? ["registro", "Consultar las fuentes"] :
+      guide.source === "cuota" && data.programmeEvidence.length ? ["cuota", "Comparar los dos años"] :
+      guide.source === "contratos" && data.contractRefs.some(ref => secure(ref.url)) ? ["contratos", "Ver los contratos"] :
+      data.grants.length ? ["concesiones", "Ver las concesiones"] : [];
+    return <Guide why={guide.why} check={guide.check} target={destination[0]} action={destination[1]} />;
+  }
+  return <>
+    {renderGuide(first)}
+    {others.map(guide => (
+      <details key={guide.detector} className="mt-4 border-t border-line pt-3 text-sm">
+        <summary className="cursor-pointer font-bold text-accent">Otro motivo · {DETECTOR_LABELS[guide.detector]}</summary>
+        {renderGuide(guide)}
+      </details>
+    ))}
+  </>;
+}
+
 export function CaseSummary({ data }: { data: Case }) {
-  const { record, evidence, lineage } = data;
-  const labels = [...new Set(evidence.map(ref => DETECTOR_LABELS[ref.detector] || FAMILY_LABELS[ref.family] || ref.family))];
+  const { record, pieces, lineage } = data;
   const grant = record.kind === "grant";
   const minor = record.kind === "minor";
   if (record.kind === "procurement_lead") {
@@ -30,12 +50,6 @@ export function CaseSummary({ data }: { data: Case }) {
       <ContractGuide title={title} target={data.contractRefs.some(ref => secure(ref.url)) ? "contratos" : undefined} />
     </>;
   }
-  const note = minor ? "Falta verificar el tipo de contrato y la base del importe." :
-    record.priority === "contexto" && record.quality === "concesion_identificada"
-      ? "Los indicadores proceden de la misma fuente, la BDNS."
-      : record.priority === "contexto" && record.quality === "concesion_identificada_relacion_por_comprobar"
-        ? "Falta verificar la relación externa y la identidad del organismo."
-        : record.reason;
   const caption = grant ? "Importe concedido" : minor ? "Importe histórico de contratos menores" :
     record.kind === "procurement_cpv" ? "Adjudicado sin IVA · cada expediente cuenta una vez" : "";
   return (
@@ -51,11 +65,32 @@ export function CaseSummary({ data }: { data: Case }) {
           {record.endDate && record.endDate !== record.date && ` – ${formatDate(record.endDate)}`}
         </span>
       </p>
-      <div className="mt-5 border-t border-line pt-4">
-        <h2 className="text-lg font-extrabold">{minor ? "Muestra de expedientes" : labels.join(" · ") || "Motivo del caso"}</h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted">{note}</p>
-        {minor && <p className="mt-2 text-sm text-muted">{lineage.length ? "Agrupación archivada. " : ""}El importe se contabiliza aparte de las subvenciones.</p>}
-      </div>
+      {grant && <>
+        {!!data.grants[0]?.titulo && String(data.grants[0].titulo).length <= 170 && data.grants.every(g => g.id_convocatoria === data.grants[0].id_convocatoria) &&
+          <p className="mt-3 text-sm text-muted">{String(data.grants[0].titulo)}</p>}
+        <GrantGuides data={data} />
+      </>}
+      {minor && <>
+        <p className="mt-2 text-sm text-muted">{lineage.length ? "Agrupación archivada. " : ""}El importe se contabiliza aparte de las subvenciones.</p>
+        <Guide
+          why="El mismo organismo adjudicó al mismo proveedor varios contratos menores por importes similares. Podrían cubrir necesidades distintas."
+          check="Compara qué se compró en cada expediente. Antes de sumar las cifras, confirma el tipo de contrato y si los importes incluyen IVA."
+          target={pieces.length ? "piezas" : undefined}
+          action="Comparar los encargos"
+        />
+      </>}
+      {record.kind === "single_bidder" && <Guide
+        why="En la muestra, este proveedor ganó concursos con una sola oferta con más frecuencia que otros proveedores comparables. Puede haber pocos especialistas."
+        check="Compara el número de ofertas y revisa qué requisitos y plazos tenía cada concurso."
+        target={data.bidderEvidence.length ? "ofertas" : undefined}
+        action="Comparar las ofertas"
+      />}
+      {record.kind === "procurement_cpv" && <Guide
+        why="El mismo organismo adjudicó varios contratos menores de la misma categoría al mismo proveedor en poco tiempo. El código de categoría (CPV) puede agrupar trabajos diferentes."
+        check="Compara las descripciones y las fechas. ¿Se encargaron trabajos independientes o partes de un único proyecto?"
+        target={data.cpvEvidence.length ? "categoria" : undefined}
+        action="Comparar los contratos"
+      />}
     </>
   );
 }
@@ -74,14 +109,25 @@ function Windows({ windows }: { windows: Row[] }) {
 }
 
 function Contracts({ data }: { data: Case }) {
-  const { leadWindows, bidderEvidence, cpvEvidence } = data;
+  const { leadWindows, bidderEvidence, cpvEvidence, pieces } = data;
   return <>
+    <Disclosure title="Encargos de la agrupación" count={pieces.length} icon={Files}>
+      <ul id="piezas" className={rows}>
+        {pieces.slice(0, limit).map((piece, i) => (
+          <li key={i}>
+            <p>{String(piece.titulo ?? "")}</p>
+            <p className="mt-1">{date(piece.fecha)} · {formatEuroExact(typeof piece.importe === "number" ? piece.importe : null)}</p>
+            {secure(piece.url) && <ExternalLink href={String(piece.url)}>Expediente {String(piece.expediente)}</ExternalLink>}
+          </li>
+        ))}
+      </ul>
+    </Disclosure>
     <Disclosure title="Periodos con expedientes compartidos" count={leadWindows.length} icon={CalendarDays}>
       <p>Cada periodo abarca hasta 90 días. Los que comparten expedientes pueden sumar más tiempo.</p>
       <Windows windows={leadWindows} />
     </Disclosure>
     {!!bidderEvidence.length && <Disclosure title="Adjudicaciones con una oferta" icon={ChartNoAxesColumn}>
-      <p className="text-muted">Comparamos beneficiarios de la BDNS con el mismo DIR3, tipo, CPV, procedimiento y año. La muestra no cubre toda la contratación.</p>
+      <p id="ofertas" className="text-muted">Comparamos beneficiarios de la BDNS con el mismo DIR3, tipo, CPV, procedimiento y año. La muestra no cubre toda la contratación.</p>
       {bidderEvidence.map(item => (
         <section key={String(item.key)} className="mt-4">
           <h3 className="font-bold">{String(item.anio)} · CPV {String(item.cpv)} · Procedimiento {String(item.procedimiento)}</h3>
@@ -97,7 +143,7 @@ function Contracts({ data }: { data: Case }) {
       <p className="text-xs text-muted">Hasta 12 enlaces por grupo. El JSON incluye la comparación completa.</p>
     </Disclosure>}
     {!!cpvEvidence.length && <Disclosure title="Contratos por CPV y periodo" icon={Files}>
-      <p className="text-muted">Los periodos de hasta 90 días por CPV se agrupan si comparten expedientes. El JSON incluye todos los periodos y expedientes.</p>
+      <p id="categoria" className="text-muted">Los periodos de hasta 90 días por CPV se agrupan si comparten expedientes. El JSON incluye todos los periodos y expedientes.</p>
       {cpvEvidence.map(item => (
         <div key={String(item.key)}>
           <Windows windows={list(item.windows)} />
@@ -119,11 +165,11 @@ export function Evidence({ data }: { data: Case }) {
   return (
     <>
       <Disclosure title="Concesiones del caso" count={grants.length} icon={Landmark}>
-        <Grants grants={grants} />
+        <div id="concesiones"><Grants grants={grants} /></div>
       </Disclosure>
       <Contracts data={data} />
       {!!programmeEvidence.length && <Disclosure title="Cuota en la convocatoria" icon={ChartNoAxesColumn}>
-        <p className="text-muted">Dos años completos con el mismo destinatario. Las concesiones proceden del mismo archivo y no acreditan pagos.</p>
+        <p id="cuota" className="text-muted">Dos años completos con el mismo destinatario. Las concesiones proceden del mismo archivo y no acreditan pagos.</p>
         <ul className={rows}>
           {programmeEvidence.map(item => (
             <li key={String(item.key)}>
@@ -173,7 +219,7 @@ export function Evidence({ data }: { data: Case }) {
         </ul>
       </Disclosure>}
       <Disclosure title="Fuentes publicadas" count={sources.length} icon={Library}>
-        <ul className={rows}>
+        <ul id="registro" className={rows}>
           {sources.slice(0, limit).map((ref, i) => <li key={i}>
             <ExternalLink href={ref.url}>{ref.cve || `${DETECTOR_LABELS[ref.detector] || "Fuente"} · ${ref.id}`}</ExternalLink>
           </li>)}

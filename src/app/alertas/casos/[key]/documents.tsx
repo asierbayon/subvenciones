@@ -35,6 +35,7 @@ export function Grants({ grants }: { grants: Record<string, unknown>[] }) {
           <Link className={link} href={`/concesiones/${grant.id}`}>Concesión {String(grant.id)}</Link>
           <span className="text-muted max-sm:row-start-2">{formatDate(String(grant.fecha ?? ""))}</span>
           <strong className="text-right tabular-nums">{formatEuroExact(typeof grant.importe === "number" ? grant.importe : null)}</strong>
+          {!!grant.titulo && <p className="col-span-full mt-1 text-sm text-muted">{String(grant.titulo)}</p>}
         </li>
       ))}
     </ul>
