@@ -247,10 +247,21 @@ export const listVinculos = async (filters: AlertFilters) => {
   // Each group includes multiple companies and up to twelve grants per company.
   const pageSize = 4;
   const db = await getDb();
+  const scope = whereOf({ ...filters, tipo: "" }, "tipo");
+  const grouped = db.prepare(
+    `SELECT tipo, COUNT(*) AS n FROM alert_borme_vinculo ${scope.where} GROUP BY tipo`,
+  ).all(...scope.params);
+  const counts = { todos: 0, administrador: 0, socio: 0, domicilio: 0 };
+  for (const row of grouped) {
+    const type = asString(row.tipo);
+    const count = asNumber(row.n);
+    counts.todos += count;
+    if (type === "administrador" || type === "socio" || type === "domicilio") counts[type] = count;
+  }
   const { where, params } = whereOf(filters, "tipo");
-  const total = asNumber(
-    (db.prepare(`SELECT COUNT(*) AS n FROM alert_borme_vinculo ${where}`).get(...params) as { n: number }).n,
-  );
+  const total = filters.tipo
+    ? asNumber(grouped.find(row => row.tipo === filters.tipo)?.n ?? 0)
+    : counts.todos;
   const rows = db
     .prepare(
       `SELECT * FROM alert_borme_vinculo ${where} ORDER BY n_beneficiarios DESC, importe DESC, id DESC LIMIT ? OFFSET ?`,
@@ -263,7 +274,7 @@ export const listVinculos = async (filters: AlertFilters) => {
     const memberRows = db
       .prepare(
         `SELECT alert_id, beneficiario_id, nif, nombre, importe, n, fuente_url
-         FROM alert_borme_vinculo_miembro WHERE alert_id IN (${marks}) ORDER BY importe DESC`,
+         FROM alert_borme_vinculo_miembro WHERE alert_id IN (${marks}) ORDER BY importe DESC, beneficiario_id`,
       )
       .all(...ids) as Record<string, SQLOutputValue>[];
     const itemRows = db
@@ -320,7 +331,7 @@ export const listVinculos = async (filters: AlertFilters) => {
       .prepare("SELECT organismo FROM alert_borme_vinculo GROUP BY organismo ORDER BY COUNT(*) DESC LIMIT 300")
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, total, ccaa, anios, organismos, pageSize };
+  return { alerts, total, counts, ccaa, anios, organismos, pageSize };
 };
 
 export const countBormeAlerts = async () => {

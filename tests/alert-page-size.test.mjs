@@ -67,6 +67,19 @@ test("evidence-heavy alert pages stay bounded and cover all matching results in 
     assert.deepEqual(ids, Array.from({ length: 23 }, (_, i) => 23 - i));
     assert.equal((await request(999)).alerts.at(-1).id, 1);
   }
+  db.exec(`
+    ALTER TABLE alert_borme_vinculo ADD COLUMN organismo_norm TEXT DEFAULT 'AVILA';
+    UPDATE alert_borme_vinculo SET tipo = 'domicilio' WHERE id < 3;
+    UPDATE alert_borme_vinculo SET tipo = 'administrador', anio = 2021 WHERE id = 3;
+  `);
+  const scope = parseAlertFilters({ ccaa: "Norte", anio: "2020", organismo: "ávil", tipo: "domicilio", page: "999" });
+  const addresses = await listVinculos(scope);
+  assert.deepEqual(addresses.counts, { todos: 22, administrador: 0, socio: 20, domicilio: 2 });
+  assert.deepEqual(addresses.alerts.map(row => row.id), [2, 1]);
+  const none = await listVinculos({ ...scope, tipo: "administrador" });
+  assert.equal(none.total, 0);
+  assert.deepEqual(none.counts, addresses.counts);
+  assert.equal((await listVinculos({ ...scope, organismo: "otro" })).counts.todos, 0);
   const { alerts } = await listVinculos(parseAlertFilters({ ccaa: "Norte" }));
   const member = alerts[0].miembros[0];
   assert.equal(member.n, 14);
