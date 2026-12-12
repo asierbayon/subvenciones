@@ -113,7 +113,7 @@ export const BeneficiaryOverview = ({ profile, endDate }: { profile: Beneficiary
         </div>
       </header>
       <section aria-label="Resumen de concesiones" className="mt-6 grid overflow-hidden rounded-xl border border-ink bg-elev lg:grid-cols-[39%_1fr]">
-        <div className="@container flex min-w-0 flex-col items-start justify-center bg-[#1c1b17] p-5 text-[#fff9e9] sm:p-8 dark:bg-subtle">
+        <div className="@container flex min-w-0 flex-col items-start justify-center bg-[#1c1b17] p-5 text-[#fff9e9] sm:p-8">
           <h2 className="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase">
             <span className="size-2.5 -rotate-10 bg-flame" /> Importe total
           </h2>

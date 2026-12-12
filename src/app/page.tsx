@@ -41,7 +41,7 @@ const Hero = () => (
       sizes="(min-width: 1280px) 632px, (min-width: 768px) 50vw, 95vw"
       preload
       alt="Un cerdo de traje y gorrito de fiesta sopla un matasuegras entre billetes de euro."
-      className="hero-print mx-auto w-full max-w-lg mix-blend-multiply md:max-w-none"
+      className="mx-auto w-full max-w-lg mix-blend-multiply md:max-w-none"
     />
   </section>
 );

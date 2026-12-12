@@ -80,7 +80,7 @@ export const DataView = <T,>({
                     aria-sort={active ? (filters.dir === "asc" ? "ascending" : "descending") : undefined}
                     className={cn(
                       "px-4 py-3.5 text-[11px] font-bold tracking-wider uppercase",
-                      active ? "text-[#ff996c] dark:text-accent" : "text-paper",
+                      active ? "text-[#ff996c]" : "text-paper",
                       align,
                     )}
                   >

@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 :root {
   --bg: #faf7ee;
   --bg-elev: #fffdf7;
@@ -21,27 +19,6 @@
   --terra-border: #dbb760;
   --highlight: #ffeada;
   color-scheme: light;
-}
-
-.dark {
-  --bg: #1c1b17;
-  --bg-elev: #25241f;
-  --bg-subtle: #302e28;
-  --ink: #fff9e9;
-  --muted: #c6c1b5;
-  --line: #48463f;
-  --line-strong: #928e84;
-  --flame: #ff6631;
-  --accent: #ff9467;
-  --accent-strong: #ffc2a7;
-  --accent-soft: #41291e;
-  --accent-border: #955433;
-  --accent-ink: #161410;
-  --terra: #ffd46f;
-  --terra-soft: #352b17;
-  --terra-border: #80632b;
-  --highlight: #432c21;
-  color-scheme: dark;
 }
 
 @theme {
@@ -169,10 +146,6 @@
 
 .data-select:focus-visible {
   border-color: var(--accent);
-}
-
-.dark .data-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Keep native forms, keyboard navigation and the system picker as a fallback. */
@@ -383,11 +356,6 @@
   transform: rotate(-4deg) translateY(-.4rem);
 }
 
-.dark .category::after {
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: screen;
-}
-
 @media (max-width: 39.99rem) {
   .category {
     min-height: 11rem;
@@ -406,14 +374,6 @@
   .category svg {
     display: none;
   }
-}
-
-.dark .hero-print {
-  mix-blend-mode: normal;
-  padding: 3%;
-  background: white;
-  transform: rotate(-1deg);
-  clip-path: polygon(0 1%, 16% 0, 33% 1.5%, 48% 0, 54% 1%, 84% 0, 100% 1%, 99% 20%, 100% 56%, 99.5% 72%, 100% 99%, 86% 100%, 60% 99%, 51% 100%, 38% 99%, 15% 100%, 0 99%, 1% 78%, 0 60%, 1% 30%);
 }
 
 @media (max-width: 22rem) {
