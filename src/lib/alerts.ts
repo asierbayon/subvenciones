@@ -526,6 +526,8 @@ export const listDirecta = async (filters: AlertFilters) => {
 };
 
 export const listFraccionamiento = async (filters: AlertFilters) => {
+  // Each group includes every grant in the comparison and its supporting records.
+  const pageSize = 8;
   const db = await getDb();
   const { where, params } = fraccionWhere(filters);
   // Count both views under the same territory, year and issuer filters.
@@ -541,7 +543,7 @@ export const listFraccionamiento = async (filters: AlertFilters) => {
     .prepare(
       `SELECT * FROM alert_fraccion ${where} ORDER BY puntuacion DESC, importe_suma DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
+    .all(...params, pageSize, pageOffset(filters.page, total, pageSize)) as Record<string, SQLOutputValue>[];
   const ids = rows.map((row) => asNumber(row.id));
   const itemsByAlert = new Map<number, FraccionItem[]>();
   if (ids.length > 0) {
@@ -600,7 +602,7 @@ export const listFraccionamiento = async (filters: AlertFilters) => {
       )
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, counts, total, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
+  return { alerts, counts, total, ccaa, anios, organismos, pageSize };
 };
 
 export type VinculoItem = {

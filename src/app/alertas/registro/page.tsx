@@ -1,15 +1,13 @@
-import Link from "@/components/result-link";
+import { Members } from "./members";
+import { alertQuery } from "@/lib/alerts";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
-  AlertEvidenceList,
   AlertMetaRow,
   AlertResultsBar,
-  alertLinkClass,
 } from "@/components/alert-ui";
-import { ExternalLink } from "@/components/facts";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
@@ -20,7 +18,6 @@ import {
   vinculoLabel,
   VINCULO_TIPOS,
   type AlertSearch,
-  type VinculoMiembro,
 } from "@/lib/registro";
 
 export const metadata = { title: "Registro Mercantil" };
@@ -40,57 +37,9 @@ const METHODOLOGY: MethodologyItem[] = [
   },
 ];
 
-const MemberRow = ({ alertId, miembro, total }: { alertId: number; miembro: VinculoMiembro; total: number }) => (
-  <li key={`${alertId}-${miembro.beneficiarioId ?? miembro.nif}`} className="px-3.5 py-2.5 text-sm">
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <div className="min-w-0">
-        {miembro.beneficiarioId ? (
-          <Link href={`/beneficiarios/${miembro.beneficiarioId}`} className={alertLinkClass}>
-            {miembro.nombre}
-          </Link>
-        ) : (
-          <span className="font-semibold text-ink">{miembro.nombre}</span>
-        )}
-        <span className="ml-2 text-muted">
-          <span className="font-mono">{miembro.nif}</span> · {formatNumber(miembro.n)}{" "}
-          {miembro.n === 1 ? "ayuda" : "ayudas"}
-        </span>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        {miembro.fuenteUrl ? <ExternalLink href={miembro.fuenteUrl}>Ver anuncio del BORME</ExternalLink> : null}
-        <span className="font-semibold text-ink tabular-nums">{formatEuro(miembro.importe)}</span>
-      </div>
-    </div>
-    {total > 0 && (
-      <div className="mt-1.5 flex items-center gap-3">
-        <div className="h-1.5 grow overflow-hidden rounded-sm bg-line" aria-hidden="true">
-          <div className="h-full bg-accent" style={{ width: `${100 * miembro.importe / total}%` }} />
-        </div>
-        <span className="text-xs text-muted tabular-nums">
-          {(miembro.importe / total).toLocaleString("es-ES", { style: "percent", maximumFractionDigits: 1 })} del grupo
-        </span>
-      </div>
-    )}
-    {miembro.items.length > 0 ? (
-      <div className="mt-2">
-        <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, miembro.items.length)}>
-          <AlertEvidenceList
-            items={miembro.items.slice(0, 12).map((item) => ({
-              key: String(item.concesionId),
-              amount: item.importe,
-              date: item.fecha,
-              title: item.titulo || "Concesión",
-              href: `/concesiones/${item.concesionId}`,
-            }))}
-          />
-        </AlertDisclosure>
-      </div>
-    ) : null}
-  </li>
-);
-
 const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
-  const filters = parseAlertFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parseAlertFilters(params);
   if (!VINCULO_TIPOS.some(item => item.value === filters.tipo)) filters.tipo = "";
   const loaded = await guard(async () => {
     try {
@@ -158,8 +107,13 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
             const previewMembers = alert.miembros.slice(0, 3);
             const remainingMembers = alert.miembros.slice(3);
 
+            const query = new URLSearchParams(alertQuery(filters));
+            query.set("grupo", String(alert.id));
+            const anchor = `grupo-${alert.id}`;
+            const fallback = params.grupo === String(alert.id) ? undefined : `/alertas/registro?${query}#${anchor}`;
+
             return (
-              <li key={alert.id}>
+              <li key={alert.id} id={anchor}>
                 <AlertCard
                   tone="terra"
                   badges={
@@ -174,25 +128,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                   metricLabel="Total de las empresas · Todos los años"
                   footer={
                     <>
-                      {remainingMembers.length > 0 ? (
-                        <AlertDisclosure
-                          label={
-                            remainingMembers.length === 1
-                              ? "Mostrar 1 sociedad restante"
-                              : `Mostrar las ${formatNumber(remainingMembers.length)} sociedades restantes`
-                          }
-                        >
-                          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-subtle/35">
-                            {remainingMembers.map((miembro) => (
-                              <MemberRow
-                                key={`${alert.id}-${miembro.beneficiarioId ?? miembro.nif}`}
-                                alertId={alert.id} total={alert.importe}
-                                miembro={miembro}
-                              />
-                            ))}
-                          </ul>
-                        </AlertDisclosure>
-                      ) : null}
+                      <Members members={remainingMembers} total={alert.importe} fallback={fallback} remaining />
                       <AlertDisclosure label="Por qué aparece aquí">
                         <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
                       </AlertDisclosure>
@@ -200,17 +136,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                   }
                 >
                   <p className="mb-2 text-sm font-semibold">Cuánto recibió cada empresa de este organismo</p>
-                  {previewMembers.length > 0 ? (
-                    <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-subtle/35">
-                      {previewMembers.map((miembro) => (
-                        <MemberRow
-                          key={`${alert.id}-${miembro.beneficiarioId ?? miembro.nif}`}
-                          alertId={alert.id} total={alert.importe}
-                          miembro={miembro}
-                        />
-                      ))}
-                    </ul>
-                  ) : null}
+                  <Members members={previewMembers} total={alert.importe} fallback={fallback} />
                 </AlertCard>
               </li>
             );

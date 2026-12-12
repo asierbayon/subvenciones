@@ -1,7 +1,8 @@
+import { publicSourceRow } from "@/lib/redact-identifiers";
 import { pageOffset } from "@/lib/page-number";
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
-import { ALERT_PAGE_SIZE, alertAuthorityPrefix, parseAlertFilters, type AlertFilters, type AlertSearch } from "@/lib/alerts";
+import { alertAuthorityPrefix, parseAlertFilters, type AlertFilters, type AlertSearch } from "@/lib/alerts";
 
 export { parseAlertFilters };
 export type { AlertFilters, AlertSearch };
@@ -127,6 +128,8 @@ export function referenceGrant(alert: SociedadAlert) {
 }
 
 export const listSociedades = async (filters: AlertFilters, includeVehicles = false) => {
+  // Each company can include twelve grant examples.
+  const pageSize = 10;
   const db = await getDb();
   const scope = whereOf({ ...filters, tipo: "" }, "regla");
   const base = whereOf(filters, "regla");
@@ -148,7 +151,7 @@ export const listSociedades = async (filters: AlertFilters, includeVehicles = fa
     const where = includeVehicles ? base.where : `${base.where} ${base.where ? "AND" : "WHERE"} ${standard}`;
     const rows = db.prepare(
       `SELECT * FROM alert_borme_sociedad ${where} ORDER BY importe DESC, id DESC LIMIT ? OFFSET ?`,
-    ).all(...base.params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE));
+    ).all(...base.params, pageSize, pageOffset(filters.page, total, pageSize));
     return { total, rows, counts, vehicles };
   };
   let loaded;
@@ -214,18 +217,17 @@ export const listSociedades = async (filters: AlertFilters, includeVehicles = fa
       )
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, total, counts, vehicles, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
+  return { alerts, total, counts, vehicles, ccaa, anios, organismos, pageSize };
 };
 
 export type VinculoMiembro = {
   beneficiarioId: number | null;
   nif: string;
   nombre: string;
-  confianza: string;
   importe: number;
   n: number;
   fuenteUrl: string;
-  items: SociedadItem[];
+  items: Omit<SociedadItem, "codigoBdns">[];
 };
 
 export type VinculoAlert = {
@@ -242,6 +244,8 @@ export type VinculoAlert = {
 };
 
 export const listVinculos = async (filters: AlertFilters) => {
+  // Each group includes multiple companies and up to twelve grants per company.
+  const pageSize = 6;
   const db = await getDb();
   const { where, params } = whereOf(filters, "tipo");
   const total = asNumber(
@@ -251,50 +255,49 @@ export const listVinculos = async (filters: AlertFilters) => {
     .prepare(
       `SELECT * FROM alert_borme_vinculo ${where} ORDER BY n_beneficiarios DESC, importe DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
+    .all(...params, pageSize, pageOffset(filters.page, total, pageSize)) as Record<string, SQLOutputValue>[];
   const ids = rows.map((row) => asNumber(row.id));
   const miembros = new Map<number, VinculoMiembro[]>();
   if (ids.length > 0) {
     const marks = ids.map(() => "?").join(",");
     const memberRows = db
       .prepare(
-        `SELECT alert_id, beneficiario_id, nif, nombre, confianza, importe, n, fuente_url
+        `SELECT alert_id, beneficiario_id, nif, nombre, importe, n, fuente_url
          FROM alert_borme_vinculo_miembro WHERE alert_id IN (${marks}) ORDER BY importe DESC`,
       )
       .all(...ids) as Record<string, SQLOutputValue>[];
     const itemRows = db
       .prepare(
-        `SELECT alert_id, beneficiario_id, concesion_id, fecha, importe, titulo, codigo_bdns
-         FROM alert_borme_vinculo_item WHERE alert_id IN (${marks}) ORDER BY importe DESC`,
+        `SELECT alert_id, beneficiario_id, concesion_id, fecha, importe, titulo
+         FROM alert_borme_vinculo_item WHERE alert_id IN (${marks}) ORDER BY importe DESC, concesion_id`,
       )
       .all(...ids) as Record<string, SQLOutputValue>[];
-    const itemsByMember = new Map<string, SociedadItem[]>();
+    const itemsByMember = new Map<string, VinculoMiembro["items"]>();
     for (const item of itemRows) {
       const key = `${asNumber(item.alert_id)}:${asNumber(item.beneficiario_id)}`;
       const list = itemsByMember.get(key) ?? [];
-      list.push({
+      if (list.length >= 12) continue;
+      list.push(publicSourceRow({
         concesionId: asNumber(item.concesion_id),
         fecha: asString(item.fecha),
         importe: asNumber(item.importe),
-        codigoBdns: asString(item.codigo_bdns),
         titulo: asString(item.titulo),
-      });
+      }));
       itemsByMember.set(key, list);
     }
     for (const row of memberRows) {
       const alertId = asNumber(row.alert_id);
       const beneficiarioId = asNumberOrNull(row.beneficiario_id);
       const list = miembros.get(alertId) ?? [];
-      list.push({
+      list.push(publicSourceRow({
         beneficiarioId,
         nif: asString(row.nif),
         nombre: asString(row.nombre),
-        confianza: asString(row.confianza),
         importe: asNumber(row.importe),
         n: asNumber(row.n),
         fuenteUrl: asString(row.fuente_url),
         items: itemsByMember.get(`${alertId}:${beneficiarioId ?? ""}`) ?? [],
-      });
+      }));
       miembros.set(alertId, list);
     }
   }
@@ -317,7 +320,7 @@ export const listVinculos = async (filters: AlertFilters) => {
       .prepare("SELECT organismo FROM alert_borme_vinculo GROUP BY organismo ORDER BY COUNT(*) DESC LIMIT 300")
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, total, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
+  return { alerts, total, ccaa, anios, organismos, pageSize };
 };
 
 export const countBormeAlerts = async () => {

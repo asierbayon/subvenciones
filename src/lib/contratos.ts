@@ -1,6 +1,6 @@
 import { pageOffset } from "@/lib/page-number";
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
-import { ALERT_PAGE_SIZE, alertAuthorityPrefix, type AlertFilters } from "@/lib/alerts";
+import { alertAuthorityPrefix, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
 import { publicSourceRow } from "@/lib/redact-identifiers";
@@ -138,13 +138,13 @@ const alertOrder = `ORDER BY CASE nivel
            WHEN 'organo_superior' THEN 2
            ELSE 3 END,
          CASE WHEN nivel = 'menor_umbral' THEN puntuacion ELSE 0 END DESC,
-         menor DESC, sin_concurrencia DESC, dias ASC, importe_contrato DESC`;
+         menor DESC, sin_concurrencia DESC, dias ASC, importe_contrato DESC, id DESC`;
 
 const alertOrderLegacy = `ORDER BY CASE nivel
            WHEN 'mismo_organo' THEN 0
            WHEN 'organo_superior' THEN 1
            ELSE 2 END,
-         menor DESC, sin_concurrencia DESC, dias ASC, importe_contrato DESC`;
+         menor DESC, sin_concurrencia DESC, dias ASC, importe_contrato DESC, id DESC`;
 
 const isMissingColumn = (error: unknown) => {
   const message = error instanceof Error ? error.message : "";
@@ -229,6 +229,8 @@ const whereOf = (filters: AlertFilters) => {
 };
 
 export const listContratos = async (filters: AlertFilters) => {
+  // A series can include twelve contracts with their individual source links.
+  const pageSize = 6;
   const db = await getDb();
   try {
     // Each tab replaces tipo but keeps the territory, year and authority.
@@ -248,14 +250,14 @@ export const listContratos = async (filters: AlertFilters) => {
     try {
       rows = db
         .prepare(`SELECT * FROM alert_contrato ${where} ${alertOrder} LIMIT ? OFFSET ?`)
-        .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
+        .all(...params, pageSize, pageOffset(filters.page, total, pageSize)) as Record<string, SQLOutputValue>[];
     } catch (error) {
       if (!isMissingColumn(error)) {
         throw error;
       }
       rows = db
         .prepare(`SELECT * FROM alert_contrato ${where} ${alertOrderLegacy} LIMIT ? OFFSET ?`)
-        .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
+        .all(...params, pageSize, pageOffset(filters.page, total, pageSize)) as Record<string, SQLOutputValue>[];
     }
     const alerts = rows.map(mapAlert);
     const ids = alerts.map((alert) => alert.id);
@@ -292,7 +294,7 @@ export const listContratos = async (filters: AlertFilters) => {
     for (const row of metaRows) {
       meta[row.key] = row.value;
     }
-    return { alerts, total, counts: { ...row }, ccaa, anios, organismos, meta, pageSize: ALERT_PAGE_SIZE };
+    return { alerts, total, counts: { ...row }, ccaa, anios, organismos, meta, pageSize };
   } catch (error) {
     if (missingTable(error)) {
       return null;

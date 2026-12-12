@@ -193,10 +193,16 @@ type AlertDisclosureProps = {
   count?: number;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  onOpen?: () => void;
 };
 
-export const AlertDisclosure = ({ label, count, children, defaultOpen = false }: AlertDisclosureProps) => (
-  <details className="group/disclosure min-w-0 open:basis-full" open={defaultOpen}>
+export const AlertDisclosure = ({ label, count, children, defaultOpen = false, onOpen }: AlertDisclosureProps) => (
+  <details
+    className="group/disclosure min-w-0 open:basis-full"
+    open={defaultOpen}
+    ref={onOpen && (node => { if (node?.open) onOpen(); })}
+    onToggle={onOpen && (event => { if (event.currentTarget.open) onOpen(); })}
+  >
     <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded py-1 text-sm font-semibold text-accent transition-colors hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden">
       <ChevronRight
         aria-hidden="true"
