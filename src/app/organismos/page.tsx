@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, ArrowDownWideNarrow, Search, X } from "lucide-react";
 import { CopyLink } from "@/components/copy-link";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
+import { AuthorityPending } from "@/components/authority-pending";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { searchAuthorities, type Authority } from "@/lib/authority";
@@ -56,11 +57,7 @@ export default async function Organismos({ searchParams }: { searchParams: Promi
   const first = (v: SearchParams[string]) => (Array.isArray(v) ? v[0] : v) ?? "";
   const data = await guard(() => searchAuthorities(first(q), parsePageNumber(first(page))));
   if (data === "missing") return <SetupNeeded section="Organismos" />;
-  if (!data) return (
-    <PageIntro eyebrow="Organismos" title="Estadísticas pendientes">
-      <p>La agrupación por organismo exacto aún no se ha calculado para este índice.</p>
-    </PageIntro>
-  );
+  if (!data) return <AuthorityPending section="Organismos" />;
 
   const href = (n: number) => {
     const params = new URLSearchParams();

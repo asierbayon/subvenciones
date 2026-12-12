@@ -59,9 +59,10 @@ function PageButton({ href, direction }: { href: string | null; direction: "prev
 }
 
 export function ResultsPagination({ page, total, pageSize, href, label = "Paginación" }: ResultsPaginationProps) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  const from = total === 0 || page > pages ? 0 : (page - 1) * pageSize + 1;
-  const to = page > pages ? 0 : Math.min(total, page * pageSize);
+  const pages = Math.ceil(total / pageSize);
+  if (page > pages) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
 
   return (
     <nav
@@ -72,7 +73,7 @@ export function ResultsPagination({ page, total, pageSize, href, label = "Pagina
         Mostrando {formatNumber(from)}–{formatNumber(to)} de {formatNumber(total)}
       </p>
       <div className="@container flex items-center justify-between gap-2 sm:min-w-84">
-        <PageButton direction="previous" href={page > 1 ? href(Math.min(page - 1, pages)) : null} />
+        <PageButton direction="previous" href={page > 1 ? href(page - 1) : null} />
         <span className="text-sm font-medium whitespace-nowrap text-muted tabular-nums">
           <span className="sr-only">Página </span>{formatNumber(page)} / {formatNumber(pages)}
         </span>

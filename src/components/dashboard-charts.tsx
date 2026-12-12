@@ -15,7 +15,7 @@ export const YearChart = ({ data, href, endDate }: {
 }) => {
   const highest = maxImporte(data);
   if (data.length === 0 || highest <= 0) {
-    return <p className="text-sm text-muted">Sin importes en este periodo.</p>;
+    return <p className="mt-4 rounded-lg bg-subtle p-3 text-sm text-muted">Sin importes positivos en este periodo.</p>;
   }
   const partialYear = endDate && !endDate.endsWith("-12-31") ? Number(endDate.slice(0, 4)) : null;
   const showsPartialYear = data.some((item) => item.anio === partialYear);
@@ -59,7 +59,7 @@ export const YearChart = ({ data, href, endDate }: {
 export const HorizontalBars = ({ data, href }: { data: Point[]; href?: (point: Point) => string }) => {
   const highest = maxImporte(data);
   if (data.length === 0 || highest <= 0) {
-    return <p className="text-sm text-muted">Sin importes para esta vista.</p>;
+    return <p className="mt-4 rounded-lg bg-subtle p-3 text-sm text-muted">Sin importes positivos para esta vista.</p>;
   }
 
   return (
@@ -95,7 +95,7 @@ export const DataTable = ({
   data: Point[];
   firstColumn: string;
   nowrapLabel?: boolean;
-}) => (
+}) => data.length ? (
   <details className="mt-4">
     <summary className="cursor-pointer text-xs font-semibold text-accent hover:text-accent-strong hover:underline underline-offset-4">
       Ver tabla de datos
@@ -133,7 +133,7 @@ export const DataTable = ({
       </table>
     </div>
   </details>
-);
+) : null;
 
 export const YearTable = ({ data }: { data: YearPoint[] }) => (
   <DataTable

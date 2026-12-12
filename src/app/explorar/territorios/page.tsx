@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { AuthorityPending } from "@/components/authority-pending";
 import { TerritorySearch, territoryPath } from "@/components/territory-search";
 import { guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function Territories({ searchParams }: {
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const catalogue = await guard(getTerritories);
   if (catalogue === "missing") return <SetupNeeded section="Territorios" />;
-  if (!catalogue) return <EmptyState>Estamos preparando las estadísticas por organismo.</EmptyState>;
+  if (!catalogue) return <AuthorityPending section="Territorios" />;
   const places = q ? findTerritories(catalogue, q) : [...catalogue.values()]
     .filter(place => !place.parent).sort((a, b) => a.name.localeCompare(b.name, "es"));
   const size = 24;

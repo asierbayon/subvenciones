@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DataTable, HorizontalBars, YearChart, YearTable } from "@/components/dashboard-charts";
 import { Kpi } from "@/components/facts";
-import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatCompactEuro, formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { formatInstrumentLabel } from "@/lib/instrument-label";
@@ -174,7 +174,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
             Ver beneficiarios de todos los instrumentos
           </Link>
         </div>
-        <div className="overflow-x-auto rounded-lg border border-line">
+        {data.top.length ? <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">{topCaption}</caption>
             <thead>
@@ -206,7 +206,11 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
               ))}
             </tbody>
           </table>
-        </div>
+        </div> : (
+          <EmptyState compact title="Sin beneficiarios para esta vista">
+            El archivo no contiene datos para elaborar esta clasificación.
+          </EmptyState>
+        )}
       </section>
     </>
   );

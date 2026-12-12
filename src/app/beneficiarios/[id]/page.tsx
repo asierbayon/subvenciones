@@ -10,7 +10,7 @@ import { PaginationBar } from "@/components/pagination-bar";
 import { AlertBanner } from "@/components/alert-banner";
 import { AlertCard, AlertDisclosure, AlertFlow } from "@/components/alert-ui";
 import { BeneficiaryOverview } from "@/components/beneficiary-overview";
-import { SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { listVinculosBeneficiario, type VinculoAlert } from "@/lib/alerts";
 import { guard } from "@/lib/db";
 import { parseRecordId } from "@/lib/record-id";
@@ -227,7 +227,11 @@ const BeneficiarioPage = async ({
           anchor="#concesiones"
           filters={filters}
           rowKey={(item) => String(item.id)}
-          empty="No hay concesiones registradas para este beneficiario."
+          empty={
+            <EmptyState compact title="Sin concesiones registradas">
+              El archivo no recoge concesiones para este beneficiario.
+            </EmptyState>
+          }
           caption="Concesiones del beneficiario"
         />
         <PaginationBar path={path} anchor="#concesiones" filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />

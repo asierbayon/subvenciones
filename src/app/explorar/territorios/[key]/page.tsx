@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { AuthorityPending } from "@/components/authority-pending";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { territoryPath } from "@/components/territory-search";
 import { guard } from "@/lib/db";
@@ -58,7 +59,7 @@ export default async function TerritoryPage({ params, searchParams }: Props) {
   const filters = await searchParams;
   const catalogue = await guard(getTerritories);
   if (catalogue === "missing") return <SetupNeeded section="Territorios" />;
-  if (!catalogue) return <EmptyState>Estamos preparando las estadísticas por organismo.</EmptyState>;
+  if (!catalogue) return <AuthorityPending section="Territorios" />;
   const place = catalogue.get(key);
   if (!place) notFound();
   const ancestors = [place.parent?.parent, place.parent];
@@ -81,7 +82,9 @@ export default async function TerritoryPage({ params, searchParams }: Props) {
         <p>{description[place.level]} El territorio corresponde al organismo que concede la ayuda. El beneficiario puede estar en otro lugar.</p>
       </PageIntro>
       {place.authorities.length ? <Summary place={place} /> : (
-        <EmptyState>No hemos podido identificar organismos de este territorio en el archivo. Puede haber ayudas registradas con otro nombre.</EmptyState>
+        <EmptyState title="Sin organismos identificados" action={<Link href="/organismos" className="section-link text-accent">Buscar por organismo</Link>}>
+          No hemos podido vincular ningún organismo con este territorio. Puede haber ayudas registradas con otro nombre.
+        </EmptyState>
       )}
       {children.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-5 text-sm">
@@ -109,7 +112,7 @@ export default async function TerritoryPage({ params, searchParams }: Props) {
                   </li>
                 ))}
               </ol>
-            ) : <EmptyState>El archivo recoge convocatorias, pero aún no hay concesiones fechadas para esta zona.</EmptyState>}
+            ) : <EmptyState compact title="Sin concesiones fechadas">Consulta las convocatorias en la ficha de cada organismo de la zona.</EmptyState>}
           </section>
           <section id="organismos" className="min-w-0">
             <h2 className="section-title mb-4">Quién concede</h2>

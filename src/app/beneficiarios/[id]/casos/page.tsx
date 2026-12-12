@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BeneficiaryCaseList } from "@/components/beneficiary-cases";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { StatusScreen } from "@/components/status-screen";
+import { Button } from "@/components/ui/button";
 import { listBeneficiaryCases } from "@/lib/cases";
 import { getBeneficiario } from "@/lib/queries";
 import { guard } from "@/lib/db";
@@ -29,18 +31,27 @@ const Page = async ({ params, searchParams }: {
 
   const { cases } = loaded;
   const path = `/beneficiarios/${id}`;
+  if (!cases) return (
+    <StatusScreen
+      illustration="archive"
+      eyebrow="Casos del beneficiario"
+      title="Casos pendientes de actualización"
+      actions={<Button asChild size="lg"><Link href={path}>Volver a la ficha</Link></Button>}
+    >
+      Mientras se actualizan los casos, puedes consultar la ficha de{" "}
+      <span className="wrap-anywhere">{loaded.beneficiary.beneficiario.nombre}</span>.
+    </StatusScreen>
+  );
   return (
     <>
       <Link href={path} className="section-link mb-5 text-accent">
         <ArrowLeft size={16} aria-hidden /> Volver a la ficha
       </Link>
       <PageIntro eyebrow="Casos del beneficiario" title={loaded.beneficiary.beneficiario.nombre}>
-        {cases ? (
-          <p>{formatNumber(cases.total)} {cases.total === 1 ? "caso" : "casos"} con patrones observados y fuentes relacionadas. Una alerta no demuestra una irregularidad.</p>
-        ) : <p>Los casos deben actualizarse antes de consultarlos.</p>}
+        <p>{formatNumber(cases.total)} {cases.total === 1 ? "caso" : "casos"} con patrones observados y fuentes relacionadas. Una alerta no demuestra una irregularidad.</p>
       </PageIntro>
-      {cases && <BeneficiaryCaseList rows={cases.rows} />}
-      {cases && cases.pages > 1 && (
+      <BeneficiaryCaseList rows={cases.rows} />
+      {cases.pages > 1 && (
         <nav className="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm" aria-label="Paginación de casos del beneficiario">
           {cases.page > 1 && (
             <Link className="section-link" href={`${path}/casos?page=${cases.page - 1}`}><ArrowLeft size={16} aria-hidden /> Anterior</Link>

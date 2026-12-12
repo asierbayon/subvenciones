@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataView, type Column } from "@/components/data-view";
 import { ExternalLink, Fact } from "@/components/facts";
 import { PaginationBar } from "@/components/pagination-bar";
-import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
@@ -142,7 +142,15 @@ const ConvocatoriaPage = async ({
           filters={filters}
           rowKey={(item) => String(item.id)}
           caption="Concesiones de la convocatoria"
-          empty="Esta convocatoria no tiene concesiones a personas jurídicas en el volcado."
+          empty={
+            <EmptyState
+              compact
+              title="Sin concesiones registradas en PagasTú.es"
+              action={<ExternalLink href={bdnsConvocatoriaUrl(row.codigoBdns)}>Consultar la ficha oficial en la BDNS</ExternalLink>}
+            >
+              El archivo no recoge concesiones a personas jurídicas para esta convocatoria.
+            </EmptyState>
+          }
         />
         <PaginationBar path={path} filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>

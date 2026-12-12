@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { InstrumentBadge } from "@/components/instrument-badge";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
+import { AuthorityPending } from "@/components/authority-pending";
 import { getAuthority } from "@/lib/authority";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
@@ -70,7 +71,17 @@ function Activity(data: Profile) {
           </ol>
           <AuthorityPager {...data} label="Paginación del organismo" href={n => href(tab, n)} />
         </>
-      ) : <div className="mt-5"><EmptyState>Este organismo no tiene {tab} en el archivo.</EmptyState></div>}
+      ) : (
+        <div className="mt-5">
+          <EmptyState compact title={calls ? "Sin convocatorias registradas" : "Sin concesiones registradas"}>
+            {(calls ? authority.grants : authority.calls) > 0 ? (
+              <Link className="section-link text-accent" href={href(calls ? "concesiones" : "convocatorias")}>
+                Ver {calls ? "concesiones" : "convocatorias"} de este organismo
+              </Link>
+            ) : "El archivo aún no recoge actividad de este organismo."}
+          </EmptyState>
+        </div>
+      )}
     </section>
   );
 }
@@ -84,11 +95,7 @@ export default async function Organismo({ params, searchParams }: {
   const first = (v: SearchParams[string]) => (Array.isArray(v) ? v[0] : v) ?? "";
   const data = await guard(() => getAuthority(id, first(tab), parsePageNumber(first(page))));
   if (data === "missing") return <SetupNeeded section="Organismos" />;
-  if (!data) return (
-    <PageIntro eyebrow="Organismo" title="Estadísticas pendientes">
-      <p>Esta ficha requiere la agregación por organismo exacto.</p>
-    </PageIntro>
-  );
+  if (!data) return <AuthorityPending section="Organismos" />;
   if (data.missing) notFound();
   return <><Overview {...data} /><Activity {...data} /></>;
 }

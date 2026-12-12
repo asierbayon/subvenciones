@@ -19,7 +19,7 @@ type DataViewProps<T> = {
   filters: Filters;
   rowKey: (row: T) => string;
   caption: string;
-  empty?: string;
+  empty?: string | React.ReactElement;
   defaultSort?: string;
   anchor?: string;
 };
@@ -31,12 +31,23 @@ export const DataView = <T,>({
   filters,
   rowKey,
   caption,
-  empty = "Ningún resultado con estos filtros. Prueba a quitar algún criterio.",
+  empty,
   defaultSort = "fecha",
   anchor = "",
 }: DataViewProps<T>) => {
   if (rows.length === 0) {
-    return <EmptyState>{empty}</EmptyState>;
+    if (empty && typeof empty !== "string") return empty;
+
+    const filtered = toQuery(filters, { page: 1, sort: defaultSort, dir: "desc", vista: "subvencion" }, defaultSort);
+    return filtered ? (
+      <EmptyState action={<a href={path} className="section-link text-accent">Limpiar filtros</a>}>
+        {empty ?? "Prueba a quitar algún filtro o a buscar con menos palabras."}
+      </EmptyState>
+    ) : (
+      <EmptyState title="Sin registros" action={<Link href="/fuentes" className="section-link text-accent">Ver fuentes</Link>}>
+        El archivo aún no contiene datos para esta lista.
+      </EmptyState>
+    );
   }
 
   const sortLink = (column: Column<T>) => {
