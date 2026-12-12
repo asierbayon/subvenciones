@@ -1,6 +1,7 @@
 import sqlite3
 import unittest
 from pipeline import build_index as index
+from pipeline.alerts import build_concentracion
 from pipeline.cases import materialize, case_key
 
 class CasesTest(unittest.TestCase):
@@ -153,6 +154,28 @@ class CasesTest(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM case_evidence WHERE detector='alert_recurrente'").fetchone()[0],3)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM case_evidence WHERE detector='alert_borme_vinculo'").fetchone()[0],3)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM case_record WHERE prioridad != 'contexto'").fetchone()[0],0)
+
+    def test_recurrence_years_and_case_grants_match_detector_population(self):
+        self.db.executescript("""
+          DELETE FROM alert_fraccion_item;
+          DELETE FROM alert_outlier;
+          DELETE FROM concesion;
+          INSERT INTO concesion_alias VALUES (5,'Universidad A','UNIVERSIDAD A','N:B44728491'),
+            (6,'Universitat B','UNIVERSITAT B','N:B44728491');
+        """)
+        # Alias 5 is in a year with qualifying grants. Alias 6 is in a year of its own.
+        amounts = [250000] * 4 + [50000, 60000, 0, -10, None]
+        years = [2018, 2019, 2020, 2021, 2020, 2022, 2020, 2020, 2020]
+        self.db.executemany("""
+          INSERT INTO concesion VALUES (?,1,1,'A',?,?,1,1,?,1,NULL,1,1,9)
+        """, [(i, f'{year}-01-01', year, amount) for i, (year, amount) in enumerate(zip(years, amounts), 1)])
+        build_concentracion(self.db)
+        self.assertEqual(self.db.execute('SELECT n_anios,n,importe FROM alert_recurrente').fetchall(), [(4,4,1000000)])
+        self.assertEqual(self.db.execute('SELECT anio FROM alert_recurrente_anio ORDER BY anio').fetchall(),
+                         [(2018,), (2019,), (2020,), (2021,)])
+        materialize(self.db)
+        self.assertEqual(self.db.execute('SELECT concesion_id FROM case_grant ORDER BY concesion_id').fetchall(),
+                         [(1,), (2,), (3,), (4,)])
 
     def test_independent_verified_facts_must_match_same_grant_and_authority(self):
         self.db.executescript("""

@@ -71,7 +71,11 @@ SOURCES = {
         CROSS JOIN lut_organismo o ON o.id=c.organismo_id AND o.organismo_norm=a.organismo_norm
         CROSS JOIN lut_instrumento i ON i.id=c.instrumento_id AND i.slug='subvencion'
         CROSS JOIN lut_persona p ON p.id=c.persona_id AND p.nif=a.nif
-        WHERE a.nif != '' '''),
+        LEFT JOIN concesion_alias ca ON ca.concesion_id=c.id
+        WHERE a.nif != '' AND c.importe > 0
+          AND substr(p.nif,1,1) NOT IN ('P','Q','S','R')
+          AND upper(COALESCE(ca.nombre,p.nombre)) NOT LIKE '%UNIVERSIDAD%'
+          AND upper(COALESCE(ca.nombre,p.nombre)) NOT LIKE '%UNIVERSITAT%' '''),
     'contrato': ('alert_contrato', None, '''
         SELECT DISTINCT c.id, 'contrato', 'alert_contrato', a.id
         FROM alert_contrato a CROSS JOIN lut_persona p ON p.nif=a.nif

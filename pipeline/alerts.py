@@ -537,8 +537,19 @@ def build_concentracion(connection: sqlite3.Connection) -> None:
         """
     )
     log("Beneficiarios que repiten año tras año")
+    eligible_grants = """
+        WITH eligible AS (
+          SELECT *
+          FROM concesiones
+          WHERE instrumento_slug = 'subvencion' AND importe > 0 AND anio IS NOT NULL
+            AND beneficiario_id IS NOT NULL AND organismo_norm != ''
+            AND (nif = '' OR substr(nif, 1, 1) NOT IN ('P', 'Q', 'S', 'R'))
+            AND upper(beneficiario_nombre) NOT LIKE '%UNIVERSIDAD%'
+            AND upper(beneficiario_nombre) NOT LIKE '%UNIVERSITAT%'
+        )
+    """
     connection.execute(
-        """
+        eligible_grants + """
         INSERT INTO alert_recurrente (
           organismo, organismo_norm, ccaa, beneficiario_id, nif, nombre,
           n_anios, anio_min, anio_max, n, importe
@@ -546,25 +557,19 @@ def build_concentracion(connection: sqlite3.Connection) -> None:
         SELECT MAX(organismo), organismo_norm, COALESCE(MAX(ccaa), 'No determinada'),
                beneficiario_id, MAX(nif), MAX(beneficiario_nombre),
                COUNT(DISTINCT anio), MIN(anio), MAX(anio), COUNT(*), SUM(importe)
-        FROM concesiones
-        WHERE instrumento_slug = 'subvencion' AND importe > 0 AND anio IS NOT NULL
-          AND beneficiario_id IS NOT NULL AND organismo_norm != ''
-          AND (nif = '' OR substr(nif, 1, 1) NOT IN ('P', 'Q', 'S', 'R'))
-          AND upper(beneficiario_nombre) NOT LIKE '%UNIVERSIDAD%'
-          AND upper(beneficiario_nombre) NOT LIKE '%UNIVERSITAT%'
+        FROM eligible
         GROUP BY organismo_norm, beneficiario_id
         HAVING COUNT(DISTINCT anio) >= 4 AND SUM(importe) >= 1000000
         """
     )
     connection.execute(
-        """
+        eligible_grants + """
         INSERT INTO alert_recurrente_anio (recurrente_id, anio)
         SELECT r.id, c.anio
         FROM alert_recurrente r
-        JOIN concesiones c
+        JOIN eligible c
           ON c.organismo_norm = r.organismo_norm
          AND c.beneficiario_id = r.beneficiario_id
-        WHERE c.instrumento_slug = 'subvencion' AND c.importe > 0 AND c.anio IS NOT NULL
         GROUP BY r.id, c.anio
         """
     )
