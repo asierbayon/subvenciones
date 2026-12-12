@@ -1,16 +1,18 @@
 import Link from "next/link";
+import { indicatorGrantHref } from "@/lib/indicators";
 import { alertLinkClass } from "@/components/alert-ui";
 
 type Agency = { id: number; organismo: string; ccaa: string };
 
 type IndicatorTableProps<T extends Agency> = {
   caption: string;
+  minimum?: string;
   rows: T[];
   columns: { label: string; render: (row: T) => React.ReactNode }[];
   detail?: (row: T) => React.ReactNode;
 };
 
-export function IndicatorTable<T extends Agency>({ caption, rows, columns, detail }: IndicatorTableProps<T>) {
+export function IndicatorTable<T extends Agency>({ caption, rows, columns, detail, minimum }: IndicatorTableProps<T>) {
   return (
     <table className="w-full border-separate border-spacing-0 text-sm max-lg:block lg:rounded-xl lg:border lg:border-line lg:bg-elev">
       <caption className="sr-only">{caption}</caption>
@@ -33,7 +35,7 @@ export function IndicatorTable<T extends Agency>({ caption, rows, columns, detai
             className="hover:bg-highlight/50 max-lg:block max-lg:rounded-xl max-lg:border max-lg:border-line max-lg:bg-elev max-lg:p-4 lg:not-last:[&>*]:border-b lg:not-last:[&>*]:border-line"
           >
             <th scope="row" className="text-left font-normal max-lg:mb-3 max-lg:block lg:max-w-sm lg:px-4 lg:py-4">
-              <Link href={`/concesiones?organismo=${encodeURIComponent(row.organismo)}`} className={alertLinkClass}>
+              <Link href={indicatorGrantHref(row, minimum)} className={alertLinkClass}>
                 {row.organismo}
               </Link>
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">

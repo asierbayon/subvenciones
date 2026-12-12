@@ -42,3 +42,21 @@ export const indicators = {
 };
 
 export type Indicator = keyof typeof indicators;
+
+// The detector groups all spelling variants by organismo_norm. Prefix searches
+// would also include other bodies whose names happen to start the same way.
+export const indicatorGrantHref = (
+  row: { organismo: string; anio?: number; fechaInicio?: string; fechaFin?: string },
+  minimum?: string,
+) => {
+  const params = new URLSearchParams({ organismoNormalizado: row.organismo, instrumento: "subvencion" });
+  if (minimum) params.set("min", minimum);
+  if (row.fechaInicio && row.fechaFin) {
+    params.set("desde", row.fechaInicio);
+    params.set("hasta", row.fechaFin);
+  } else if (row.anio) {
+    params.set("desde", `${row.anio}-01-01`);
+    params.set("hasta", `${row.anio}-12-31`);
+  }
+  return `/concesiones?${params}`;
+};

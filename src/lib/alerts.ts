@@ -97,6 +97,12 @@ export const alertQuery = (filters: AlertFilters, patch: Partial<AlertFilters> =
   return `?${query}`;
 };
 
+// LIKE NULL matches no rows. A punctuation-only search must not become LIKE '%'.
+export const alertAuthorityPrefix = (value: string) => {
+  const prefix = fold(value);
+  return prefix ? `${prefix}%` : null;
+};
+
 const whereOf = (filters: AlertFilters) => {
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
@@ -110,7 +116,7 @@ const whereOf = (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   return { where, params };
@@ -170,7 +176,7 @@ export const listConcentracion = async (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = `WHERE ${clauses.join(" AND ")}`;
   const total = asNumber(
@@ -235,7 +241,7 @@ export const listRecurrentes = async (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("r.organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber(
@@ -314,7 +320,7 @@ export const listCalendario = async (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber(
@@ -373,7 +379,7 @@ export const listOutliers = async (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_outlier ${where}`).get(...params) as { n: number }).n);
@@ -424,7 +430,7 @@ const listSimpleAlert = (
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = `WHERE ${clauses.join(" AND ")}`;
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM ${table} ${where}`).get(...params) as { n: number }).n);
@@ -466,7 +472,7 @@ export const listDirecta = async (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_directa ${where}`).get(...params) as { n: number }).n);
@@ -621,7 +627,7 @@ const vinculoWhere = (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   if (filters.tipo) {
     clauses.push("rol = ?");

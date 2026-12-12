@@ -39,11 +39,11 @@ const METHODOLOGY: MethodologyItem[] = [
   },
   {
     label: "Cifras redondas",
-    text: "Organismos cuya cuota de múltiplos de 1.000 € supera en más de 20 puntos la media global del volcado.",
+    text: "Comparamos ayudas de al menos 1.000 €. Mostramos organismos con 80 o más de estas ayudas cuya cuota de múltiplos de 1.000 € supera en más de 20 puntos la media global.",
   },
   {
     label: "Primer dígito",
-    text: "Cuanto mayor es la desviación media absoluta (MAD), más se aleja el primer dígito de lo esperado. Incluimos valores superiores a 0,030 con al menos 500 ayudas y un máximo 100 veces mayor que el mínimo. Excluimos NIF P, Q, S, R y G.",
+    text: "Cuanto mayor es la desviación media absoluta (MAD), más se aleja el primer dígito de lo esperado. Incluimos valores superiores a 0,030 con al menos 500 ayudas desde 1 € y un máximo de al menos 100 veces el mínimo.",
   },
 ];
 
@@ -80,7 +80,7 @@ const EstadisticaShell = ({
     <IndicatorIntro
       id="estadistica"
       methodology={METHODOLOGY}
-      note="Las cantidades fijas de algunos programas pueden explicar estas diferencias."
+      note="Las tres comparaciones excluyen los NIF que empiezan por P, Q, S, R o G. Las cantidades fijas de algunos programas pueden explicar estas diferencias."
     >
       {kind === "atipico"
         ? "Estas ayudas son mucho más altas que las que suele dar el mismo organismo a beneficiarios del mismo tipo."
@@ -119,7 +119,7 @@ const EstadisticaShell = ({
 );
 
 const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
-  const filters = parseAlertFilters(await searchParams);
+  const filters = { ...parseAlertFilters(await searchParams), anio: "" };
   const kind = filters.tipo === "redondo" || filters.tipo === "benford" ? filters.tipo : "atipico";
   const active = { ...filters, tipo: kind };
 
@@ -239,6 +239,7 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
         ) : (
           <IndicatorTable
             caption="Ayudas en múltiplos de mil euros"
+            minimum="1000"
             rows={data.rows}
             columns={[
               { label: "Ayudas", render: row => formatNumber(row.n) },
@@ -272,6 +273,7 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
       ) : (
         <IndicatorTable
           caption="Diferencia respecto a la ley de Benford por organismo"
+          minimum="1"
           rows={data.rows}
           columns={[
             { label: "Ayudas", render: row => formatNumber(row.n) },

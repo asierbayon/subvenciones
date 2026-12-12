@@ -1,7 +1,6 @@
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
-import { ALERT_PAGE_SIZE, type AlertFilters } from "@/lib/alerts";
+import { ALERT_PAGE_SIZE, alertAuthorityPrefix, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
-import { fold } from "@/lib/utils";
 import { transitionExplanation } from "@/lib/evidence-quality";
 
 export type PuertaItem = {
@@ -78,7 +77,7 @@ const whereOf = (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   if (filters.tipo) {
     clauses.push("tipo = ?");

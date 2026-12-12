@@ -122,6 +122,7 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
           ) : (
             <IndicatorTable
               caption="Reparto del importe por organismo"
+              minimum="0,01"
               rows={loaded.concentracion.rows}
               detail={row => (
                 <>

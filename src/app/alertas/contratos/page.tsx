@@ -47,6 +47,7 @@ const coverageItem = (meta: Record<string, string>): MethodologyItem | null => {
 
 const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);
+  if (!TIPOS.some(({ value }) => value === filters.tipo)) filters.tipo = "";
   const loaded = await guard(() => listContratos(filters));
   if (loaded === "missing") {
     return <SetupNeeded />;

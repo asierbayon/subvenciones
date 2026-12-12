@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { indicatorGrantHref } from "@/lib/indicators";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
@@ -43,18 +44,6 @@ const tipoLabel = (tipo: string) => TIPOS.find((item) => item.value === tipo)?.l
 const overlapLabel = (ratio: number) => {
   if (ratio > 0 && ratio < 0.01) return "Menos del 1 %";
   return ratio.toLocaleString("es-ES", { style: "percent", maximumFractionDigits: 1 });
-};
-
-const concesionesHref = (organismo: string, desde: string, hasta: string) => {
-  const params = new URLSearchParams();
-  params.set("organismo", organismo);
-  if (desde) {
-    params.set("desde", desde);
-  }
-  if (hasta) {
-    params.set("hasta", hasta);
-  }
-  return `/concesiones?${params.toString()}`;
 };
 
 const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
@@ -144,7 +133,7 @@ const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                   footer={
                     <>
                       <Link
-                        href={concesionesHref(row.organismo, row.fechaInicio, row.fechaFin)}
+                        href={indicatorGrantHref(row, "0,01")}
                         className={`w-fit text-sm ${alertLinkClass}`}
                       >
                         {isReemplazo ? `Ver ayudas de ${row.anio}` : "Ver ayudas de este periodo"}
@@ -153,7 +142,9 @@ const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                         <p className="text-sm leading-relaxed text-muted">
                           {isReemplazo
                             ? "Contamos a cada beneficiario una sola vez entre los dos años. Menos del 30 % recibió ayudas en ambos."
-                            : row.motivo}
+                            : row.tipo === "diciembre"
+                              ? "En diciembre se concedieron al menos ocho ayudas y se alcanzó al menos el triple de la media de los otros meses con ayudas."
+                              : row.motivo}
                         </p>
                       </AlertDisclosure>
                     </>

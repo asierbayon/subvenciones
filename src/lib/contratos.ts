@@ -1,7 +1,8 @@
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
-import { ALERT_PAGE_SIZE, type AlertFilters } from "@/lib/alerts";
+import { ALERT_PAGE_SIZE, alertAuthorityPrefix, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
+import { publicSourceRow } from "@/lib/redact-identifiers";
 import { beneficiaryContracts } from "@/lib/beneficiary-contracts";
 import { contractEvidenceIds } from "@/lib/contract-evidence";
 
@@ -84,7 +85,7 @@ const missingTable = (error: unknown) => {
   return message.includes("no such table");
 };
 
-const mapItem = (row: Record<string, SQLOutputValue>): ContratoItem => ({
+const mapItem = (row: Record<string, SQLOutputValue>): ContratoItem => publicSourceRow({
   concesionId: asNumber(row.concesion_id),
   fecha: asString(row.fecha),
   importe: asNumber(row.importe),
@@ -93,7 +94,7 @@ const mapItem = (row: Record<string, SQLOutputValue>): ContratoItem => ({
   instrumento: asString(row.instrumento),
 });
 
-const mapAlert = (row: Record<string, SQLOutputValue>): ContratoAlert => ({
+const mapAlert = (row: Record<string, SQLOutputValue>): ContratoAlert => publicSourceRow({
   id: asNumber(row.id),
   nivel: asString(row.nivel),
   via: asString(row.via),
@@ -163,7 +164,8 @@ const attachPiezas = (db: Awaited<ReturnType<typeof getDb>>, alerts: ContratoAle
       )
       .all(...ids) as Record<string, SQLOutputValue>[];
     const grouped = new Map<number, ContratoPieza[]>();
-    for (const row of rows) {
+    for (const source of rows) {
+      const row = publicSourceRow(source);
       const alertId = asNumber(row.alert_id);
       const list = grouped.get(alertId) ?? [];
       list.push({
@@ -201,7 +203,7 @@ const whereOf = (filters: AlertFilters) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   if (filters.tipo === "menor") {
     clauses.push("menor = 1");
@@ -298,7 +300,8 @@ export const contratosDeNif = async (nif: string) => {
       ? db.prepare(`SELECT * FROM alert_contrato WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids)
       : [];
     const byId = new Map(loadAlertRows(db, alertRows).map((alert) => [alert.id, alert]));
-    const rows: ContratoRow[] = contractRows.map((row) => {
+    const rows: ContratoRow[] = contractRows.map((source) => {
+      const row = publicSourceRow(source);
       return {
         contractId: asNumber(row.contract_id),
         expediente: asString(row.expediente),

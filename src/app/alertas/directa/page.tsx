@@ -25,7 +25,7 @@ const METHODOLOGY: MethodologyItem[] = [
 ];
 
 const DirectaPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
-  const filters = parseAlertFilters(await searchParams);
+  const filters = { ...parseAlertFilters(await searchParams), anio: "" };
   const loaded = await guard(async () => {
     try {
       return await listDirecta(filters);

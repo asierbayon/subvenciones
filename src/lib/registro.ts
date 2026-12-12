@@ -1,7 +1,6 @@
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
-import { ALERT_PAGE_SIZE, parseAlertFilters, type AlertFilters, type AlertSearch } from "@/lib/alerts";
-import { fold } from "@/lib/utils";
+import { ALERT_PAGE_SIZE, alertAuthorityPrefix, parseAlertFilters, type AlertFilters, type AlertSearch } from "@/lib/alerts";
 
 export { parseAlertFilters };
 export type { AlertFilters, AlertSearch };
@@ -56,7 +55,7 @@ const whereOf = (filters: AlertFilters, tipoColumn: string) => {
   }
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(alertAuthorityPrefix(filters.organismo));
   }
   if (filters.tipo) {
     clauses.push(`${tipoColumn} = ?`);
