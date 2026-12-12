@@ -97,6 +97,18 @@ En `/explorar/proyectos`, cada ficha reúne las subvenciones dinerarias de una c
 
 `pnpm data` genera el índice de proyectos después de construir la base. Para actualizarlo en una copia existente, ejecuta `python3 pipeline/project_index.py --db data/bdns.sqlite`. Si la base incluye consultas de finalidad 20 registradas en `bdns_scope`, indica también `--dump /ruta/a/bdns-dump` para validar los ficheros de origen. La aplicación comprueba que la fecha de generación del índice coincide con la de la base antes de mostrar los resultados.
 
+### Presupuesto oficial y concesiones
+
+El presupuesto de una convocatoria procede de `presupuestoTotal` de la ficha oficial. Se verifica que coincidan el identificador interno y el código BDNS. La fecha que acompaña al importe corresponde a la consulta. La dotación no se suma a lo concedido. La ausencia de concesiones en el archivo de entidades tampoco significa que se hayan concedido cero euros.
+
+Para mantener una copia entre reinicios, configura `BDNS_BUDGETS_DB` con la ruta de un SQLite independiente y escribible, distinto de `BDNS_DB`. La web consulta los presupuestos que faltan al abrir una ficha o al mostrar un proyecto sin importe concedido. Sin ruta configurada solo conserva las respuestas en memoria.
+
+Con Node 24 puedes preparar la copia de todas las convocatorias de Proyectos de forma secuencial. El proceso prioriza las que carecen de importe concedido. Al repetirlo conserva los datos confirmados y reintenta los pendientes. Para una nueva fecha de corte genera una copia nueva y configura la web para leerla.
+
+```bash
+BDNS_DB=data/bdns.sqlite BDNS_BUDGETS_DB=data/presupuestos.sqlite node pipeline/project_budgets.mjs
+```
+
 ## Limitaciones
 
 - No se puede saber qué convocatorias están abiertas hoy: no hay fecha de inicio ni de fin del plazo. La ficha oficial sí lo publica: [infosubvenciones.es](https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/).

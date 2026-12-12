@@ -43,7 +43,10 @@ export async function verifyBudget(db: DatabaseSync, call: Call, background = fa
     if (cached) return cached;
     const now = Date.now();
     if (now >= deadline) return;
-    if (slot.run(now + 15_000, now).changes) break;
+    const next = Number(db.prepare("SELECT available FROM request_slot WHERE id=1").get()?.available);
+    if (next <= now && slot.run(now + 15_000, now).changes) break;
+    // A long upstream throttle must not leave a web request open.
+    if (!background && next > now + 15_000) return;
     await wait(background ? 600 : 120 + Math.random() * 120);
   }
   let delay = 1000;

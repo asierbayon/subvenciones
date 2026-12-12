@@ -14,11 +14,11 @@ export const projectReasons = {
 export const grantGroups = {
   varias: "Varias ayudas a una entidad",
   registradas: "Con subvenciones",
-  pendientes: "Sin concesiones registradas",
+  pendientes: "Sin concesiones en el archivo",
 };
 export const projectOrders = {
   destacadas: "Destacadas",
-  importe: "Mayor importe",
+  importe: "Mayor importe concedido",
   fecha: "Última concesión",
 };
 const pageSize = 15;

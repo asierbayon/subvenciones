@@ -1,3 +1,4 @@
+import { CallBudget } from "@/components/call-budget";
 import Link from "next/link";
 import Image from "next/image";
 import { projectPath } from "@/components/nav-items";
@@ -145,17 +146,17 @@ function Project({ row }: { row: ProjectResults["rows"][number] }) {
         <h3 className="mt-4 text-lg leading-snug font-bold text-pretty">
           {href ? <Link href={href} className="group block hover:text-accent" prefetch={false}>
             <span className="mb-3 flex items-center justify-between gap-2">
-              <Amount cents={row.cents} />
+              <Amount row={row} />
               <ArrowUpRight size={24} className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </span>
             {row.title}
-          </Link> : <><Amount cents={row.cents} />{row.title}</>}
+          </Link> : <><Amount row={row} />{row.title}</>}
         </h3>
         {row.topics.length > 0 && <div className="mt-auto pt-4"><ProjectTags data={row} topicsOnly /></div>}
       </div>
       <details className="group border-t border-dashed border-line-strong">
         <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-b-xl bg-subtle/60 px-5 py-3 text-sm font-bold hover:bg-highlight lg:px-6">
-          {row.grants ? <span>{formatNumber(row.grants)} {row.grants === 1 ? "concesión" : "concesiones"} · {formatNumber(row.recipients)} {row.recipients === 1 ? "entidad" : "entidades"}</span> : "Sin concesiones registradas"}
+          {row.grants ? <span>{formatNumber(row.grants)} {row.grants === 1 ? "concesión" : "concesiones"} · {formatNumber(row.recipients)} {row.recipients === 1 ? "entidad" : "entidades"}</span> : "Sin concesiones en el archivo"}
           <ChevronDown size={18} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
         </summary>
         <div className="space-y-4 p-5 text-sm wrap-anywhere lg:p-6">
@@ -178,9 +179,14 @@ function Project({ row }: { row: ProjectResults["rows"][number] }) {
   );
 }
 
-function Amount({ cents }: { cents: number | null }) {
-  return <span className="block font-poster text-[clamp(1.65rem,3vw,2.4rem)] leading-tight font-normal tracking-tight wrap-anywhere">
-    {cents == null ? "Sin importe registrado" : formatEuroExact(cents / 100)}
+function Amount({ row }: { row: ProjectResults["rows"][number] }) {
+  if (row.cents == null) return <CallBudget id={row.id} code={row.code} variant="primary" />;
+  return <span className="block">
+    <span className="block font-mono text-xs font-bold tracking-normal text-muted uppercase">Concedido en el archivo</span>
+    <span className="block font-poster text-[clamp(1.65rem,3vw,2.4rem)] leading-tight font-normal tracking-tight wrap-anywhere">
+      {formatEuroExact(row.cents / 100)}
+    </span>
+    <CallBudget id={row.id} code={row.code} variant="secondary" />
   </span>;
 }
 
@@ -221,12 +227,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       <h2 className="section-title">{data.total ? heading : "Resultados"}</h2>
       <CopyLink />
     </div>
-    <p className="text-sm text-muted">Importes por convocatoria. Una concesión no acredita un pago.</p>
+    <p className="text-sm text-muted">El presupuesto es la dotación de la convocatoria. El total concedido solo suma las subvenciones del archivo. Una concesión no acredita un pago.</p>
     <details className="mt-1.5 mb-5 text-sm leading-relaxed text-muted">
       <summary className="w-fit cursor-pointer font-bold text-accent">Cómo se seleccionan y ordenan</summary>
       <div className="mt-2 max-w-4xl space-y-2">
         <p>Una convocatoria puede financiar varios proyectos. Una concesión no acredita el pago, la ejecución ni una irregularidad.</p>
-        <p>La selección incluye {formatNumber(data.pending)} convocatorias sin concesiones registradas. Cada subvención dineraria cuenta una sola vez y solo se suman los importes disponibles.</p>
+        <p>La selección incluye {formatNumber(data.pending)} convocatorias sin concesiones registradas. El archivo no incluye todas las concesiones de la BDNS. Si faltan concesiones, mostramos el presupuesto oficial cuando se ha podido verificar. La fecha junto al presupuesto indica cuándo se consultó la ficha. Los presupuestos quedan fuera del total, del filtro de importe y del orden por importe.</p>
         <p>Primero se identifican las convocatorias con alguna concesión en la consulta de cooperación internacional de la BDNS (finalidad 20). Después se buscan órganos especializados, menciones de cooperación en los títulos, países junto a un tema o actividad y, en cualquier administración, actividades como talleres o campañas junto a un tema. Cada ficha muestra el primer criterio que cumple.</p>
         <p>Los temas y países se estiman por palabras en el título y su versión cooficial. Puede haber omisiones y coincidencias accidentales. Un país mencionado no confirma el destino del dinero. Incluso si buscas una entidad o filtras por finalidad 20, el total incluye todas las subvenciones de las convocatorias seleccionadas.</p>
         <p>«Destacadas» prioriza una sola entidad con país y dos o más temas, seguida de una sola entidad con algún tema. Dentro de cada grupo prima el importe. Para contrastarlo, abre la ficha de la BDNS y consulta la resolución y las memorias de ejecución. <Link href="/calidad" className={link}>Ver cobertura del archivo</Link>.</p>

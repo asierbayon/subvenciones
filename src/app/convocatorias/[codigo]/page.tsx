@@ -1,3 +1,4 @@
+import { CallBudget } from "@/components/call-budget";
 import { RelatedProjects } from "@/components/project-links";
 import { RelatedFinding } from "@/components/finding-links";
 import type { Metadata } from "next";
@@ -9,7 +10,7 @@ import { ExternalLink, Fact } from "@/components/facts";
 import { PaginationBar } from "@/components/pagination-bar";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
-import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
 import { CallSourceContext } from "@/components/source-context";
@@ -48,7 +49,7 @@ const columns: Column<Concesion>[] = [
     align: "right",
     cell: (row) => (
       <Link href={`/concesiones/${row.id}`} className={`${linkClass} tabular-nums`}>
-        {formatEuro(row.importe)}
+        {formatEuroExact(row.importe)}
       </Link>
     ),
   },
@@ -112,13 +113,14 @@ const ConvocatoriaPage = async ({
         <Badge>{row.sector}</Badge>
         {row.mrr ? <Badge tone="terra">MRR</Badge> : null}
       </div>
+      <div className="mb-4"><CallBudget id={row.id} code={row.codigoBdns} variant="detail" /></div>
       <dl className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
         <Fact label="Organismo" value={row.organismo} />
         <Fact label="Administración" value={row.administracion || "—"} />
         <Fact label="Órgano" value={row.organo || "—"} />
         <Fact label="Concesiones" value={formatNumber(row.nConcesiones)} />
-        <Fact label="Subvenciones" value={formatEuro(row.importeSubvencion)} />
-        {row.nGarantia > 0 ? <Fact label="Garantías" value={formatEuro(row.importeGarantia)} /> : null}
+        <Fact label="Subvenciones en el archivo" value={row.nConcesiones ? formatEuroExact(row.importeSubvencion) : "Sin concesiones en el archivo"} />
+        {row.nGarantia > 0 ? <Fact label="Garantías" value={formatEuroExact(row.importeGarantia)} /> : null}
         <Fact
           label="Fuentes"
           value={
