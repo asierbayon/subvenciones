@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import ipaddr from "ipaddr.js";
+import { sendServerError } from "./error-response.mjs";
 
 function validAddress(value) {
   // Zone identifiers are local to an interface, never part of a forwarded IP.
@@ -69,11 +70,9 @@ export function withRateLimit(handle, {
 
     const retryAfter = limit(clientKey(req, proxy), now());
     if (!retryAfter) return handle(req, res);
-    res.writeHead(429, {
+    sendServerError(req, res, 429, {
       "Cache-Control": "private, no-store",
-      "Content-Type": "text/plain; charset=utf-8",
       "Retry-After": String(retryAfter),
     });
-    res.end("Demasiadas solicitudes. Vuelve a intentarlo en unos segundos.");
   };
 }

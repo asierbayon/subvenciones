@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import next from "next";
+import { sendServerError } from "./server/error-response.mjs";
 import { withRateLimit } from "./server/rate-limit.mjs";
 
 const hostname = process.env.LISTEN_HOST || "0.0.0.0";
@@ -17,8 +18,7 @@ const server = createServer(async (req, res) => {
   } catch (error) {
     console.error(error);
     if (res.headersSent) return res.destroy();
-    res.writeHead(500, { "Cache-Control": "no-store" });
-    res.end("Error interno del servidor.");
+    sendServerError(req, res, 500, { "Cache-Control": "no-store" });
   }
 });
 
