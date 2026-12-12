@@ -5,6 +5,18 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "redirects": [
+    {
+      "source": "/explorar/proyectos",
+      "has": [{ "type": "host", "value": "subvenciones-eta.vercel.app" }],
+      "destination": "https://pagastu.es/explorar/proyectos",
+      "permanent": false
+    },
+    {
+      "source": "/convocatorias/:codigo([0-9]+)",
+      "has": [{ "type": "host", "value": "subvenciones-eta.vercel.app" }],
+      "destination": "https://pagastu.es/convocatorias/:codigo",
+      "permanent": false
+    },
     { "source": "/alertas/casos/", "destination": "/alertas", "permanent": false },
     { "source": "/alertas/casos", "destination": "/alertas", "permanent": false }
   ],
