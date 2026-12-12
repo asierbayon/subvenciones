@@ -1,10 +1,11 @@
+import { ResultsPagination } from "@/components/pagination-bar";
 import { investigationHref } from "@/lib/case-labels";
 import Link from 'next/link';
 import { ArrowRight, Building2, Landmark, PieChart } from 'lucide-react';
 import type { DiscoveryFilters, DiscoveryLead } from '@/lib/discovery';
 import { formatEuro,formatNumber } from '@/lib/format';
 
-type Page={rows:DiscoveryLead[];total:number;page:number;pages:number;filters:DiscoveryFilters};
+type Page={rows:DiscoveryLead[];total:number;page:number;pages:number;pageSize:number;filters:DiscoveryFilters};
 const pct=(v:unknown)=>`${new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}).format(Number(v)*100)} %`;
 const array=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
 const days=(start:unknown,end:unknown)=>{const a=Date.parse(`${String(start)}T00:00:00Z`),b=Date.parse(`${String(end)}T00:00:00Z`);return Number.isFinite(a)&&Number.isFinite(b)?Math.round((b-a)/86400000):null;};
@@ -35,7 +36,30 @@ export const DiscoveryPreview = ({ lead, list }: { lead: DiscoveryLead; list?: P
   </Link>;
 };
 
-export const DiscoveryList=({initial:page}:{initial:Page})=>{
-  const pageUrl = (n: number) => investigationHref({ ...page, page: n });
-  return <><p className="mt-3 text-sm text-muted">{formatNumber(page.total)} pistas · página {formatNumber(page.page)} de {formatNumber(page.pages)}</p><ol className="mt-3 grid gap-3">{page.rows.map(lead=><li key={lead.key}><DiscoveryPreview lead={lead} list={page}/></li>)}</ol>{!page.rows.length?<p className="mt-4 text-sm text-muted">No hay pistas con estos filtros.</p>:null}<nav aria-label="Paginación de pistas" className="mt-5 flex flex-wrap gap-4 text-sm">{page.page>1?<Link className="text-accent underline" href={pageUrl(page.page-1)}>Anterior</Link>:null}{page.page<page.pages?<Link className="text-accent underline" href={pageUrl(page.page+1)}>Siguiente</Link>:null}</nav></>;
-};
+export function DiscoveryList({ initial: list }: { initial: Page }) {
+  const { page, pages, pageSize, rows, total } = list;
+  if (!rows.length) return <p className="mt-4 text-sm text-muted">No hay pistas con estos filtros.</p>;
+
+  return (
+    <>
+      <p className="mt-3 text-sm text-muted tabular-nums">
+        {formatNumber(total)} {total === 1 ? "pista" : "pistas"}
+        {pages > 1 && ` · página ${formatNumber(page)} de ${formatNumber(pages)}`}
+      </p>
+      <ol className="mt-3 grid gap-3">
+        {rows.map((lead) => (
+          <li key={lead.key}><DiscoveryPreview lead={lead} list={list} /></li>
+        ))}
+      </ol>
+      {pages > 1 && (
+        <ResultsPagination
+          label="Paginación de pistas"
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          href={(target) => `${investigationHref({ ...list, page: target })}#pistas-destacadas`}
+        />
+      )}
+    </>
+  );
+}

@@ -33,9 +33,12 @@ export const listDiscovery=async(page:number,filters:DiscoveryFilters,selection?
   if(q && redactPersonalIdentifiers(q)!==q) clauses.push('0');
   else if(q){clauses.push("(d.nombre LIKE ? ESCAPE '\\' OR d.nif LIKE ? ESCAPE '\\' OR d.organismo LIKE ? ESCAPE '\\' OR json_extract(d.info_json,'$.object') LIKE ? ESCAPE '\\' OR json_extract(d.info_json,'$.call_title') LIKE ? ESCAPE '\\' OR json_extract(d.info_json,'$.grant_title') LIKE ? ESCAPE '\\')");const needle=`%${q.replace(/[\\%_]/g,'\\$&')}%`;args.push(needle,needle,needle,needle,needle,needle);}
   if(selection){const keys=[...new Set(selection.keys)];if(keys.length>5000||keys.some(key=>!/^[a-f0-9]{64}$/.test(key)))throw new Error('invalid selection');if(!keys.length&&!selection.exclude)clauses.push('0');for(let i=0;i<keys.length;i+=400){const chunk=keys.slice(i,i+400);clauses.push(`d.case_key ${selection.exclude?'NOT IN':'IN'} (${chunk.map(()=>'?').join(',')})`);args.push(...chunk);}if(!selection.exclude&&keys.length>400){const n=Math.ceil(keys.length/400);clauses.splice(clauses.length-n,n,`(${Array.from({length:n},(_,i)=>`d.case_key IN (${keys.slice(i*400,i*400+400).map(()=>'?').join(',')})`).join(' OR ')})`);}}
-  const where=clauses.length?`WHERE ${clauses.join(' AND ')}`:'';const total=asNumber((db.prepare(`SELECT COUNT(*) AS n FROM discovery_lead d ${where}`).get(...args) as Row).n);const pages=Math.max(1,Math.ceil(total/20));const current=Math.min(page,pages);
-  const order=sort==='recent'?'d.hasta DESC,d.rank':'d.rank';const rows=db.prepare(`SELECT d.* FROM discovery_lead d ${where} ORDER BY ${order} LIMIT 20 OFFSET ?`).all(...args,(current-1)*20) as Row[];
-  return {rows:rows.map(map),total,page:current,pages,filters:{kind,q,sort}};
+  const where=clauses.length?`WHERE ${clauses.join(' AND ')}`:'';const total=asNumber((db.prepare(`SELECT COUNT(*) AS n FROM discovery_lead d ${where}`).get(...args) as Row).n);
+  const pageSize = 20;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(page, pages);
+  const order=sort==='recent'?'d.hasta DESC,d.rank':'d.rank';const rows=db.prepare(`SELECT d.* FROM discovery_lead d ${where} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, pageSize, (current - 1) * pageSize) as Row[];
+  return {rows:rows.map(map),total,page:current,pages,pageSize,filters:{kind,q,sort}};
 };
 export const getDiscoveryForCase=async(leadKey:string,caseKey:string)=>{
   if(!/^[a-f0-9]{64}$/.test(leadKey)||!(await isAvailable()))return null;
