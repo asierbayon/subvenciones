@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
+import { IndicatorUnavailable } from "@/components/alert-banner";
+import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
@@ -15,22 +15,13 @@ import { DatabaseMissingError, guard } from "@/lib/db";
 import { listFraccionamiento, parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { formatDate, formatEuro, formatEuroExact, formatNumber } from "@/lib/format";
 
+import { PatternIntro } from "./pattern-intro";
+
 export const metadata = { title: "Patrones de importes" };
-
-const TIPOS = [
-  { value: "banda", label: "Cada ayuda por separado" },
-  { value: "suma", label: "La suma de las ayudas" },
-];
-
-const METHODOLOGY: MethodologyItem[] = [
-  { label: "Cada ayuda", text: "Al menos dos ayudas de 180.000 € o más, cada una por debajo de 200.000 €, en un máximo de 90 días." },
-  { label: "La suma", text: "Al menos dos ayudas de 50.000 € o más en un máximo de 180 días. Juntas alcanzan 190.000 € sin llegar a 200.000 €." },
-  { label: "Qué revisar", text: "Consulta la convocatoria y el objeto de cada concesión. Un mismo beneficiario puede tener varios proyectos." },
-];
 
 const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);
-  if (!TIPOS.some(item => item.value === filters.tipo)) filters.tipo = "";
+  if (filters.tipo !== "suma" && filters.tipo !== "banda") filters.tipo = "";
   const loaded = await guard(async () => {
     try {
       return await listFraccionamiento(filters);
@@ -61,17 +52,7 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
 
   return (
     <>
-      <IndicatorIntro
-        id="fraccionamiento"
-        methodology={METHODOLOGY}
-        note="Los 200.000 € son una referencia para comparar. La proximidad a esa cifra no demuestra que se haya dividido una ayuda."
-      >
-        Cada grupo reúne ayudas de la misma convocatoria para un solo beneficiario.{" "}
-        {filters.tipo === "suma" ? "Juntas suman entre 190.000 € y menos de 200.000 €."
-          : filters.tipo === "banda" ? "Cada ayuda alcanza los 180.000 € sin llegar a 200.000 €."
-            : "En unos grupos se acerca a 200.000 € cada ayuda. En otros, se acerca la suma."}
-      </IndicatorIntro>
-      <AlertViews action="/alertas/fraccionamiento" label="Qué se acerca a 200.000 €" filters={filters} tipos={TIPOS} />
+      <PatternIntro filters={filters} counts={loaded.counts} />
       <AlertFilterForm
         key={filters.tipo}
         hiddenFields={{ tipo: filters.tipo }}
@@ -89,9 +70,11 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
         shown={loaded.alerts.length}
         page={filters.page}
         pageSize={loaded.pageSize}
+        extra={loaded.total > 1 && "Por puntuación descriptiva, de mayor a menor"}
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>No hay resultados con estos filtros.</EmptyState>
+        <EmptyState>No hay grupos con estos filtros.
+          <Link href="/alertas/fraccionamiento" className={alertLinkClass}>Ver todos los grupos</Link></EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {
