@@ -1,19 +1,11 @@
+import { ArrowUpRight, Building2, Landmark } from "lucide-react";
 import Link from "next/link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
-import {
-  AlertCard,
-  AlertDisclosure,
-  AlertEvidenceList,
-  AlertFlow,
-  AlertMetaRow,
-  AlertResultsBar,
-  alertLinkClass,
-} from "@/components/alert-ui";
+import { AlertDisclosure, AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
 import { PartyBadge } from "@/components/party-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
-import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
@@ -45,23 +37,106 @@ const METHODOLOGY: MethodologyItem[] = [
 
 const roleLabel = (rol: string) => ROLES.find((item) => item.value === rol)?.label ?? rol;
 
-
 const CompanyName = ({ alert }: { alert: VinculoAlert }) => {
-  if (!alert.beneficiarioId) {
-    return alert.empresa;
-  }
+  if (!alert.beneficiarioId) return alert.empresa;
   return (
-    <Link href={`/beneficiarios/${alert.beneficiarioId}`} className={alertLinkClass}>
-      {alert.empresa}
+    <Link
+      href={`/beneficiarios/${alert.beneficiarioId}`}
+      className="font-semibold text-accent hover:underline hover:underline-offset-4"
+    >
+      {alert.empresa}&nbsp;
+      <ArrowUpRight size={15} aria-hidden="true" className="inline" />
     </Link>
   );
 };
 
-const companyTenure = (alert: VinculoAlert) => {
-  if (!alert.adminDesde && !alert.adminHasta) {
-    return "Sin fechas de nombramiento";
-  }
-  return `Eventos publicados: ${alert.adminDesde ? formatDate(alert.adminDesde) : "inicio desconocido"} – ${alert.adminHasta ? formatDate(alert.adminHasta) : "fin desconocido"}`;
+const companyEvents = ({ adminDesde, adminHasta }: VinculoAlert) => {
+  if (adminDesde && adminHasta) return `Publicaciones del BORME · ${formatDate(adminDesde)} y ${formatDate(adminHasta)}`;
+  if (adminDesde) return `Inicio publicado · ${formatDate(adminDesde)} · Sin fecha de fin`;
+  if (adminHasta) return `Fin publicado · ${formatDate(adminHasta)} · Sin fecha de inicio`;
+  return "Sin fechas de nombramiento";
+};
+
+const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
+  const heading = `coincidencia-${alert.id}`;
+  const grants = alert.items.slice(0, 12);
+
+  return (
+    <article
+      aria-labelledby={heading}
+      className="flex h-full flex-col rounded-xl border border-line-strong bg-elev wrap-anywhere"
+    >
+      <div className="grow p-4 sm:p-5">
+        <div className="grid grid-cols-[2.25rem_1fr] gap-x-3 gap-y-5">
+          <div className="relative flex justify-center after:absolute after:top-10 after:-bottom-4 after:border-l after:border-dashed after:border-line-strong">
+            <span className="grid size-9 place-items-center rounded-full bg-subtle">
+              <Landmark size={18} aria-hidden="true" />
+            </span>
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <p className="text-xs font-bold tracking-wider text-muted uppercase">Cargo público</p>
+              <p className="rounded bg-terra-soft px-2 py-0.5 text-xs font-medium text-terra">Identidad sin confirmar</p>
+            </div>
+            <h2 id={heading} className="mt-1 text-xl leading-tight font-extrabold sm:text-2xl">
+              {alert.politicoNombre}
+            </h2>
+            <p className="mt-1 text-sm leading-snug">
+              {[roleLabel(alert.rol), alert.cuerpo].filter(Boolean).join(" · ")}{" "}
+              {alert.partido && <PartyBadge party={alert.partido} />}
+            </p>
+            <p className="mt-1 text-sm text-muted tabular-nums">
+              Mandato · {formatDate(alert.mandatoDesde)} – {formatDate(alert.mandatoHasta)}
+            </p>
+          </div>
+          <span className="grid size-9 place-items-center rounded-full bg-accent-soft text-accent">
+            <Building2 size={19} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-bold tracking-wider text-muted uppercase">Registro Mercantil</p>
+            <p className="mt-1 text-base leading-tight font-bold tracking-tight">{alert.adminNombre}</p>
+            <p className="mt-1 text-sm leading-snug">
+              {alert.adminCargo || "Cargo no informado"} · <CompanyName alert={alert} />
+            </p>
+            <p className="mt-1 text-sm text-muted tabular-nums">{companyEvents(alert)}</p>
+          </div>
+        </div>
+        {alert.lugares > 1 && <p className="mt-3 text-sm text-terra">Nombre repetido en otro órgano</p>}
+      </div>
+      <div className="border-t border-line bg-subtle/40 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <strong className="text-2xl font-extrabold tracking-tight tabular-nums">{formatEuro(alert.importeSuma)}</strong>
+          <span className="text-sm font-semibold">
+            {formatNumber(alert.n)} {alert.n === 1 ? "concesión" : "concesiones"} en {alert.anio}
+          </span>
+        </div>
+        <p className="mt-0.5 text-sm text-muted">{[alert.organismo, alert.ccaa].filter(Boolean).join(" · ")}</p>
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line px-4 py-2 sm:px-5">
+        {grants.length > 0 && (
+          <AlertDisclosure label="Ver ayudas de ejemplo" count={grants.length}>
+            <AlertEvidenceList
+              items={grants.map((item) => ({
+                key: String(item.concesionId),
+                amount: item.importe,
+                date: item.fecha,
+                title: item.titulo,
+                href: `/concesiones/${item.concesionId}`,
+              }))}
+            />
+          </AlertDisclosure>
+        )}
+        <AlertDisclosure label="Motivo y fuentes">
+          <div className="space-y-2 text-sm leading-relaxed text-muted">
+            <p>{alert.motivo}</p>
+            <p>NIF de la empresa · {alert.nif}</p>
+            {alert.fuente && <p>{alert.fuente}</p>}
+            {alert.fuenteUrl && <ExternalLink href={alert.fuenteUrl}>Fuente del cargo</ExternalLink>}
+          </div>
+        </AlertDisclosure>
+      </div>
+    </article>
+  );
 };
 
 const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
@@ -123,77 +198,12 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       {loaded.alerts.length === 0 ? (
         <EmptyState>No hay resultados con estos filtros.</EmptyState>
       ) : (
-        <ol className="grid gap-4">
-          {loaded.alerts.map((alert) => {
-            const partyDetail = <>{alert.cuerpo} {alert.partido && <PartyBadge party={alert.partido} />}</>;
-            return (
-              <li key={alert.id}>
-                <AlertCard
-                  tone="terra"
-                  badges={
-                    <>
-                      <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
-                      {alert.lugares > 1 ? <Badge>Nombre repetido en otro órgano</Badge> : null}
-                    </>
-                  }
-                  title={<CompanyName alert={alert} />}
-                  subtitle={
-                    <AlertMetaRow
-                      items={[
-                        alert.organismo,
-                        alert.ccaa,
-                        <span key="nif" className="font-mono">{alert.nif}</span>,
-                        alert.anio,
-                      ]}
-                    />
-                  }
-                  metric={formatEuro(alert.importeSuma)}
-                  metricLabel={`${formatNumber(alert.n)} ${alert.n === 1 ? "concesión" : "concesiones"}`}
-                  footer={
-                    <>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        {alert.fuenteUrl ? <ExternalLink href={alert.fuenteUrl}>Fuente del cargo</ExternalLink> : null}
-                        {alert.fuente ? <span className="text-muted">{alert.fuente}</span> : null}
-                      </div>
-                      {alert.items.length > 0 ? (
-                        <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, alert.items.length)}>
-                          <AlertEvidenceList
-                            items={alert.items.slice(0, 12).map((item) => ({
-                              key: String(item.concesionId),
-                              amount: item.importe,
-                              date: item.fecha,
-                              title: item.titulo,
-                              href: `/concesiones/${item.concesionId}`,
-                            }))}
-                          />
-                        </AlertDisclosure>
-                      ) : null}
-                      <AlertDisclosure label="Por qué aparece aquí">
-                        <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
-                      </AlertDisclosure>
-                    </>
-                  }
-                >
-                  <AlertFlow
-                    connector="Coincidencia de nombre"
-                    connectorTone="terra"
-                    left={{
-                      eyebrow: "Cargo público",
-                      title: alert.politicoNombre,
-                      detail: partyDetail,
-                      dates: `Mandato: ${formatDate(alert.mandatoDesde)} – ${formatDate(alert.mandatoHasta)}`,
-                    }}
-                    right={{
-                      eyebrow: "En la sociedad",
-                      title: alert.adminNombre,
-                      detail: alert.adminCargo || "Cargo no informado",
-                      dates: companyTenure(alert),
-                    }}
-                  />
-                </AlertCard>
-              </li>
-            );
-          })}
+        <ol className="grid gap-5 has-[details[open]]:items-start lg:grid-cols-2">
+          {loaded.alerts.map((alert) => (
+            <li key={alert.id} className="min-w-0">
+              <MatchCard alert={alert} />
+            </li>
+          ))}
         </ol>
       )}
       <AlertPager path="/alertas/vinculos" filters={filters} total={loaded.total} pageSize={loaded.pageSize} />
