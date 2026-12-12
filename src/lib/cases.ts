@@ -78,11 +78,12 @@ export const listCases = async (page: number, detector: string, selection?: {key
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM case_record c ${where}`).get(...params) as {n:number}).n);
-  const pages = Math.max(1, Math.ceil(total / 20));
+  const pageSize = 20;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const actualPage = Math.min(page, pages);
-  const rows = db.prepare(`SELECT c.* FROM case_record c ${where} ORDER BY CASE c.prioridad WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, c.fecha DESC, c.key LIMIT 20 OFFSET ?`)
-    .all(...params, (actualPage - 1) * 20) as Record<string, SQLOutputValue>[];
-  return { rows: rows.map(map), total, page: actualPage, pages, detector: selected, scope: actualScope };
+  const rows = db.prepare(`SELECT c.* FROM case_record c ${where} ORDER BY CASE c.prioridad WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, c.fecha DESC, c.key LIMIT ? OFFSET ?`)
+    .all(...params, pageSize, (actualPage - 1) * pageSize) as Record<string, SQLOutputValue>[];
+  return { rows: rows.map(map), total, page: actualPage, pages, pageSize, detector: selected, scope: actualScope };
 };
 export const getCase = async (key: string) => {
   if (!/^[a-f0-9]{64}$/.test(key) || !(await caseProjectionAvailable())) return null;
