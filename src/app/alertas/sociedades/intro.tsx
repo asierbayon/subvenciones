@@ -1,5 +1,5 @@
 import Link from "@/components/result-link";
-import { ChevronDown, Check, Landmark } from "lucide-react";
+import { ChevronDown, Landmark, Minus, Plus } from "lucide-react";
 import { alertQuery, type AlertFilters } from "@/lib/alerts";
 import { formatNumber } from "@/lib/format";
 
@@ -10,7 +10,7 @@ const views = [
     text: "La ayuda equivale al menos a diez veces el capital publicado. Si hay varias, destacamos la que representa el mayor múltiplo del capital." },
   { id: "nueva_capital", label: "Primer año y poco capital", title: "¿Qué ayudas llegan en el", accent: "primer año?",
     text: "Estas sociedades recibieron ayudas durante los primeros 365 días desde su constitución y tenían un capital de hasta 3.100 €. Destacamos la ayuda de mayor importe." },
-  { id: "nueva_disuelta", label: "Creación y cierre", title: "¿Cuánto pasó entre la creación y el", accent: "cierre?",
+  { id: "nueva_disuelta", label: "Creación y cierre", title: "¿Qué sociedades de reciente creación", accent: "cerraron?",
     text: "La sociedad recibió una ayuda en sus primeros 365 días y el Registro publicó su cierre en los 730 días siguientes a esa ayuda." },
   { id: "disuelta_pronto", label: "Cierre tras la ayuda", title: "¿Qué sociedades cerraron tras", accent: "recibir ayudas?",
     text: "El Registro publicó el cierre en los 540 días posteriores a una ayuda de al menos 10.000 €. Mostramos la ayuda del grupo más cercana al cierre." },
@@ -107,15 +107,15 @@ export function SocietyIntro({ filters, includeVehicles, counts }: {
   );
 }
 
-
 export function ProjectToggle({ filters, includeVehicles, vehicles }: {
   filters: AlertFilters; includeVehicles: boolean; vehicles: number;
 }) {
+  const Icon = includeVehicles ? Minus : Plus;
   return (
     <Link href={societyHref(filters, !includeVehicles)}
       className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold hover:text-accent">
       <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded border border-ink ${includeVehicles ? "bg-flame" : "bg-elev"}`}>
-        {includeVehicles && <Check size={16} strokeWidth={3} />}
+        <Icon size={14} strokeWidth={3} />
       </span>
       {includeVehicles ? "Excluir posibles empresas de proyecto" : "Incluir posibles empresas de proyecto"}
       {vehicles > 0 && <span className="text-xs text-muted tabular-nums">{includeVehicles ? "−" : "+"}{formatNumber(vehicles)}</span>}

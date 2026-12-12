@@ -1,40 +1,20 @@
 import Link from "@/components/result-link";
 import { IndicatorUnavailable } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
-import {
-  AlertCard,
-  AlertDisclosure,
-  AlertEvidenceList,
-  AlertFactStrip,
-  AlertMetaRow,
-  AlertResultsBar,
-  alertLinkClass,
-  type AlertFactItem,
-} from "@/components/alert-ui";
-import { ExternalLink } from "@/components/facts";
+import { AlertResultsBar, alertLinkClass } from "@/components/alert-ui";
+import { SocietyResult } from "./result";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
-import { Badge } from "@/components/ui/badge";
 import { resultPage } from "@/lib/page-number";
 import { ProjectToggle, SocietyIntro, societyHref } from "./intro";
 import { DatabaseMissingError, guard } from "@/lib/db";
-import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import {
-  confianzaLabel,
   listSociedades,
   parseAlertFilters,
-  reglaLabel,
   SOCIEDAD_REGLAS,
   type AlertSearch,
 } from "@/lib/registro";
 
 export const metadata = { title: "Sociedades" };
-
-const ratioText = (ratio: number | null) => {
-  if (ratio === null || ratio <= 0) {
-    return null;
-  }
-  return `${ratio.toLocaleString("es-ES", { maximumFractionDigits: ratio >= 10 ? 0 : 1 })} veces el capital`;
-};
 
 const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const raw = await searchParams;
@@ -77,7 +57,7 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
     <>
       <SocietyIntro filters={filters} includeVehicles={includeVehicles} counts={loaded.counts} />
       <div id="resultados">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 has-[details[open]]:*:last:w-full">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 [&>form:has(details[open])]:w-full">
           <ProjectToggle filters={filters} includeVehicles={includeVehicles} vehicles={loaded.vehicles} />
           <AlertFilterForm
             key={filters.tipo}
@@ -100,109 +80,17 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
           pageSize={loaded.pageSize}
         />
         {loaded.alerts.length === 0 ? (
-          <EmptyState title="Sin sociedades que coincidan">
-            <Link className={alertLinkClass} href="/alertas/sociedades">Ver todas las comparaciones</Link>{" "}
+          <EmptyState title="Sin sociedades que coincidan"
+            action={<Link className={alertLinkClass} href="/alertas/sociedades">Ver todas las comparaciones</Link>}>
             Prueba con otro año o cambia el criterio de comparación.
           </EmptyState>
         ) : (
           <ol className="grid gap-4">
-            {loaded.alerts.map((alert) => {
-              const ratioLabel = ratioText(alert.ratio);
-              const amount = alert.capital && alert.ratio ? alert.capital * alert.ratio : null;
-              const cited = amount ? alert.items.find(item =>
-                Math.abs(item.importe - amount) < 0.005 && (!alert.fechaConstitucion || alert.dias === null ||
-                  Date.parse(item.fecha) - Date.parse(alert.fechaConstitucion) === alert.dias * 86_400_000)
-              ) : null;
-              const first = alert.items[0];
-
-              const facts: AlertFactItem[] = [
-                { label: "Constitución", value: alert.fechaConstitucion ? formatDate(alert.fechaConstitucion) : "Sin fecha" },
-                { label: alert.items.length === 1 ? "Fecha de la ayuda" : "Primera ayuda del grupo", value: formatDate(first?.fecha) },
-                ...(alert.fechaDisolucion
-                  ? [{ label: "Cierre publicado", value: formatDate(alert.fechaDisolucion), highlight: true }]
-                  : alert.capital !== null ? [{ label: "Capital social", value: formatEuro(alert.capital) }] : []),
-              ];
-
-              return (
-                <li key={alert.id}>
-                  <AlertCard
-                    tone="terra"
-                    badges={
-                      <>
-                        <Badge tone="terra">{reglaLabel(alert.regla)}</Badge>
-                        <Badge tone={alert.confianza === "alta" ? "accent" : "neutral"}>
-                          {confianzaLabel(alert.confianza)} en el nombre
-                        </Badge>
-                      </>
-                    }
-                    title={
-                      alert.beneficiarioId ? (
-                        <Link href={`/beneficiarios/${alert.beneficiarioId}`} className={alertLinkClass}>
-                          {alert.nombre}
-                        </Link>
-                      ) : (
-                        alert.nombre
-                      )
-                    }
-                    subtitle={
-                      <AlertMetaRow
-                        items={[
-                          alert.organismo,
-                          alert.ccaa,
-                          <span key="nif" className="font-mono">{alert.nif}</span>,
-                          alert.anio > 0 && `Primera ayuda del grupo en ${alert.anio}`,
-                        ]}
-                      />
-                    }
-                    metric={formatEuro(alert.importe)}
-                    metricLabel={alert.items.length === 1 ? "Importe de la ayuda" : `Total de ${formatNumber(alert.items.length)} ayudas del grupo`}
-                    footer={
-                      <>
-                        {alert.fuenteUrl ? (
-                          <div className="text-xs">
-                            <ExternalLink href={alert.fuenteUrl}>Ver anuncio del Registro Mercantil</ExternalLink>
-                          </div>
-                        ) : null}
-                        {alert.items.length > 0 ? (
-                          <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, alert.items.length)}>
-                            <AlertEvidenceList
-                              items={alert.items.slice(0, 12).map((item) => ({
-                                key: String(item.concesionId),
-                                amount: item.importe,
-                                date: item.fecha,
-                                title: item.titulo,
-                                href: `/concesiones/${item.concesionId}`,
-                              }))}
-                            />
-                          </AlertDisclosure>
-                        ) : null}
-                        <AlertDisclosure label="Por qué aparece aquí">
-                          <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
-                        </AlertDisclosure>
-                      </>
-                    }
-                  >
-                    {amount && ratioLabel ? (
-                      <AlertFactStrip columns={3} items={[
-                        { label: "Capital social publicado", value: formatEuro(alert.capital) },
-                        { label: "Ayuda comparada", value: cited
-                          ? <Link className={alertLinkClass} href={`/concesiones/${cited.concesionId}`}>{formatEuro(cited.importe)}</Link>
-                          : formatEuro(amount), hint: cited ? formatDate(cited.fecha) : undefined },
-                        { label: "Esta ayuda equivale a", value: ratioLabel, highlight: true },
-                      ]} />
-                    ) : <AlertFactStrip columns={3} items={facts} />}
-                    {alert.dias !== null && alert.dias >= 0 && (
-                      <p className="mt-2 text-sm text-muted">
-                        {alert.regla === "disuelta_pronto"
-                          ? `Transcurrieron ${formatNumber(alert.dias)} días entre la última ayuda del grupo y el cierre publicado.`
-                          : `La empresa tenía ${formatNumber(alert.dias)} días cuando recibió la ayuda de referencia.`}
-                        {amount && alert.fechaConstitucion ? ` Se constituyó el ${formatDate(alert.fechaConstitucion)}.` : ""}
-                      </p>
-                    )}
-                  </AlertCard>
-                </li>
-              );
-            })}
+            {loaded.alerts.map(alert => (
+              <li key={alert.id} className="min-w-0">
+                <SocietyResult alert={alert} />
+              </li>
+            ))}
           </ol>
         )}
         <AlertPager
