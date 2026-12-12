@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Building2, ChevronDown, Landmark } from "lucide-react";
+import { ArrowUpRight, Building2, Landmark } from "lucide-react";
 import { AlertBanner, IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
+import { MatchDialog } from "@/components/match-dialog";
 import { PartyBadge } from "@/components/party-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { DatabaseMissingError, guard } from "@/lib/db";
@@ -70,7 +71,7 @@ const funding = ({ nAyudas, nContratos }: PuertaAlert) =>
     .join(" y ");
 
 const CompanyName = ({ alert }: { alert: PuertaAlert }) => {
-  // Keep the exact registered spelling in the expanded record.
+  // Keep the exact registered spelling in the sources dialog.
   const name =
     alert.empresa === alert.empresa.toLocaleUpperCase("es")
       ? alert.empresa.replace(/,\s*/g, ", ").replace(/\p{Lu}+/gu, (word, offset) => {
@@ -93,7 +94,7 @@ const CompanyName = ({ alert }: { alert: PuertaAlert }) => {
 };
 
 const Evidence = ({ alert, fuenteLista }: { alert: PuertaAlert; fuenteLista?: string }) => (
-  <div className="space-y-4 border-t border-line px-4 py-5 text-sm leading-relaxed sm:px-6">
+  <div className="space-y-4 px-4 py-5 text-sm leading-relaxed sm:px-5">
     <p className="text-muted">
       El nombre coincide, pero podría tratarse de otra persona.
       {!verifiedExit(alert.supuesto) && " Usamos el fin del mandato como referencia porque el cese no está confirmado."}
@@ -143,7 +144,7 @@ const Evidence = ({ alert, fuenteLista }: { alert: PuertaAlert; fuenteLista?: st
       <div>
         <h3 className="font-bold">Ayudas y contratos de la empresa</h3>
         <p className="mb-2 text-muted">Hasta el {formatDate(alert.nombramiento)}, incluido ese día.</p>
-        <div className="max-h-80 overflow-y-auto overscroll-contain [&_li]:flex-col [&_li]:gap-1 [&_li>span]:max-w-full [&_li>span]:text-left">
+        <div className="[&_li]:flex-col [&_li]:gap-1 [&_li>span]:max-w-full [&_li>span]:text-left">
           <AlertEvidenceList
             items={alert.items.map((item) => ({
               key: `${item.clase}-${item.ref}-${item.fecha}`,
@@ -229,24 +230,18 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
           </dd>
         </dl>
       </div>
-      <details className="group rounded-b-xl border-t border-line bg-subtle/40 open:bg-elev">
-        <summary className="flex min-h-16 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-b-xl px-4 py-3 hover:bg-highlight sm:px-6 [&::-webkit-details-marker]:hidden">
+      <MatchDialog
+        title={alert.politicoNombre}
+        actionLabel="Ver fuentes"
+        summary={
           <span>
             <span className="block text-sm text-muted">{funding(alert)} a la empresa hasta el anuncio</span>
             <strong className="text-lg tracking-tight tabular-nums">{formatEuro(alert.importePrevio)}</strong>
           </span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-            <span className="group-open:hidden">Ver fuentes</span>
-            <span className="hidden group-open:inline">Ocultar fuentes</span>
-            <ChevronDown
-              aria-hidden="true"
-              size={17}
-              className="text-accent transition-transform group-open:rotate-180"
-            />
-          </span>
-        </summary>
+        }
+      >
         <Evidence alert={alert} fuenteLista={lista?.fuente2019} />
-      </details>
+      </MatchDialog>
     </article>
   );
 };
@@ -256,7 +251,7 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
     return <EmptyState>No hay resultados con estos filtros.</EmptyState>;
   }
   return (
-    <ol className="grid gap-5 has-[details[open]]:items-start lg:grid-cols-2">
+    <ol className="grid gap-5 lg:grid-cols-2">
       {alerts.map((alert) => (
         <li key={alert.id} className="min-w-0">
           <AppointmentCard alert={alert} />
