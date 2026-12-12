@@ -14,7 +14,11 @@ import { CopyLink } from "@/components/copy-link";
 import { Disclosure } from "./documents";
 import { LeadSources, LeadSummary } from "./lead";
 
-export const metadata = { title: "Pista de investigación" };
+export const metadata = {
+  title: "Pista de investigación",
+  description: "Consulta las fuentes, las fechas y los importes de esta pista. Los cruces de datos no demuestran una irregularidad.",
+  robots: { index: false, follow: true },
+};
 
 type Props = {
   params: Promise<{ key: string }>;

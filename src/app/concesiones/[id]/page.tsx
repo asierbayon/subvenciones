@@ -6,6 +6,8 @@ import { InstrumentBadge } from "@/components/instrument-badge";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Fact } from "@/components/facts";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { cache } from "react";
+import { grantMetadata, unlistedRecord } from "@/lib/record-metadata";
 import { guard } from "@/lib/db";
 import { parseRecordId } from "@/lib/record-id";
 import { formatDate, formatEuroExact } from "@/lib/format";
@@ -18,17 +20,19 @@ type Params = { id: string };
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";
 
+const loadConcesion = cache(getConcesion);
+
 export const generateMetadata = async ({ params }: { params: Promise<Params> }): Promise<Metadata> => {
   const { id } = await params;
   const numeric = parseRecordId(id);
   if (numeric === null) {
-    return { title: "Concesión" };
+    return unlistedRecord("Concesión");
   }
-  const loaded = await guard(() => getConcesion(numeric));
+  const loaded = await guard(() => loadConcesion(numeric));
   if (loaded === "missing" || !loaded) {
-    return { title: "Concesión" };
+    return unlistedRecord("Concesión");
   }
-  return { title: `${loaded.beneficiarioNombre} · ${formatEuroExact(loaded.importe)}` };
+  return grantMetadata(loaded);
 };
 
 const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
@@ -38,7 +42,7 @@ const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
     notFound();
   }
   const loaded = await guard(async () => {
-    const concesion = await getConcesion(numeric);
+    const concesion = await loadConcesion(numeric);
     if (!concesion) {
       return null;
     }

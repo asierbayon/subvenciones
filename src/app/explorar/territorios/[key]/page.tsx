@@ -5,6 +5,8 @@ import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { AuthorityPending } from "@/components/authority-pending";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { territoryPath } from "@/components/territory-search";
+import { pageMetadata } from "@/lib/seo";
+import { unlistedRecord } from "@/lib/record-metadata";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatEuroExact, formatNumber } from "@/lib/format";
 import { parsePageNumber } from "@/lib/page-number";
@@ -20,7 +22,16 @@ export async function generateMetadata({ params }: Props) {
   const { key } = await params;
   const catalogue = await guard(getTerritories);
   const place = catalogue && catalogue !== "missing" && catalogue.get(key);
-  return { title: place ? `${place.name} · ${place.level} · Subvenciones` : "Territorios" };
+  if (!place) return unlistedRecord("Territorios");
+  const title = `Subvenciones en ${place.name} · ${place.level}`;
+  if (!place.authorities.length) return unlistedRecord(title);
+  const grants = `${formatNumber(place.grants)} ${place.grants === 1 ? "concesión" : "concesiones"}`;
+  const calls = `${formatNumber(place.calls)} ${place.calls === 1 ? "convocatoria" : "convocatorias"}`;
+  return pageMetadata(
+    `${territoryPath}/${place.key}`,
+    title,
+    `${place.level} · ${place.name}. Consulta ${grants} y ${calls} por organismo concedente, con fechas e importes registrados en la BDNS.`,
+  );
 }
 
 const description = {

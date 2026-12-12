@@ -12,7 +12,11 @@ import { parseRecordId } from "@/lib/record-id";
 import { parsePageNumber } from "@/lib/page-number";
 import { formatNumber } from "@/lib/format";
 
-export const metadata = { title: "Casos del beneficiario" };
+export const metadata = {
+  title: "Casos del beneficiario",
+  description: "Consulta las pistas de investigación y sus fuentes. Los patrones observados no demuestran una irregularidad.",
+  robots: { index: false, follow: true },
+};
 
 const Page = async ({ params, searchParams }: {
   params: Promise<{ id: string }>;

@@ -7,6 +7,8 @@ import { DataView, type Column } from "@/components/data-view";
 import { ExternalLink, Fact } from "@/components/facts";
 import { PaginationBar } from "@/components/pagination-bar";
 import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { cache } from "react";
+import { callMetadata, unlistedRecord } from "@/lib/record-metadata";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
@@ -58,13 +60,15 @@ const columns: Column<Concesion>[] = [
   },
 ];
 
+const loadConvocatoria = cache(getConvocatoria);
+
 export const generateMetadata = async ({ params }: { params: Promise<Params> }): Promise<Metadata> => {
   const { codigo } = await params;
-  const loaded = await guard(() => getConvocatoria(codigo));
+  const loaded = await guard(() => loadConvocatoria(codigo));
   if (loaded === "missing" || !loaded) {
-    return { title: "Convocatoria" };
+    return unlistedRecord("Convocatoria");
   }
-  return { title: loaded.convocatoria.titulo };
+  return callMetadata(loaded.convocatoria);
 };
 
 const ConvocatoriaPage = async ({
@@ -78,7 +82,7 @@ const ConvocatoriaPage = async ({
   const { page, sort, dir } = await searchParams;
   const filters = parseFilters({ page, sort, dir });
   const loaded = await guard(async () => {
-    const found = await getConvocatoria(codigo);
+    const found = await loadConvocatoria(codigo);
     if (!found) {
       return null;
     }

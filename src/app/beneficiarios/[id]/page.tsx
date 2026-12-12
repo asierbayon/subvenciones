@@ -12,6 +12,8 @@ import { AlertCard, AlertDisclosure, AlertFlow } from "@/components/alert-ui";
 import { BeneficiaryOverview } from "@/components/beneficiary-overview";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { listVinculosBeneficiario, type VinculoAlert } from "@/lib/alerts";
+import { cache } from "react";
+import { beneficiaryMetadata, unlistedRecord } from "@/lib/record-metadata";
 import { guard } from "@/lib/db";
 import { parseRecordId } from "@/lib/record-id";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
@@ -157,17 +159,19 @@ const columns: Column<Concesion>[] = [
   },
 ];
 
+const loadBeneficiario = cache(getBeneficiario);
+
 export const generateMetadata = async ({ params }: { params: Promise<Params> }): Promise<Metadata> => {
   const { id } = await params;
   const numeric = parseRecordId(id);
   if (numeric === null) {
-    return { title: "Beneficiario" };
+    return unlistedRecord("Beneficiario");
   }
-  const loaded = await guard(() => getBeneficiario(numeric));
+  const loaded = await guard(() => loadBeneficiario(numeric));
   if (loaded === "missing" || !loaded) {
-    return { title: "Beneficiario" };
+    return unlistedRecord("Beneficiario");
   }
-  return { title: loaded.beneficiario.nombre };
+  return beneficiaryMetadata(loaded.beneficiario);
 };
 
 const BeneficiarioPage = async ({
@@ -185,7 +189,7 @@ const BeneficiarioPage = async ({
   const { page, sort, dir } = await searchParams;
   const filters = parseFilters({ page, sort, dir });
   const loaded = await guard(async () => {
-    const found = await getBeneficiario(numeric);
+    const found = await loadBeneficiario(numeric);
     if (!found) {
       return null;
     }

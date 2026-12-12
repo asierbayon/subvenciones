@@ -4,15 +4,42 @@ import { ArrowRight } from "lucide-react";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { AuthorityPending } from "@/components/authority-pending";
+import { cache } from "react";
+import { pageMetadata } from "@/lib/seo";
+import { unlistedRecord } from "@/lib/record-metadata";
 import { getAuthority } from "@/lib/authority";
 import { guard } from "@/lib/db";
-import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
+import { formatDate, formatEuroExact, formatNumber, shorten } from "@/lib/format";
 import { parsePageNumber } from "@/lib/page-number";
 import type { SearchParams } from "@/lib/params";
-import { AuthorityPager } from "../shared";
+import { authorityLabel, AuthorityPager } from "../shared";
 import { Overview, type Profile } from "./overview";
 
-export const metadata = { title: "Ficha del organismo" };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> };
+
+const loadAuthority = cache(getAuthority);
+
+async function loadProfile({ params, searchParams }: Props) {
+  const { id } = await params;
+  if (!/^[a-f0-9]{64}$/.test(id)) notFound();
+  const { tab, page } = await searchParams;
+  const first = (v: SearchParams[string]) => (Array.isArray(v) ? v[0] : v) ?? "";
+  return guard(() => loadAuthority(id, first(tab), parsePageNumber(first(page))));
+}
+
+export async function generateMetadata(props: Props) {
+  const data = await loadProfile(props);
+  if (!data || data === "missing" || data.missing) return unlistedRecord("Ficha del organismo");
+  const { authority } = data;
+  const { name } = authorityLabel(authority);
+  const calls = `${formatNumber(authority.calls)} ${authority.calls === 1 ? "convocatoria" : "convocatorias"}`;
+  const grants = `${formatNumber(authority.grants)} ${authority.grants === 1 ? "concesión" : "concesiones"}`;
+  return pageMetadata(
+    `/organismos/${authority.key}`,
+    `${shorten(name, 52)} · Ayudas públicas`,
+    `El archivo recoge ${calls} y ${grants} de ${shorten(name, 70)}. Consulta su actividad en la BDNS.`,
+  );
+}
 
 function Activity(data: Profile) {
   const { authority, tab, rows } = data;
@@ -86,14 +113,8 @@ function Activity(data: Profile) {
   );
 }
 
-export default async function Organismo({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<SearchParams>;
-}) {
-  const { id } = await params;
-  if (!/^[a-f0-9]{64}$/.test(id)) notFound();
-  const { tab, page } = await searchParams;
-  const first = (v: SearchParams[string]) => (Array.isArray(v) ? v[0] : v) ?? "";
-  const data = await guard(() => getAuthority(id, first(tab), parsePageNumber(first(page))));
+export default async function Organismo(props: Props) {
+  const data = await loadProfile(props);
   if (data === "missing") return <SetupNeeded section="Organismos" />;
   if (!data) return <AuthorityPending section="Organismos" />;
   if (data.missing) notFound();
