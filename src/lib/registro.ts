@@ -129,7 +129,7 @@ export function referenceGrant(alert: SociedadAlert) {
 
 export const listSociedades = async (filters: AlertFilters, includeVehicles = false) => {
   // Each company can include twelve grant examples.
-  const pageSize = 10;
+  const pageSize = 8;
   const db = await getDb();
   const scope = whereOf({ ...filters, tipo: "" }, "regla");
   const base = whereOf(filters, "regla");
@@ -245,7 +245,7 @@ export type VinculoAlert = {
 
 export const listVinculos = async (filters: AlertFilters) => {
   // Each group includes multiple companies and up to twelve grants per company.
-  const pageSize = 6;
+  const pageSize = 4;
   const db = await getDb();
   const { where, params } = whereOf(filters, "tipo");
   const total = asNumber(

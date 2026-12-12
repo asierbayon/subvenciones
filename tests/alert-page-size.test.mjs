@@ -54,7 +54,7 @@ test("evidence-heavy alert pages stay bounded and cover all matching results in 
   for (let i = 1; i <= 14; i++) {
     db.prepare("INSERT INTO alert_borme_vinculo_item VALUES (23, 1, ?, '2020-01-01', ?, 'Datos 12345678Z')").run(i, i);
   }
-  for (const [load, size] of [[listContratos, 6], [listFraccionamiento, 8], [listSociedades, 10], [listVinculos, 6]]) {
+  for (const [load, size] of [[listContratos, 6], [listFraccionamiento, 8], [listSociedades, 8], [listVinculos, 4]]) {
     const request = page => load(parseAlertFilters({ ccaa: "Norte", page: String(page) }));
     const ids = [];
     for (let page = 1; page <= Math.ceil(23 / size); page++) {
