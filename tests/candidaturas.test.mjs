@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { candidatura } from "../src/lib/candidaturas.ts";
+import { candidatura, colorPartido } from "../src/lib/candidaturas.ts";
 
 const cargo = {
   rol: "alcalde",
@@ -11,6 +11,25 @@ const cargo = {
   mandatoHasta: "2023-06-16",
   partido: "C. ELECTORAL",
 };
+
+test("party badges keep the same colour for each spelling of a list", () => {
+  for (const [color, ...names] of [
+    ["blue", "PP", "P.P.", " pp ", "Partido Popular"],
+    ["red", "PSOE", "PSOE-A", "PSC-CP", "PSE-EE (PSOE)", "PSN-PSOE"],
+    ["green", "PNV", "EAJ-PNV"],
+    ["lime", "VOX", "PR+"],
+    ["orange", "Cs", "C's", "C´s"],
+    ["yellow", "ERC", "ERC - AM"],
+    ["teal", "JxCat", "JxPoble - JUNTS"],
+    ["neutral", "Otra lista - PP", "PPSO", "C. ELECTORAL", ""],
+  ]) {
+    for (const name of names) {
+      assert.equal(colorPartido(name), color, name);
+      const logo = candidatura({ ...cargo, partido: name, municipio: "" })?.logo;
+      if (logo) assert.equal(colorPartido(logo), color, logo);
+    }
+  }
+});
 
 test("electoral aliases resolve to a local logo without splitting coalitions", () => {
   for (const [partido, logo] of [["P.P.", "pp"], ["C's", "cs"], ["ERC - AM", "erc"], ["PSOE-A", "psoe-a"]]) {

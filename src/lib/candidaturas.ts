@@ -57,6 +57,29 @@ const alcaldias2019 = [
 
 type Cargo = Pick<PuertaAlert, "partido" | "rol" | "municipio" | "politicoNombre" | "mandatoDesde" | "mandatoHasta">;
 
+const claveLista = (lista: string) =>
+  lista.trim().toUpperCase().replace(/[.'’´]/g, "").replace(/\s*-\s*/g, "-");
+
+// Match complete lists only. A local coalition need not share a member's colour.
+const colores = {
+  blue: ["PP", "PARTIDO POPULAR", "CIU", "FAC", "FORO", "COMPROMIS-SEU"],
+  red: ["PSOE", "PSOE-A", "PSC", "PSE", "PSE-EE", "PSN", "IU", "UPN", "GEROA-BAI", "BENIFALLET"],
+  green: ["PNV", "PRC", "PA", "PARTIDO AND", "CAMBIA-AVILES", "PODEMOS-IU-CXASTURIES"],
+  lime: ["VOX", "BILDU", "BILDU-EA", "EH BILDU", "EHBILDU", "PR"],
+  orange: ["CS", "CIUDADANOS", "COMPROMÍS", "COMPROMIS", "PAR"],
+  purple: ["PODEMOS", "UNIDAS PODEMOS", "UNIDOS PODEMOS", "UPL"],
+  rose: ["SUMAR", "UPYD", "GUANYEM-GIRONA", "GANEMOS-SALAMANCA"],
+  yellow: ["ERC", "CC", "CCA-PNC"],
+  teal: ["JXCAT", "JUNTS", "COMPROMÍS MUNICIPAL", "MÁS MADRID", "MÁS PAÍS"],
+  sky: ["BNG", "CHA"],
+};
+
+export function colorPartido(partido: string) {
+  const clave = claveLista(partido);
+  const id = listas.get(clave)?.logo?.toUpperCase() ?? clave;
+  return (Object.keys(colores) as (keyof typeof colores)[]).find(color => colores[color].includes(id)) ?? "neutral";
+}
+
 export function candidatura(cargo: Cargo): Candidatura | null {
   let lista = cargo.partido.trim();
   let fuente2019: string | undefined;
@@ -71,7 +94,7 @@ export function candidatura(cargo: Cargo): Candidatura | null {
     fuente2019 = ficha.fuente;
   }
   if (!lista || /^(OTROS|N\.ADS\.|IND)$/i.test(lista)) return null;
-  const clave = lista.toUpperCase().replace(/[.'’]/g, "").replace(/\s*-\s*/g, "-");
+  const clave = claveLista(lista);
   const datos = listas.get(`${cargo.municipio}:${clave}`) ?? listas.get(clave) ?? { nombre: lista };
   return fuente2019 ? { ...datos, fuente2019 } : datos;
 }

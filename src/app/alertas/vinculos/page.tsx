@@ -11,6 +11,7 @@ import {
   alertLinkClass,
 } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
+import { PartyBadge } from "@/components/party-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
@@ -124,7 +125,7 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {
-            const partyDetail = alert.partido ? `${alert.cuerpo} · ${alert.partido}` : alert.cuerpo;
+            const partyDetail = <>{alert.cuerpo} {alert.partido && <PartyBadge party={alert.partido} />}</>;
             return (
               <li key={alert.id}>
                 <AlertCard

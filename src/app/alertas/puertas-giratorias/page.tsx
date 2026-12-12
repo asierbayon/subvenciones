@@ -5,6 +5,7 @@ import { AlertBanner, IndicatorIntro, IndicatorUnavailable, type MethodologyItem
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
+import { PartyBadge } from "@/components/party-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
@@ -100,7 +101,7 @@ const Evidence = ({ alert, fuenteLista }: { alert: PuertaAlert; fuenteLista?: st
     <dl className="space-y-3">
       <div>
         <dt className="font-bold">Cargo público</dt>
-        <dd>{[alert.cuerpo, !fuenteLista && alert.partido].filter(Boolean).join(" · ")}</dd>
+        <dd>{alert.cuerpo} {!fuenteLista && alert.partido && <PartyBadge party={alert.partido} />}</dd>
         {fuenteLista && (
           <dd>
             <ExternalLink href={fuenteLista}>Fuente de la candidatura de 2019</ExternalLink>
@@ -204,7 +205,7 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
             {lista && (
               <p className="mt-0.5 text-sm font-semibold">
                 <span className="font-normal text-muted">{lista.fuente2019 ? "Lista de 2019" : "Lista"} · </span>
-                {lista.nombre}
+                <PartyBadge party={lista.logo ?? alert.partido}>{lista.nombre}</PartyBadge>
               </p>
             )}
             <p className="mt-0.5 text-sm text-muted">
