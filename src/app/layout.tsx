@@ -12,6 +12,16 @@ export const metadata: Metadata = {
   metadataBase: process.env.NODE_ENV === "production"
     ? new URL(process.env.SITE_URL || "https://pagastu.es")
     : undefined,
+  // Next resolves "./" against each route's pathname, without search or filter values.
+  alternates: { canonical: "./" },
+  openGraph: {
+    url: "./",
+    type: "website",
+    siteName: "PagasTú.es",
+    locale: "es_ES",
+  },
+  // Inherit the page title, description and nearest opengraph-image from Next.
+  twitter: { card: "summary_large_image" },
   referrer: "same-origin",
   applicationName: "PagasTú.es",
   title: {
