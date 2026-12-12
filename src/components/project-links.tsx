@@ -10,12 +10,12 @@ export function ProjectBanner() {
   return (
     <Link href={projectPath} className="group my-7 flex items-center gap-3 rounded-xl border-2 border-ink bg-elev p-4 shadow-[4px_4px_0_var(--flame)] transition-colors hover:bg-highlight sm:gap-6 sm:px-6">
       <Image src="/pagastu/proyectos.webp" width={1080} height={720} sizes="(min-width: 640px) 144px, 80px" alt=""
-        className="hero-print w-20 shrink-0 mix-blend-multiply transition-transform group-hover:-rotate-3 sm:w-36" />
+        className="hero-print w-20 max-[365px]:w-16 shrink-0 mix-blend-multiply transition-transform group-hover:-rotate-3 sm:w-36" />
       <div>
-        <h2 className="font-poster text-2xl leading-tight font-normal uppercase sm:text-4xl">Proyectos <span className="text-flame">bajo la lupa</span></h2>
+        <h2 className="font-poster text-2xl leading-tight font-normal uppercase sm:text-4xl">Proyectos <span className="inline-block text-flame">bajo la lupa</span></h2>
         <p className="mt-1 text-sm sm:text-base">Descubre qué se financia con tu dinero. Busca por país, tema o importe.</p>
       </div>
-      <ArrowRight className="ml-auto shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      <ArrowRight className="ml-auto shrink-0 transition-transform group-hover:translate-x-1 max-[365px]:hidden" aria-hidden="true" />
     </Link>
   );
 }
