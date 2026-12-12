@@ -61,8 +61,8 @@ export function HighGrant({ row }: { row: Grant }) {
           </dl>
         </div>
       </div>
-      <footer className="mx-4 flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-line py-3 text-sm sm:mx-6">
-        <Link href={`/concesiones/${row.concesionId}`} prefetch={false} className="inline-flex items-center gap-2 font-bold text-accent hover:underline">
+      <footer className="mx-4 flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-line py-3 text-sm sm:mx-6 [&_summary]:flex-row-reverse">
+        <Link href={`/concesiones/${row.concesionId}`} prefetch={false} className="inline-flex items-center gap-2 py-1 font-bold text-accent hover:underline">
           Ver concesión y convocatoria <ArrowRight size={15} aria-hidden />
         </Link>
         <AlertDisclosure label="Ver cálculo">
