@@ -1,32 +1,36 @@
-import { CopyLink } from "@/components/copy-link";
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Database, Info } from "lucide-react";
+import { CopyLink } from "@/components/copy-link";
+import { StatusScreen } from "@/components/status-screen";
+import { Button } from "@/components/ui/button";
 
 export const SetupNeeded = ({ section = "Datos locales" }: { section?: string }) => (
-  <section className="mx-auto my-5 max-w-2xl overflow-hidden rounded-2xl border border-line bg-elev sm:my-10">
-    <div className="flex items-center gap-3 border-b border-accent-border bg-accent-soft px-6 py-4 font-semibold text-accent sm:px-8">
-      <Database size={20} aria-hidden="true" />
-      {section}
-    </div>
-    <div className="p-6 sm:p-8">
-      <h1 className="section-title">Falta el índice de subvenciones</h1>
-      <p className="mt-3 leading-relaxed text-muted">
-        PagasTú.es necesita una copia local del archivo de la BDNS para mostrar estos datos.
-        Mientras se prepara, puedes consultar los indicadores y la metodología.
-      </p>
-      <div className="my-6 flex flex-wrap gap-x-6 gap-y-3">
-        <Link className="section-link" href="/alertas/detectores">Ver indicadores <ArrowRight size={16} aria-hidden="true" /></Link>
-        <Link className="section-link" href="/metodologia">Cómo leer los datos <ArrowRight size={16} aria-hidden="true" /></Link>
-      </div>
-      <details className="border-t border-line pt-5 text-sm">
+  <StatusScreen
+    illustration="archive"
+    eyebrow={section}
+    title="Falta el índice de subvenciones"
+    actions={
+      <>
+        <Button asChild size="lg"><Link href="/alertas/detectores">Ver indicadores</Link></Button>
+        <Link className="section-link min-h-11" href="/metodologia">
+          Cómo leer los datos <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </>
+    }
+    details={
+      <details className="border-t border-line pt-4 text-sm">
         <summary className="cursor-pointer font-semibold">Cómo preparar el índice local</summary>
         <p className="mt-3 leading-relaxed text-muted">
-          Desde la carpeta del proyecto, descarga los CSV de Jaime Obregón, construye el índice SQLite y arranca el servidor.
+          Descarga los CSV de Jaime Obregón y ejecuta este comando en la carpeta del proyecto para construir el índice SQLite y arrancar el servidor.
         </p>
         <pre className="mt-3 overflow-x-auto rounded-lg bg-ink px-4 py-3 text-paper"><code>pnpm data && pnpm dev</code></pre>
       </details>
-    </div>
-  </section>
+    }
+  >
+    Para mostrar estos datos necesitamos una copia local del archivo de la BDNS.
+    Mientras tanto, puedes consultar los indicadores y la metodología.
+  </StatusScreen>
 );
 
 export const PageIntro = ({
@@ -55,9 +59,36 @@ export const PageIntro = ({
   </header>
 );
 
-export const EmptyState = ({ children }: { children: React.ReactNode }) => (
-  <p className="flex flex-col items-center gap-3 rounded-xl border border-line bg-elev px-6 py-10 text-center text-muted">
-    <Info className="text-accent" size={22} aria-hidden="true" />
-    {children}
-  </p>
-);
+type EmptyStateProps = {
+  title?: string;
+  children: React.ReactNode;
+  compact?: boolean;
+  action?: React.ReactNode;
+};
+
+export function EmptyState({ title = "Sin resultados", children, compact, action }: EmptyStateProps) {
+  return (
+    <div className={compact
+      ? "flex items-start gap-3 py-4 text-sm"
+      : "flex flex-col items-center gap-5 rounded-xl border border-line bg-elev px-5 py-8 text-center sm:py-10"
+    }>
+      <Image
+        src="/pagastu/empty.webp"
+        alt=""
+        width={400}
+        height={300}
+        unoptimized
+        className={compact ? "mt-1 w-12 shrink-0 mix-blend-multiply" : "w-32 mix-blend-multiply sm:w-40"}
+      />
+      <div className="min-w-0 max-w-lg wrap-anywhere">
+        <div role="status">
+          <strong className={compact ? "font-bold" : "text-2xl leading-tight font-extrabold tracking-tight text-balance"}>
+            {title}
+          </strong>
+          <div className="mt-1.5 leading-relaxed text-pretty text-muted">{children}</div>
+        </div>
+        {action && <div className="mt-3 font-bold text-accent underline underline-offset-4">{action}</div>}
+      </div>
+    </div>
+  );
+}
