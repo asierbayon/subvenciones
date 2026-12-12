@@ -543,7 +543,15 @@ export const listDirecta = async (filters: AlertFilters) => {
 export const listFraccionamiento = async (filters: AlertFilters) => {
   const db = await getDb();
   const { where, params } = fraccionWhere(filters);
-  const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_fraccion ${where}`).get(...params) as { n: number }).n);
+  // Count both views under the same territory, year and issuer filters.
+  const base = fraccionWhere({ ...filters, tipo: "" });
+  const countRow = db.prepare(`
+    SELECT COUNT(*) AS todos, COUNT(*) FILTER (WHERE regla = 'banda') AS banda,
+      COUNT(*) FILTER (WHERE regla = 'suma') AS suma
+    FROM alert_fraccion ${base.where}
+  `).get(...base.params) as Record<string, SQLOutputValue>;
+  const counts = { todos: asNumber(countRow.todos), banda: asNumber(countRow.banda), suma: asNumber(countRow.suma) };
+  const total = filters.tipo === "banda" || filters.tipo === "suma" ? counts[filters.tipo] : counts.todos;
   const rows = db
     .prepare(
       `SELECT * FROM alert_fraccion ${where} ORDER BY puntuacion DESC, importe_suma DESC, id DESC LIMIT ? OFFSET ?`,
@@ -607,7 +615,7 @@ export const listFraccionamiento = async (filters: AlertFilters) => {
       )
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, total, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
+  return { alerts, counts, total, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
 };
 
 export type VinculoItem = {

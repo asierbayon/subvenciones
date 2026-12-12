@@ -100,9 +100,14 @@ test("individual amounts and sums keep their own rows, totals and filters", asyn
     CREATE TABLE alert_fraccion_item (alert_id, concesion_id, fecha, importe, id_convocatoria, codigo_bdns, titulo);
   `);
   const load = params => listFraccionamiento(parseAlertFilters(params));
+  assert.deepEqual((await load({})).counts, { todos: 3, banda: 2, suma: 1 });
+  assert.deepEqual((await load({ tipo: "banda", organismo: "ávila", ccaa: "CyL" })).counts,
+    { todos: 2, banda: 1, suma: 1 });
+  const noSums = await load({ tipo: "suma", anio: "2020" });
+  assert.deepEqual(noSums.counts, { todos: 1, banda: 1, suma: 0 });
+  assert.equal(noSums.total, 0);
   assert.equal((await load({})).total, 3);
   assert.deepEqual((await load({ tipo: "banda", organismo: "avila" })).alerts.map(row => row.id), [2]);
-  assert.equal((await load({ tipo: "suma", anio: "2020" })).total, 0);
   assert.equal((await load({ tipo: "suma" })).alerts[0].importeSuma, 195000);
 });
 
