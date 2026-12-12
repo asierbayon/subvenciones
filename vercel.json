@@ -4,6 +4,10 @@
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "public",
+  "redirects": [
+    { "source": "/alertas/casos/", "destination": "/alertas", "permanent": false },
+    { "source": "/alertas/casos", "destination": "/alertas", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/", "destination": "http://2.29.184.98/" },
     { "source": "/:path*", "destination": "http://2.29.184.98/:path*" }
