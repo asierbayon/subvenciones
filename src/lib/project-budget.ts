@@ -16,6 +16,19 @@ export function parseBudget(raw: string, call: Call): number | null {
   return cents;
 }
 
+export function archivedBudget(db: DatabaseSync, { id, code }: Call): Budget | undefined {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='official_call'").get()) return;
+  const row = db.prepare(`SELECT c.raw_json, a.attempted_at FROM official_call c
+    JOIN official_attempt a ON a.snapshot_id=c.snapshot_id AND a.status='ok'
+    WHERE c.call_id=? AND c.call_number=? ORDER BY a.id DESC LIMIT 1`).get(id, code);
+  if (!row) return;
+  try {
+    return { cents: parseBudget(String(row.raw_json), { id, code }), checked: String(row.attempted_at) };
+  } catch {
+    return;
+  }
+}
+
 // Separate from the immutable grant snapshot. Both the web server and the
 // sequential importer share a single request slot and a backoff on throttling.
 export function openBudgets(path: string) {
@@ -38,13 +51,17 @@ export async function verifyBudget(db: DatabaseSync, call: Call, background = fa
   if (!/^[0-9]{1,20}$/.test(call.code) || !Number.isSafeInteger(call.id) || call.id < 1) return;
   const deadline = Date.now() + (background ? 300_000 : 22_000);
   const slot = db.prepare("UPDATE request_slot SET available=? WHERE id=1 AND available<=?");
+  // A takeover must start at or after the previous deadline, so its own
+  // deadline is strictly greater. Fence both writes with the value we claimed.
+  let lease: number;
   while (true) {
     const cached = cachedBudget(db, call);
     if (cached) return cached;
     const now = Date.now();
     if (now >= deadline) return;
     const next = Number(db.prepare("SELECT available FROM request_slot WHERE id=1").get()?.available);
-    if (next <= now && slot.run(now + 15_000, now).changes) break;
+    lease = now + 15_000;
+    if (next <= now && slot.run(lease, now).changes) break;
     // A long upstream throttle must not leave a web request open.
     if (!background && next > now + 15_000) return;
     await wait(background ? 600 : 120 + Math.random() * 120);
@@ -58,17 +75,20 @@ export async function verifyBudget(db: DatabaseSync, call: Call, background = fa
     });
     if (!response.ok) {
       if (response.status === 429 || response.status === 403 || response.status >= 500) {
-        delay = Math.max(60, Number(response.headers.get("retry-after")) || 0) * 1000;
+        const retry = response.headers.get("retry-after") ?? "";
+        const ms = /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now();
+        delay = Number.isSafeInteger(Date.now() + ms) ? Math.max(60_000, ms) : 60_000;
       }
       throw new Error("BDNS HTTP " + response.status);
     }
     const raw = await response.text();
     const cents = parseBudget(raw, call);
     const checked = new Date().toISOString();
-    db.prepare("INSERT OR REPLACE INTO budget VALUES(?,?,?,?,?)")
-      .run(call.id, call.code, cents, checked, createHash("sha256").update(raw).digest("hex"));
-    return { cents, checked };
+    const saved = db.prepare(`INSERT OR IGNORE INTO budget
+      SELECT ?,?,?,?,? FROM request_slot WHERE id=1 AND available=?`)
+      .run(call.id, call.code, cents, checked, createHash("sha256").update(raw).digest("hex"), lease);
+    return saved.changes ? { cents, checked } : cachedBudget(db, call);
   } finally {
-    db.prepare("UPDATE request_slot SET available=? WHERE id=1").run(Date.now() + delay);
+    db.prepare("UPDATE request_slot SET available=? WHERE id=1 AND available=?").run(Date.now() + delay, lease);
   }
 }
