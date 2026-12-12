@@ -1,21 +1,13 @@
 import Link from "next/link";
+import { ArrowUpRight, Building2, ChevronDown, Landmark } from "lucide-react";
 import { AlertBanner, IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
-import {
-  AlertCard,
-  AlertDisclosure,
-  AlertEvidenceList,
-  AlertFlow,
-  AlertMetaRow,
-  AlertResultsBar,
-  alertLinkClass,
-} from "@/components/alert-ui";
+import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
-import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { verifiedExit } from "@/lib/evidence-quality";
 import { listPuertas, type PuertaAlert } from "@/lib/puertas";
 
@@ -28,7 +20,7 @@ const TIPOS = [
 
 const ROLES: Record<string, string> = {
   alcalde: "Alcaldía",
-  concejal: "Concejal electo",
+  concejal: "Concejalía",
   consejero_insular: "Cabildo",
   diputado: "Diputado autonómico",
   alto_cargo: "Alto cargo",
@@ -46,39 +38,188 @@ const COHERENCIA: Record<string, string> = {
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Patrón detectado",
-    text: "Coincidencias de nombre entre cargos públicos y nombramientos en sociedades que recibieron ayudas o contratos; algunas fechas de cese son hipótesis.",
+    text: "Buscamos nombres coincidentes en la misma zona. La fecha del nombramiento corresponde al anuncio publicado en el Registro Mercantil.",
   },
   {
-    label: "Ceses supuestos",
-    text: "Los electos de 2015 no repetidos cierran el 14 jun 2019; los de 2019 cierran el 16 jun 2023 (sin padrón de 2023). Altos cargos salen de la sección II.A del BOE.",
+    label: "Fechas de referencia",
+    text: "Para los cargos de 2015 que no repiten usamos el 14 de junio de 2019. Para los de 2019 usamos el 16 de junio de 2023. No sabemos si renovaron en 2023. Los ceses publicados proceden del BOE.",
   },
   {
-    label: "Límites",
-    text: "Un homónimo basta para coincidir el nombre, quien repitió en 2023 puede figurar como cesado y las fechas de concejal son las del mandato, no la dimisión.",
+    label: "Importes de las empresas",
+    text: "Sumamos las ayudas y contratos vinculados a la empresa hasta la fecha del anuncio. Una misma operación puede aparecer en varias coincidencias.",
   },
 ];
 
-const roleLabel = (rol: string) => ROLES[rol] ?? rol;
+const timing = (alert: PuertaAlert) => {
+  const confirmed = verifiedExit(alert.supuesto);
+  if (alert.tipo === "durante") return confirmed ? "Durante el mandato" : "Durante el mandato estimado";
+  const end = confirmed ? "cese publicado" : "fin estimado";
+  if (alert.dias === 0) return `El día del ${end}`;
+  return `${formatNumber(alert.dias)} ${alert.dias === 1 ? "día" : "días"} tras el ${end}`;
+};
 
-const coherenciaLabel = (value: string) => COHERENCIA[value] ?? value;
-
+const funding = ({ nAyudas, nContratos }: PuertaAlert) =>
+  [
+    nAyudas && `${formatNumber(nAyudas)} ${nAyudas === 1 ? "ayuda" : "ayudas"}`,
+    nContratos && `${formatNumber(nContratos)} ${nContratos === 1 ? "contrato" : "contratos"}`,
+  ]
+    .filter(Boolean)
+    .join(" y ");
 
 const CompanyName = ({ alert }: { alert: PuertaAlert }) => {
-  if (!alert.beneficiarioId) {
-    return alert.empresa;
-  }
+  // Keep the exact registered spelling in the expanded record.
+  const name =
+    alert.empresa === alert.empresa.toLocaleUpperCase("es")
+      ? alert.empresa.replace(/,\s*/g, ", ").replace(/\p{Lu}+/gu, (word, offset) => {
+          if (offset && /^(DE|DEL|LA|EL|LAS|LOS|Y|EN|I)$/.test(word)) return word.toLowerCase();
+          return word.length < 3 ? word : word[0] + word.slice(1).toLocaleLowerCase("es");
+        })
+      : alert.empresa;
+
+  if (!alert.beneficiarioId) return name;
+
   return (
-    <Link href={`/beneficiarios/${alert.beneficiarioId}`} className={alertLinkClass}>
-      {alert.empresa}
+    <Link
+      href={`/beneficiarios/${alert.beneficiarioId}`}
+      className="hover:text-accent hover:underline hover:underline-offset-4"
+    >
+      {name}&nbsp;
+      <ArrowUpRight className="inline text-accent" size={16} aria-hidden="true" />
     </Link>
   );
 };
 
-const connectorText = (alert: PuertaAlert) => {
-  if (alert.tipo === "durante") {
-    return "Durante el mandato estimado";
-  }
-  return verifiedExit(alert.supuesto) ? `+${formatNumber(alert.dias)} días tras cese publicado` : "Cese no verificado";
+const Evidence = ({ alert }: { alert: PuertaAlert }) => (
+  <div className="space-y-4 border-t border-line px-4 py-5 text-sm leading-relaxed sm:px-6">
+    <p className="text-muted">
+      El nombre coincide, pero podría tratarse de otra persona.
+      {!verifiedExit(alert.supuesto) && " Usamos el fin del mandato como referencia porque el cese no está confirmado."}
+    </p>
+    <dl className="space-y-3">
+      <div>
+        <dt className="font-bold">Cargo público</dt>
+        <dd>{[alert.cuerpo, alert.partido].filter(Boolean).join(" · ")}</dd>
+        <dd>
+          {verifiedExit(alert.supuesto) ? "Cese publicado" : "Fin estimado"} el {formatDate(alert.cese)}
+        </dd>
+        {alert.fuentePoliticoUrl && (
+          <dd>
+            <ExternalLink href={alert.fuentePoliticoUrl}>Fuente del cargo</ExternalLink>
+          </dd>
+        )}
+      </div>
+      <div>
+        <dt className="font-bold">Nombre en el Registro Mercantil</dt>
+        <dd>
+          {alert.adminNombre} · {alert.adminCargo || "Cargo sin especificar"}
+        </dd>
+        <dd>
+          {alert.empresa} · NIF {alert.nif}
+        </dd>
+        {alert.fuenteUrl && (
+          <dd>
+            <ExternalLink href={alert.fuenteUrl}>
+              {alert.fuenteBorme ? `Anuncio ${alert.fuenteBorme}` : "Anuncio del Registro Mercantil"}
+            </ExternalLink>
+          </dd>
+        )}
+      </div>
+      <div>
+        <dt className="font-bold">Organismo con mayor importe</dt>
+        <dd>
+          {alert.organismo} · {COHERENCIA[alert.coherencia] ?? alert.coherencia}
+        </dd>
+      </div>
+    </dl>
+    {alert.items.length > 0 && (
+      <div>
+        <h3 className="font-bold">Ayudas y contratos de la empresa</h3>
+        <p className="mb-2 text-muted">Hasta el {formatDate(alert.nombramiento)}, incluido ese día.</p>
+        <div className="max-h-80 overflow-y-auto overscroll-contain [&_li]:flex-col [&_li]:gap-1 [&_li>span]:max-w-full [&_li>span]:text-left">
+          <AlertEvidenceList
+            items={alert.items.map((item) => ({
+              key: `${item.clase}-${item.ref}-${item.fecha}`,
+              amount: item.importe,
+              date: item.fecha,
+              title: item.titulo,
+              tag: item.clase === "contrato" ? "Contrato" : "Subvención",
+              href:
+                item.clase === "contrato" ? item.url || undefined : item.ref ? `/concesiones/${item.ref}` : undefined,
+              external: item.clase === "contrato",
+            }))}
+          />
+        </div>
+      </div>
+    )}
+  </div>
+);
+
+const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
+  const role = ROLES[alert.rol] ?? alert.rol;
+  const place = alert.cuerpo === `Municipio de ${alert.municipio}` ? alert.municipio : alert.cuerpo;
+  const heading = `coincidencia-${alert.id}`;
+
+  return (
+    <article
+      aria-labelledby={heading}
+      className="flex h-full min-w-0 flex-col rounded-xl border border-line-strong bg-elev wrap-anywhere"
+    >
+      <div className="grow p-4 sm:p-6">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 id={heading} className="text-[1.35rem] leading-tight font-extrabold tracking-[-0.04em] sm:text-2xl">
+            {alert.politicoNombre}
+          </h2>
+          <span className="text-[13px] text-muted">Identidad sin confirmar</span>
+        </header>
+        <dl className="mt-5 grid grid-cols-[2.25rem_1fr] gap-x-3">
+          <dt className="relative flex justify-center after:absolute after:inset-y-0 after:border-l after:border-dashed after:border-line-strong">
+            <span className="z-10 grid size-9 place-items-center rounded-full bg-subtle">
+              <Landmark size={18} aria-hidden="true" />
+            </span>
+            <span className="sr-only">Cargo público</span>
+          </dt>
+          <dd className="pb-4">
+            <p className="font-bold leading-snug">
+              {role} en {place}
+            </p>
+            <p className="mt-0.5 text-sm text-muted">
+              {formatDate(alert.mandatoDesde)} – {formatDate(alert.mandatoHasta)}
+              {!verifiedExit(alert.supuesto) && " (fin estimado)"}
+            </p>
+          </dd>
+          <dt className="grid size-9 place-items-center rounded-full bg-accent-soft text-accent">
+            <Building2 size={19} aria-hidden="true" />
+            <span className="sr-only">Empresa</span>
+          </dt>
+          <dd>
+            <p className="font-bold leading-snug text-pretty">
+              <CompanyName alert={alert} />
+            </p>
+            <p className="mt-0.5 text-sm text-muted">Nombramiento el {formatDate(alert.nombramiento)}</p>
+            <p className="mt-1 text-[15px] font-bold text-accent">{timing(alert)}</p>
+          </dd>
+        </dl>
+      </div>
+      <details className="group rounded-b-xl border-t border-line bg-subtle/40 open:bg-elev">
+        <summary className="flex min-h-16 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-b-xl px-4 py-3 hover:bg-highlight sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block text-sm text-muted">{funding(alert)} a la empresa</span>
+            <strong className="text-lg tracking-tight tabular-nums">{formatEuro(alert.importePrevio)}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+            <span className="group-open:hidden">Ver detalles</span>
+            <span className="hidden group-open:inline">Ocultar detalles</span>
+            <ChevronDown
+              aria-hidden="true"
+              size={17}
+              className="text-accent transition-transform group-open:rotate-180"
+            />
+          </span>
+        </summary>
+        <Evidence alert={alert} />
+      </details>
+    </article>
+  );
 };
 
 const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
@@ -86,101 +227,12 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
     return <EmptyState>No hay resultados con estos filtros.</EmptyState>;
   }
   return (
-    <ol className="grid gap-4">
-      {alerts.map((alert) => {
-        const partyText = alert.partido ? `${alert.cuerpo} · ${alert.partido}` : alert.cuerpo;
-        const movementsCount = Math.min(12, alert.items.length);
-
-        return (
-          <li key={alert.id}>
-            <AlertCard
-              tone={alert.tipo === "despues" ? "terra" : "accent"}
-              badges={
-                <>
-                  {alert.tipo === "durante" ? (
-                    <Badge tone="accent">Durante el mandato estimado</Badge>
-                  ) : (
-                    <Badge tone="terra">{verifiedExit(alert.supuesto) ? "Tras cese publicado" : "Cese no verificado"}</Badge>
-                  )}
-                  <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
-                  <Badge>Identidad sin verificar</Badge>
-                  <Badge>{coherenciaLabel(alert.coherencia)}</Badge>
-                </>
-              }
-              title={alert.politicoNombre}
-              subtitle={
-                <AlertMetaRow
-                  items={[
-                    <CompanyName key="co" alert={alert} />,
-                    <span key="nif" className="font-mono">{alert.nif}</span>,
-                    alert.organismo,
-                  ]}
-                />
-              }
-              metric={`${formatNumber(alert.nAyudas)} ${alert.nAyudas === 1 ? "ayuda" : "ayudas"}`}
-              metricLabel={`${formatNumber(alert.nContratos)} ${alert.nContratos === 1 ? "contrato" : "contratos"}`}
-              footer={
-                <>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                    {alert.fuenteUrl ? (
-                      <ExternalLink href={alert.fuenteUrl}>
-                        {alert.fuenteBorme ? `Anuncio ${alert.fuenteBorme}` : "Anuncio en el BORME"}
-                      </ExternalLink>
-                    ) : (
-                      <span className="text-muted">BORME sin identificador</span>
-                    )}
-                    {alert.fuentePoliticoUrl ? (
-                      <ExternalLink href={alert.fuentePoliticoUrl}>Fuente del cargo</ExternalLink>
-                    ) : null}
-                  </div>
-                  {movementsCount > 0 ? (
-                    <AlertDisclosure label="Ver muestra de subvenciones y contratos" count={movementsCount}>
-                      <AlertEvidenceList
-                        items={alert.items.slice(0, 12).map((item) => ({
-                          key: `${item.clase}-${item.ref}-${item.fecha}`,
-                          amount: item.importe,
-                          date: item.fecha,
-                          title: item.titulo,
-                          tag: item.clase === "contrato" ? "Contrato" : "Subvención",
-                          href:
-                            item.clase === "contrato"
-                              ? item.url || undefined
-                              : item.ref
-                                ? `/concesiones/${item.ref}`
-                                : undefined,
-                          external: item.clase === "contrato",
-                        }))}
-                      />
-                    </AlertDisclosure>
-                  ) : null}
-                  <AlertDisclosure label="Por qué aparece aquí">
-                    <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
-                  </AlertDisclosure>
-                </>
-              }
-            >
-              <div className="grid gap-3">
-                <AlertFlow
-                  connector={connectorText(alert)}
-                  connectorTone={alert.tipo === "despues" ? "terra" : "accent"}
-                  left={{
-                    eyebrow: "Cargo público",
-                    title: partyText,
-                    detail: `${verifiedExit(alert.supuesto) ? "Cese publicado" : "Posible cese"}: ${formatDate(alert.cese)}`,
-                    dates: `Mandato: ${formatDate(alert.mandatoDesde)} – ${formatDate(alert.mandatoHasta)}`,
-                  }}
-                  right={{
-                    eyebrow: "Cargo en la empresa",
-                    title: alert.adminCargo || "Administrador",
-                    detail: `${alert.adminNombre} · ${alert.empresa}`,
-                    dates: `Nombramiento BORME: ${formatDate(alert.nombramiento)}`,
-                  }}
-                />
-              </div>
-            </AlertCard>
-          </li>
-        );
-      })}
+    <ol className="grid gap-5 has-[details[open]]:items-start lg:grid-cols-2">
+      {alerts.map((alert) => (
+        <li key={alert.id} className="min-w-0">
+          <AppointmentCard alert={alert} />
+        </li>
+      ))}
     </ol>
   );
 };
@@ -232,9 +284,9 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
       <IndicatorIntro
         id="puertas-giratorias"
         methodology={METHODOLOGY}
-        note="La identidad está por confirmar y algunas fechas de cese son estimaciones."
+        note="Puede tratarse de personas distintas. Algunas fechas de cese son estimadas."
       >
-        Comparamos las fechas de los cargos públicos con los nombramientos de personas del mismo nombre en empresas con ayudas o contratos.
+        Comparamos los nombres de cargos públicos con los del Registro Mercantil de empresas con ayudas o contratos.
       </IndicatorIntro>
       <PartialNote parcial={loaded.meta.parcial} />
       <AlertFilterForm
@@ -250,8 +302,8 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
         shown={loaded.alerts.length}
         page={filters.page}
         pageSize={loaded.pageSize}
-        singular="caso"
-        plural="casos"
+        singular="coincidencia de nombre"
+        plural="coincidencias de nombre"
       />
       <AlertList alerts={loaded.alerts} />
       <AlertPager
