@@ -189,6 +189,7 @@ const BeneficiarioPage = async ({
     tipo: "",
     instrumento: "",
     organismo: "",
+    organismoExacto: "",
     desde: "",
     hasta: "",
     importeMin: "",
@@ -281,7 +282,7 @@ const BeneficiarioPage = async ({
           rowKey={(item) => String(item.id)}
           caption="Concesiones del beneficiario"
         />
-        <PaginationBar path={path} filters={cleared} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
+        <PaginationBar path={path} filters={{ ...cleared, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>
     </>
   );

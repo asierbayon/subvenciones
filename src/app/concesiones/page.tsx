@@ -8,7 +8,7 @@ import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
-import { getFacets, searchConcesiones, type Concesion } from "@/lib/queries";
+import { getFacets, searchHint, searchConcesiones, type Concesion } from "@/lib/queries";
 
 export const metadata = { title: "Concesiones" };
 
@@ -103,10 +103,11 @@ const ConcesionesPage = async ({ searchParams }: { searchParams: Promise<SearchP
         columns={columns}
         path="/concesiones"
         filters={filters}
+        empty={searchHint(filters.q)}
         rowKey={(row) => String(row.id)}
         caption="Concesiones de ayudas"
       />
-      <PaginationBar path="/concesiones" filters={filters} total={loaded.page.total} pageSize={loaded.page.pageSize} />
+      <PaginationBar path="/concesiones" filters={{ ...filters, page: loaded.page.page }} total={loaded.page.total} pageSize={loaded.page.pageSize} />
     </>
   );
 };

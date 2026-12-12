@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { after, test } from "node:test";
+
+// Run the real read-only query layer outside a Next request.
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "next/server") {
+      return { shortCircuit: true, url: "data:text/javascript,export async function connection() {}" };
+    }
+    if (specifier.startsWith("@/")) {
+      return nextResolve(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+const { searchBeneficiarios, searchConcesiones, searchConvocatorias } = await import("../src/lib/queries.ts");
+const { parseFilters } = await import("../src/lib/params.ts");
+hooks.deregister();
+
+const dir = mkdtempSync(join(tmpdir(), "explorer-"));
+const original = process.env.BDNS_DB;
+process.env.BDNS_DB = join(dir, "test.sqlite");
+after(() => {
+  if (original === undefined) delete process.env.BDNS_DB;
+  else process.env.BDNS_DB = original;
+  rmSync(dir, { recursive: true, force: true });
+});
+const db = new DatabaseSync(process.env.BDNS_DB);
+db.exec(`
+  CREATE TABLE meta (key TEXT, value TEXT);
+  INSERT INTO meta VALUES ('source_record_policy','distinct_id_v1'),
+    ('n_convocatorias','2'), ('n_concesiones','3'), ('n_beneficiarios','2');
+  CREATE TABLE lut_organismo (id INTEGER PRIMARY KEY, organismo TEXT, organismo_norm TEXT);
+  INSERT INTO lut_organismo VALUES (1,'Ayuntamiento','AYUNTAMIENTO'), (2,'Ayuntamiento Norte','AYUNTAMIENTO NORTE');
+  CREATE TABLE convocatoria (id INTEGER PRIMARY KEY, titulo TEXT, organismo_id INTEGER, fecha TEXT);
+  INSERT INTO convocatoria VALUES (1,'A',1,'2020-01-01'), (2,'B',2,'2020-01-02');
+  CREATE VIEW convocatorias AS SELECT * FROM convocatoria;
+  CREATE TABLE lut_persona (id INTEGER PRIMARY KEY, nombre TEXT);
+  INSERT INTO lut_persona VALUES (1,'ABC'), (2,'DEF');
+  CREATE TABLE beneficiario (id INTEGER PRIMARY KEY, persona_id INTEGER, importe_total REAL);
+  INSERT INTO beneficiario VALUES (1,1,10), (2,2,20);
+  CREATE VIEW beneficiarios AS SELECT * FROM beneficiario;
+  CREATE TABLE concesion (id INTEGER PRIMARY KEY, id_convocatoria INTEGER, persona_id INTEGER, fecha TEXT);
+  INSERT INTO concesion VALUES (1,1,1,'2020-01-01'), (2,2,2,'2020-01-02'), (3,NULL,1,'2020-01-03');
+  CREATE TABLE concesion_alias (concesion_id INTEGER PRIMARY KEY, nombre TEXT);
+  INSERT INTO concesion_alias VALUES (1,'XYZ');
+  CREATE VIEW concesiones AS SELECT c.*, COALESCE(a.nombre, p.nombre) AS beneficiario_nombre
+    FROM concesion c JOIN lut_persona p ON p.id = c.persona_id
+    LEFT JOIN concesion_alias a ON a.concesion_id = c.id;
+`);
+db.close();
+
+test("sorting by title keeps grants without a matching call in the result set", async () => {
+  const result = await searchConcesiones(parseFilters({ sort: "titulo" }));
+  assert.equal(result.rows.length, result.total);
+  assert.deepEqual(result.rows.map(row => row.id), [2, 1, 3]);
+});
+
+test("sorting grants uses the displayed name, including historical aliases", async () => {
+  const result = await searchConcesiones(parseFilters({ sort: "beneficiario", dir: "asc" }));
+  assert.deepEqual(result.rows.map(row => row.beneficiarioNombre), ["ABC", "DEF", "XYZ"]);
+});
+
+test("exact authority filter excludes longer names sharing its prefix", async () => {
+  const result = await searchConvocatorias(parseFilters({ organismoExacto: "Ayuntamiento" }));
+  assert.equal(result.total, 1);
+  assert.deepEqual(result.rows.map(row => row.id), [1]);
+});
+
+test("unsearchable input cannot silently select the entire archive", async () => {
+  for (const search of [searchConvocatorias, searchConcesiones]) {
+    assert.equal((await search(parseFilters({ organismo: "%" }))).total, 0);
+  }
+  for (const q of ["de la", "!", "x"]) {
+    const filters = parseFilters({ q });
+    for (const search of [searchBeneficiarios, searchConvocatorias, searchConcesiones]) {
+      assert.equal((await search(filters)).total, 0);
+    }
+  }
+});
+
+test("out-of-range pages return the last page of each list with the matching page number", async () => {
+  const filters = parseFilters({ page: "999" });
+  for (const result of [
+    await searchBeneficiarios(filters, 1),
+    await searchConvocatorias(filters, 1),
+    await searchConcesiones(filters, {}, 2),
+  ]) {
+    assert.equal(result.page, 2);
+    assert.deepEqual(result.rows.map(row => row.id), [1]);
+  }
+});

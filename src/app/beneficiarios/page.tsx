@@ -6,7 +6,7 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
-import { getFacets, searchBeneficiarios, type Beneficiario } from "@/lib/queries";
+import { getFacets, searchHint, searchBeneficiarios, type Beneficiario } from "@/lib/queries";
 
 export const metadata = { title: "Beneficiarios" };
 
@@ -83,13 +83,14 @@ const BeneficiariosPage = async ({ searchParams }: { searchParams: Promise<Searc
         columns={columns}
         path="/beneficiarios"
         filters={filters}
+        empty={searchHint(filters.q)}
         rowKey={(row) => String(row.id)}
         caption="Beneficiarios de concesiones"
         defaultSort="importe"
       />
       <PaginationBar
         path="/beneficiarios"
-        filters={filters}
+        filters={{ ...filters, page: loaded.page.page }}
         total={loaded.page.total}
         pageSize={loaded.page.pageSize}
         defaultSort="importe"

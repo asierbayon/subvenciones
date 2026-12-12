@@ -83,6 +83,7 @@ const ConvocatoriaPage = async ({
     tipo: "",
     instrumento: "",
     organismo: "",
+    organismoExacto: "",
     desde: "",
     hasta: "",
     importeMin: "",
@@ -155,7 +156,7 @@ const ConvocatoriaPage = async ({
           caption="Concesiones de la convocatoria"
           empty="Esta convocatoria no tiene concesiones a personas jurídicas en el volcado."
         />
-        <PaginationBar path={path} filters={cleared} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
+        <PaginationBar path={path} filters={{ ...cleared, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>
       <CallSourceContext number={row.codigoBdns} />
       <ContratosPublicos convocatoriaId={row.id} />

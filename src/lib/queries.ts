@@ -155,6 +155,11 @@ const toFts = (value: string) => {
 
 export const hasSearchTerms = (value: string) => toFts(value) !== null;
 
+export const searchHint = (query: string) =>
+  query && !hasSearchTerms(query)
+    ? "Prueba con un término de al menos dos caracteres. El buscador omite palabras frecuentes como «de» o «la»."
+    : undefined;
+
 const directionSql = (dir: Direction) => {
   if (dir === "asc") {
     return "ASC";
@@ -288,10 +293,13 @@ const pushFilter = (
 const orderBy = (expr: string, dir: Direction, idExpr: string) =>
   `${expr} ${directionSql(dir)}, ${idExpr} DESC`;
 
-const emptyPage = <T,>(filters: Filters, pageSize: number): Page<T> => ({
+const resultPage = (requested: number, total: number, pageSize: number) =>
+  Math.min(requested, Math.max(1, Math.ceil(total / pageSize)));
+
+const emptyPage = <T,>(pageSize: number): Page<T> => ({
   rows: [],
   total: 0,
-  page: filters.page,
+  page: 1,
   pageSize,
 });
 
@@ -346,12 +354,17 @@ export const searchConvocatorias = async (
   pageSize = PAGE_SIZE,
 ): Promise<Page<Convocatoria>> => {
   const fts = toFts(filters.q);
+  if (filters.q && !fts) return emptyPage(pageSize);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
+  if (filters.organismoExacto) {
+    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo = ?)");
+    params.push(filters.organismoExacto);
+  }
   if (filters.ccaa) {
     const id = await labelId("lut_ccaa", filters.ccaa);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push("c.ccaa_id = ?");
     params.push(id);
@@ -359,14 +372,16 @@ export const searchConvocatorias = async (
   if (filters.sector) {
     const id = await labelId("lut_sector", filters.sector);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push("c.sector_id = ?");
     params.push(id);
   }
   if (filters.organismo) {
+    const prefix = fold(filters.organismo);
+    if (!prefix) return emptyPage(pageSize);
     clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm LIKE ?)");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(`${prefix}%`);
   }
   pushFilter(clauses, params, "c.fecha >= ?", isoDate(filters.desde));
   pushFilter(clauses, params, "c.fecha <= ?", isoDate(filters.hasta));
@@ -398,13 +413,14 @@ export const searchConvocatorias = async (
   const total = unfiltered
     ? (await getMeta()).nConvocatorias
     : asNumber((await queryGet(`SELECT COUNT(*) AS n ${from} ${where}`, params))?.n ?? 0);
+  const page = resultPage(filters.page, total, pageSize);
   const idRows = await queryAll(
     `SELECT c.id ${sortFrom} ${where} ORDER BY ${orderBy(sortExpr, filters.dir, "c.id")} LIMIT ? OFFSET ?`,
-    [...params, pageSize, (filters.page - 1) * pageSize],
+    [...params, pageSize, (page - 1) * pageSize],
   );
   const ids = idRows.map((row) => asNumber(row.id));
   const rows = await hydrate("convocatorias", ids);
-  return { rows: rows.map(mapConvocatoria), total, page: filters.page, pageSize };
+  return { rows: rows.map(mapConvocatoria), total, page, pageSize };
 };
 
 type ConcessionScope = {
@@ -418,6 +434,7 @@ export const searchConcesiones = async (
   pageSize = PAGE_SIZE,
 ): Promise<Page<Concesion>> => {
   const fts = toFts(filters.q);
+  if (filters.q && !fts) return emptyPage(pageSize);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
   if (filters.organismoExacto) {
@@ -427,7 +444,7 @@ export const searchConcesiones = async (
   if (filters.ccaa) {
     const id = await labelId("lut_ccaa", filters.ccaa);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push("c.ccaa_id = ?");
     params.push(id);
@@ -435,7 +452,7 @@ export const searchConcesiones = async (
   if (filters.sector) {
     const id = await labelId("lut_sector", filters.sector);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push("c.sector_id = ?");
     params.push(id);
@@ -443,7 +460,7 @@ export const searchConcesiones = async (
   if (filters.tipo) {
     const id = await labelId("lut_tipo", filters.tipo);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push("c.tipo_id = ?");
     params.push(id);
@@ -451,14 +468,16 @@ export const searchConcesiones = async (
   if (filters.instrumento) {
     const id = await slugId(filters.instrumento);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push("c.instrumento_id = ?");
     params.push(id);
   }
   if (filters.organismo) {
+    const prefix = fold(filters.organismo);
+    if (!prefix) return emptyPage(pageSize);
     clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm LIKE ?)");
-    params.push(`${fold(filters.organismo)}%`);
+    params.push(`${prefix}%`);
   }
   pushFilter(clauses, params, "c.fecha >= ?", isoDate(filters.desde));
   pushFilter(clauses, params, "c.fecha <= ?", isoDate(filters.hasta));
@@ -490,11 +509,13 @@ export const searchConcesiones = async (
   if (filters.sort === "importe") {
     sortExpr = "c.importe";
   } else if (filters.sort === "beneficiario") {
-    sortExpr = "p.nombre";
+    const aliases = await queryGet("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'concesion_alias'");
+    sortExpr = aliases ? "COALESCE(a.nombre, p.nombre)" : "p.nombre";
     sortFrom = `${from} JOIN lut_persona p ON p.id = c.persona_id`;
+    if (aliases) sortFrom += " LEFT JOIN concesion_alias a ON a.concesion_id = c.id";
   } else if (filters.sort === "titulo") {
     sortExpr = "cv.titulo";
-    sortFrom = `${from} JOIN convocatoria cv ON cv.id = c.id_convocatoria`;
+    sortFrom = `${from} LEFT JOIN convocatoria cv ON cv.id = c.id_convocatoria`;
   } else if (filters.sort === "organismo") {
     sortExpr = "o.organismo";
     sortFrom = `${from} JOIN lut_organismo o ON o.id = c.organismo_id`;
@@ -503,13 +524,14 @@ export const searchConcesiones = async (
   const total = unfiltered
     ? (await getMeta()).nConcesiones
     : asNumber((await queryGet(`SELECT COUNT(*) AS n ${from} ${where}`, params))?.n ?? 0);
+  const page = resultPage(filters.page, total, pageSize);
   const idRows = await queryAll(
     `SELECT c.id ${sortFrom} ${where} ORDER BY ${orderBy(sortExpr, filters.dir, "c.id")} LIMIT ? OFFSET ?`,
-    [...params, pageSize, (filters.page - 1) * pageSize],
+    [...params, pageSize, (page - 1) * pageSize],
   );
   const ids = idRows.map((row) => asNumber(row.id));
   const rows = await hydrate("concesiones", ids);
-  return { rows: rows.map(mapConcesion), total, page: filters.page, pageSize };
+  return { rows: rows.map(mapConcesion), total, page, pageSize };
 };
 
 export const searchBeneficiarios = async (
@@ -517,12 +539,13 @@ export const searchBeneficiarios = async (
   pageSize = PAGE_SIZE,
 ): Promise<Page<Beneficiario>> => {
   const fts = toFts(filters.q);
+  if (filters.q && !fts) return emptyPage(pageSize);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
   if (filters.tipo) {
     const id = await labelId("lut_tipo", filters.tipo);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push("b.tipo_id = ?");
     params.push(id);
@@ -536,7 +559,7 @@ export const searchBeneficiarios = async (
   if (filters.ccaa) {
     const id = await labelId("lut_ccaa", filters.ccaa);
     if (id === null) {
-      return emptyPage(filters, pageSize);
+      return emptyPage(pageSize);
     }
     clauses.push(
       "b.id IN (SELECT beneficiario_id FROM concesion WHERE ccaa_id = ? AND beneficiario_id IS NOT NULL)",
@@ -556,13 +579,14 @@ export const searchBeneficiarios = async (
   const total = unfiltered
     ? (await getMeta()).nBeneficiarios
     : asNumber((await queryGet(`SELECT COUNT(*) AS n ${from} ${where}`, params))?.n ?? 0);
+  const page = resultPage(filters.page, total, pageSize);
   const idRows = await queryAll(
     `SELECT b.id ${sortFrom} ${where} ORDER BY ${orderBy(sortExpr, filters.dir, "b.id")} LIMIT ? OFFSET ?`,
-    [...params, pageSize, (filters.page - 1) * pageSize],
+    [...params, pageSize, (page - 1) * pageSize],
   );
   const ids = idRows.map((row) => asNumber(row.id));
   const rows = await hydrate("beneficiarios", ids);
-  return { rows: rows.map(mapBeneficiario), total, page: filters.page, pageSize };
+  return { rows: rows.map(mapBeneficiario), total, page, pageSize };
 };
 
 export const getConvocatoria = async (codigo: string) => {

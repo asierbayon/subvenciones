@@ -8,7 +8,7 @@ import { guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { parseFilters, type SearchParams } from "@/lib/params";
 import { ContratosPublicos } from "@/components/contratos-publicos";
-import { getFacets, searchConvocatorias, type Convocatoria } from "@/lib/queries";
+import { getFacets, searchHint, searchConvocatorias, type Convocatoria } from "@/lib/queries";
 
 export const metadata = { title: "Convocatorias" };
 
@@ -89,10 +89,11 @@ const ConvocatoriasPage = async ({ searchParams }: { searchParams: Promise<Searc
         columns={columns}
         path="/convocatorias"
         filters={filters}
+        empty={searchHint(filters.q)}
         rowKey={(row) => String(row.id)}
         caption="Convocatorias de subvenciones"
       />
-      <PaginationBar path="/convocatorias" filters={filters} total={loaded.page.total} pageSize={loaded.page.pageSize} />
+      <PaginationBar path="/convocatorias" filters={{ ...filters, page: loaded.page.page }} total={loaded.page.total} pageSize={loaded.page.pageSize} />
     </>
   );
 };
