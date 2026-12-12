@@ -1,3 +1,4 @@
+import { RelatedFinding } from "@/components/finding-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -103,6 +104,7 @@ const ConvocatoriaPage = async ({
           no vienen como campos propios del volcado.
         </p>
       </PageIntro>
+      <RelatedFinding code={row.codigoBdns} />
       <div className="mb-5 flex flex-wrap gap-2">
         <Badge tone="accent">{row.ccaa}</Badge>
         <Badge>{row.sector}</Badge>

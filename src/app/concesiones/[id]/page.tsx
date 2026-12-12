@@ -1,3 +1,4 @@
+import { RelatedFinding } from "@/components/finding-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -63,6 +64,7 @@ const ConcesionPage = async ({ params }: { params: Promise<Params> }) => {
           convocatoria, no a cada pago.
         </p>
       </PageIntro>
+      <RelatedFinding code={row.codigoBdns} grant={row.id} />
       {loaded.posibles.length > 0 ? (
         <p className="mb-5 rounded-xl border border-line bg-subtle px-4 py-3 text-sm text-muted">
           Otras concesiones comparten beneficiario, convocatoria, fecha, importe e instrumento. Son IDs distintos y cada uno cuenta por separado; esto no demuestra que sean copias. Hasta 20 IDs relacionados:{" "}

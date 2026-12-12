@@ -1,3 +1,4 @@
+import { FindingHighlights } from "@/components/finding-links";
 import Link from "next/link";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { CleanGetForm } from "@/components/clean-get-form";
@@ -40,6 +41,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
             <p>Las pistas destacadas aún no están disponibles. Consulta qué patrones busca PagasTú.es y qué fuentes necesitas para comprobarlos.</p>
           </PageIntro>
           {discovery !== "missing" && <InvestigationTabs active="discover" />}
+          <FindingHighlights />
           <div className="grid gap-4 md:grid-cols-3">
             {[
               ["01", "Subvenciones", "Compara importes, fechas de concesión y concentración de las ayudas."],
@@ -62,6 +64,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     const active=[discovery.filters.q,kindLabel,discovery.filters.sort==='recent'?'Fecha más reciente':''].filter(Boolean);
     return <><PageIntro eyebrow="Investigaciones" title="Aquí hay hilo del que tirar."><p>¿Por qué crece la cuota de una entidad? ¿Qué hay detrás de varios expedientes casi idénticos? Abre cada pista y contrasta los documentos.</p></PageIntro>
       <InvestigationTabs active="discover" />
+      {!active.length && discovery.page === 1 && <FindingHighlights />}
       <section className="min-w-0" aria-labelledby="pistas-destacadas">
       <h2 id="pistas-destacadas" className="font-display text-xl font-bold">Pistas destacadas</h2>
       <p className="mt-1 mb-4 text-sm text-muted">Patrones en subvenciones, contratos y registros. Una coincidencia por sí sola no demuestra una irregularidad.</p>
