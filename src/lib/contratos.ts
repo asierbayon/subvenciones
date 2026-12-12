@@ -2,6 +2,7 @@ import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { ALERT_PAGE_SIZE, type AlertFilters } from "@/lib/alerts";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
+import { beneficiaryContracts } from "@/lib/beneficiary-contracts";
 import { contractEvidenceIds } from "@/lib/contract-evidence";
 
 export type ContratoItem = {
@@ -61,6 +62,7 @@ export type ContratoAlert = {
 };
 
 export type ContratoRow = {
+  contractId: number;
   expediente: string;
   lote: string;
   fecha: string;
@@ -290,60 +292,17 @@ export const contratosDeNif = async (nif: string) => {
   }
   const db = await getDb();
   try {
-    const total = asNumber(
-      (db.prepare("SELECT COUNT(*) AS n FROM placsp_contrato WHERE nif = ?").get(nif) as { n: number }).n,
-    );
-    const contractRows = db
-      .prepare(
-        `SELECT expediente, lote, fecha, importe, organo, titulo, url, procedimiento_nombre, menor,
-                sin_concurrencia, emergencia, fuente, adjudicatario
-         FROM placsp_contrato WHERE nif = ? ORDER BY fecha DESC LIMIT 40`,
-      )
-      .all(nif) as Record<string, SQLOutputValue>[];
-    const expedientes = contractRows.map((row) => asString(row.expediente));
-    let alertRows: Record<string, SQLOutputValue>[] = [];
-    if (expedientes.length > 0) {
-      const marks = expedientes.map(() => "?").join(", ");
-      alertRows = db
-        .prepare(`SELECT * FROM alert_contrato WHERE nif = ? AND expediente IN (${marks})`)
-        .all(nif, ...expedientes) as Record<string, SQLOutputValue>[];
-    }
-    const alertCount = asNumber(
-      (db.prepare("SELECT COUNT(*) AS n FROM alert_contrato WHERE nif = ?").get(nif) as { n: number }).n,
-    );
-    const alerts = alertRows.map(mapAlert);
-    const ids = alerts.map((alert) => alert.id);
-    if (ids.length > 0) {
-      const marks = ids.map(() => "?").join(", ");
-      const itemRows = db
-        .prepare(`SELECT * FROM alert_contrato_item WHERE alert_id IN (${marks})`)
-        .all(...ids) as Record<string, SQLOutputValue>[];
-      const grouped = new Map<number, ContratoItem[]>();
-      for (const item of itemRows) {
-        const alertId = asNumber(item.alert_id);
-        const list = grouped.get(alertId) ?? [];
-        if (list.length < 8) list.push(mapItem(item));
-        grouped.set(alertId, list);
-      }
-      for (const alert of alerts) {
-        alert.items = grouped.get(alert.id) ?? [];
-      }
-    }
-    attachPiezas(db, alerts);
-    const byKey = new Map<string, ContratoAlert>();
-    for (const alert of alerts) {
-      const key = `${alert.expediente}|${alert.lote}`;
-      const current = byKey.get(key);
-      if (!current || rank(alert) < rank(current)) {
-        byKey.set(key, alert);
-      }
-    }
+    const contractRows = db.prepare(beneficiaryContracts).all(nif);
+    const ids = contractRows.flatMap((row) => row.alert_id === null ? [] : [asNumber(row.alert_id)]);
+    const alertRows = ids.length
+      ? db.prepare(`SELECT * FROM alert_contrato WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids)
+      : [];
+    const byId = new Map(loadAlertRows(db, alertRows).map((alert) => [alert.id, alert]));
     const rows: ContratoRow[] = contractRows.map((row) => {
-      const expediente = asString(row.expediente);
-      const lote = asString(row.lote);
       return {
-        expediente,
-        lote,
+        contractId: asNumber(row.contract_id),
+        expediente: asString(row.expediente),
+        lote: asString(row.lote),
         fecha: asString(row.fecha),
         importe: asNumberOrNull(row.importe),
         organo: asString(row.organo),
@@ -355,38 +314,20 @@ export const contratosDeNif = async (nif: string) => {
         emergencia: asNumber(row.emergencia) === 1,
         fuente: asString(row.fuente),
         adjudicatario: asString(row.adjudicatario),
-        alerta: byKey.get(`${expediente}|${lote}`) ?? null,
+        alerta: row.alert_id === null ? null : byId.get(asNumber(row.alert_id)) ?? null,
       };
     });
-    rows.sort((left, right) => {
-      if (left.alerta && !right.alerta) {
-        return -1;
-      }
-      if (!left.alerta && right.alerta) {
-        return 1;
-      }
-      return right.fecha.localeCompare(left.fecha);
-    });
-    return { total, rows: rows.slice(0, 12), alertas: alertCount };
+    return {
+      total: asNumber(contractRows[0]?.total ?? 0),
+      alertas: asNumber(contractRows[0]?.linked ?? 0),
+      rows,
+    };
   } catch (error) {
     if (missingTable(error)) {
       return null;
     }
     throw error;
   }
-};
-
-const rank = (alert: ContratoAlert) => {
-  if (alert.nivel === "menor_umbral") {
-    return 0;
-  }
-  if (alert.nivel === "mismo_organo") {
-    return 1;
-  }
-  if (alert.nivel === "organo_superior") {
-    return 2;
-  }
-  return 3;
 };
 
 const loadAlertRows = (db: Awaited<ReturnType<typeof getDb>>, rows: Record<string, SQLOutputValue>[]) => {

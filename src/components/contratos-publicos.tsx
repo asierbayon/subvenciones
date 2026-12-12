@@ -372,15 +372,15 @@ export const ContratosPublicos = async ({
           ) : null}
         </div>
         <p className="mt-1 text-xs text-muted sm:text-sm">
-          Adjudicaciones de la PLACSP (2018–2022) a este NIF. Los casos marcados como cruce quedan a menos de 180 días
-          de una concesión.
+          Adjudicaciones de la PLACSP (2018–2022) a este NIF. Se muestran hasta 12, primero las que tienen
+          una concesión vinculada con hasta 180 días de diferencia.
         </p>
         {loaded.total === 0 ? (
           <p className="mt-4 text-sm text-muted">Este NIF no aparece como adjudicatario en el extracto guardado.</p>
         ) : (
           <ul className="mt-4 grid gap-3">
             {loaded.rows.map((row) => (
-              <ContractLine key={`${row.expediente}|${row.lote}|${row.fecha}`} row={row} />
+              <ContractLine key={row.contractId} row={row} />
             ))}
           </ul>
         )}
