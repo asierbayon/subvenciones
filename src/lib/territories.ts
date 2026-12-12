@@ -128,7 +128,8 @@ export function findTerritories(places: Map<string, Territory>, q: string) {
   const hits = [];
   for (const place of places.values()) {
     if (!place.terms.some(t => t.includes(term))) continue;
-    const rank = place.terms.includes(term) ? 0 : place.terms.some(t => t.startsWith(term)) ? 1 : 2;
+    const regionalName = !place.parent && place.terms.some(t => t.endsWith(" DE " + term));
+    const rank = regionalName || place.terms.includes(term) ? 0 : place.terms.some(t => t.startsWith(term)) ? 1 : 2;
     hits.push({ place, rank });
   }
   return hits.sort((a, b) => a.rank - b.rank || b.place.grants - a.place.grants ||
