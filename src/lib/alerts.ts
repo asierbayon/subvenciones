@@ -362,17 +362,17 @@ export const listCalendario = async (filters: AlertFilters) => {
   return { rows: mapped, total, counts, tipo, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
 };
 
-export const listBenford = async (filters: AlertFilters) => {
-  const db = await getDb();
-  return listSimpleAlert(db, "alert_benford", filters, "mad");
-};
+// The first view counts grants. The other two count issuers. Apply the
+// same territory and name filters to all three before paginating one view.
+const statistics = {
+  atipico: { table: "alert_outlier", order: "zeta" },
+  redondo: { table: "alert_redondo", order: "cuota" },
+  benford: { table: "alert_benford", order: "mad" },
+} as const;
 
-export const listRedondo = async (filters: AlertFilters) => {
-  const db = await getDb();
-  return listSimpleAlert(db, "alert_redondo", filters, "cuota");
-};
+export type StatisticKind = keyof typeof statistics;
 
-export const listOutliers = async (filters: AlertFilters) => {
+const statisticalRows = async (filters: AlertFilters, kind: StatisticKind) => {
   const db = await getDb();
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
@@ -384,32 +384,44 @@ export const listOutliers = async (filters: AlertFilters) => {
     clauses.push("organismo_norm LIKE ?");
     params.push(alertAuthorityPrefix(filters.organismo));
   }
-  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_outlier ${where}`).get(...params) as { n: number }).n);
-  const rows = db
-    .prepare(`SELECT * FROM alert_outlier ${where} ORDER BY zeta DESC, id DESC LIMIT ? OFFSET ?`)
-    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
-  const ccaa = (db.prepare("SELECT DISTINCT ccaa FROM alert_outlier ORDER BY ccaa").all() as { ccaa: string }[]).map(
-    (row) => row.ccaa,
-  );
-  const organismos = (
-    db
-      .prepare("SELECT organismo FROM alert_outlier GROUP BY organismo ORDER BY COUNT(*) DESC LIMIT 300")
-      .all() as { organismo: string }[]
-  ).map((row) => row.organismo);
+  const where = (key: StatisticKind) => {
+    const conditions = key === "atipico" ? clauses : ["alerta = 1", ...clauses];
+    return conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  };
+  const count = (key: StatisticKind) => asNumber(db.prepare(
+    `SELECT COUNT(*) AS n FROM ${statistics[key].table} ${where(key)}`
+  ).get(...params)!.n);
+  const counts = { atipico: count("atipico"), redondo: count("redondo"), benford: count("benford") };
+  const total = counts[kind];
+  const { table, order } = statistics[kind];
+  const selected = `SELECT * FROM ${table} ${where(kind)} ORDER BY ${order} DESC, id DESC LIMIT ? OFFSET ?`;
+  // Fetch dates only for the visible grants, keeping the original ranking.
+  const sql = kind === "atipico" ? `
+    WITH selected AS MATERIALIZED (${selected})
+    SELECT s.*, c.fecha FROM selected s LEFT JOIN concesion c ON c.id = s.concesion_id
+    ORDER BY s.zeta DESC, s.id DESC` : selected;
+  const rows = db.prepare(sql).all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE));
+  const ccaa = db.prepare(`SELECT DISTINCT ccaa FROM ${table} ORDER BY ccaa`).all().map(row => asString(row.ccaa));
+  const organismos = db.prepare(`
+    SELECT organismo FROM ${table} ${kind === "atipico" ? "" : "WHERE alerta = 1"}
+    GROUP BY organismo ORDER BY COUNT(*) DESC, organismo LIMIT 300
+  `).all().map(row => asString(row.organismo));
+  return { total, counts, pageSize: ALERT_PAGE_SIZE, ccaa, organismos, rows };
+};
+
+export const listOutliers = async (filters: AlertFilters) => {
+  const { rows, ...page } = await statisticalRows(filters, "atipico");
   return {
-    total,
-    pageSize: ALERT_PAGE_SIZE,
-    ccaa,
-    organismos,
-    rows: rows.map((row) => ({
+    ...page,
+    rows: rows.map(row => ({
       id: asNumber(row.id),
       concesionId: asNumber(row.concesion_id),
+      fecha: asString(row.fecha),
       organismo: asString(row.organismo),
       ccaa: asString(row.ccaa),
       beneficiarioId: asNumberOrNull(row.beneficiario_id),
-      nombre: asString(row.nombre),
-      nif: asString(row.nif),
+      nombre: redactPersonalIdentifiers(asString(row.nombre)),
+      nif: redactPersonalIdentifiers(asString(row.nif)),
       tipo: asString(row.tipo),
       importe: asNumber(row.importe),
       mediana: asNumber(row.mediana),
@@ -419,41 +431,11 @@ export const listOutliers = async (filters: AlertFilters) => {
   };
 };
 
-const listSimpleAlert = (
-  db: Awaited<ReturnType<typeof getDb>>,
-  table: "alert_benford" | "alert_redondo",
-  filters: AlertFilters,
-  metric: "mad" | "cuota",
-) => {
-  const clauses = ["alerta = 1"];
-  const params: SQLInputValue[] = [];
-  if (filters.ccaa) {
-    clauses.push("ccaa = ?");
-    params.push(filters.ccaa);
-  }
-  if (filters.organismo) {
-    clauses.push("organismo_norm LIKE ?");
-    params.push(alertAuthorityPrefix(filters.organismo));
-  }
-  const where = `WHERE ${clauses.join(" AND ")}`;
-  const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM ${table} ${where}`).get(...params) as { n: number }).n);
-  const rows = db
-    .prepare(`SELECT * FROM ${table} ${where} ORDER BY ${metric} DESC, id DESC LIMIT ? OFFSET ?`)
-    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
-  const ccaa = (db.prepare(`SELECT DISTINCT ccaa FROM ${table} ORDER BY ccaa`).all() as { ccaa: string }[]).map(
-    (row) => row.ccaa,
-  );
-  const organismos = (
-    db.prepare(`SELECT organismo FROM ${table} WHERE alerta = 1 GROUP BY organismo ORDER BY COUNT(*) DESC LIMIT 300`).all() as {
-      organismo: string;
-    }[]
-  ).map((row) => row.organismo);
+const agencyStatistics = async (filters: AlertFilters, kind: "benford" | "redondo") => {
+  const { rows, ...page } = await statisticalRows(filters, kind);
   return {
-    total,
-    pageSize: ALERT_PAGE_SIZE,
-    ccaa,
-    organismos,
-    rows: rows.map((row) => ({
+    ...page,
+    rows: rows.map(row => ({
       id: asNumber(row.id),
       organismo: asString(row.organismo),
       ccaa: asString(row.ccaa),
@@ -464,6 +446,9 @@ const listSimpleAlert = (
     })),
   };
 };
+
+export const listBenford = (filters: AlertFilters) => agencyStatistics(filters, "benford");
+export const listRedondo = (filters: AlertFilters) => agencyStatistics(filters, "redondo");
 
 export const listDirecta = async (filters: AlertFilters) => {
   const db = await getDb();

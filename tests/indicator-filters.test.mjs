@@ -23,7 +23,7 @@ const hooks = registerHooks({
   },
 });
 const { getDb } = await import("@/lib/db");
-const { parseAlertFilters, listCalendario, listDirecta, listFraccionamiento } = await import("../src/lib/alerts.ts");
+const { parseAlertFilters, listCalendario, listDirecta, listFraccionamiento, listOutliers, listRedondo, listBenford } = await import("../src/lib/alerts.ts");
 const { listContratos } = await import("../src/lib/contratos.ts");
 hooks.deregister();
 
@@ -109,6 +109,33 @@ test("individual amounts and sums keep their own rows, totals and filters", asyn
   assert.equal((await load({})).total, 3);
   assert.deepEqual((await load({ tipo: "banda", organismo: "avila" })).alerts.map(row => row.id), [2]);
   assert.equal((await load({ tipo: "suma" })).alerts[0].importeSuma, 195000);
+});
+
+test("statistical views count only flagged rows under shared filters and keep grant dates in rank order", async (t) => {
+  const db = await getDb();
+  t.after(() => db.exec("DROP TABLE temp.concesion"));
+  db.exec(`
+    CREATE TEMP TABLE concesion(id INTEGER PRIMARY KEY, fecha TEXT);
+    INSERT INTO concesion(id,fecha) VALUES (42,'2023-04-21');
+    CREATE TABLE alert_outlier (id, concesion_id, organismo, organismo_norm, ccaa, zeta, nombre);
+    INSERT INTO alert_outlier VALUES
+      (1, 42, 'Ávila', 'AVILA', 'CyL', 7, 'Sociedad 12345678Z'),
+      (2, 43, 'Ávila', 'AVILA', 'CyL', 7, 'Otra'), (3, 44, 'Otro', 'OTRO', 'Sur', 9, 'Sur');
+    CREATE TABLE alert_redondo (id, organismo, organismo_norm, ccaa, n, cuota, cuota_global, alerta);
+    INSERT INTO alert_redondo VALUES (1,'Ávila','AVILA','CyL',100,0.7,0.2,1),(2,'Otro','OTRO','Sur',100,0.3,0.2,0);
+    CREATE TABLE alert_benford (id, organismo, organismo_norm, ccaa, n, mad, alerta);
+    INSERT INTO alert_benford VALUES (1,'Ávila','AVILA','CyL',200,0.04,0),(2,'Otro','OTRO','Sur',500,0.05,1);
+  `);
+  const filters = parseAlertFilters({ ccaa: "CyL", organismo: "ávil", page: "999" });
+  const grants = await listOutliers(filters);
+  assert.deepEqual(grants.counts, { atipico: 2, redondo: 1, benford: 0 });
+  assert.deepEqual(grants.rows.map(row => row.id), [2, 1]);
+  assert.equal(grants.rows[1].fecha, "2023-04-21");
+  assert.doesNotMatch(grants.rows[1].nombre, /12345678/);
+  assert.equal((await listRedondo(filters)).rows[0].cuota, 0.7);
+  assert.deepEqual((await listBenford(filters)).counts, grants.counts);
+  assert.equal((await listBenford(parseAlertFilters({}))).rows[0].mad, 0.05);
+  assert.equal((await listOutliers(parseAlertFilters({ organismo: "%" }))).total, 0);
 });
 
 test("punctuation-only searches match no issuers and linked contract evidence is redacted", async (t) => {
