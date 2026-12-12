@@ -392,3 +392,23 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+@keyframes loading-ink {
+  to { opacity: .5; }
+}
+
+@keyframes loading-stamp {
+  0%, 18% { transform: rotate(-10deg); }
+  62%, 100% { transform: rotate(80deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: loading-ink 1s ease-in-out .18s infinite alternate;
+  }
+
+  .loading-label::before {
+    flex-shrink: 0;
+    animation: loading-stamp 1.4s ease-in-out infinite;
+  }
+}

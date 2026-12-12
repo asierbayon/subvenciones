@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { Skeleton } from "@/components/loading";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Banknote, ChartNoAxesColumn, Files, Megaphone, ScanSearch, UsersRound } from "lucide-react";
@@ -48,14 +50,14 @@ const Hero = () => (
   </section>
 );
 
-const Figures = ({ meta }: { meta: Meta }) => {
-  const years = [meta.fechaMin, meta.fechaMax].map(date => date?.slice(0, 4));
+const Figures = ({ meta }: { meta?: Meta }) => {
+  const years = [meta?.fechaMin, meta?.fechaMax].map(date => date?.slice(0, 4));
   const period = years.every(Boolean) ? [...new Set(years)].join("–") : "";
   const figures = [
-    { icon: Banknote, value: formatCompactEuro(meta.importeSubvencion), label: "Subvenciones", href: "/explorar/panel" },
-    { icon: Files, value: formatNumber(meta.nConcesiones), label: "Concesiones", href: "/concesiones" },
-    { icon: UsersRound, value: formatNumber(meta.nBeneficiarios), label: "Beneficiarios", href: "/beneficiarios" },
-    { icon: Megaphone, value: formatNumber(meta.nConvocatorias), label: "Convocatorias", href: "/convocatorias" },
+    { icon: Banknote, value: meta && formatCompactEuro(meta.importeSubvencion), label: "Subvenciones", href: "/explorar/panel" },
+    { icon: Files, value: meta && formatNumber(meta.nConcesiones), label: "Concesiones", href: "/concesiones" },
+    { icon: UsersRound, value: meta && formatNumber(meta.nBeneficiarios), label: "Beneficiarios", href: "/beneficiarios" },
+    { icon: Megaphone, value: meta && formatNumber(meta.nConvocatorias), label: "Convocatorias", href: "/convocatorias" },
   ];
   return (
     <nav aria-label="El archivo en cifras" className="figures">
@@ -63,7 +65,9 @@ const Figures = ({ meta }: { meta: Meta }) => {
         <Link key={href} href={href} className="group flex items-center justify-center gap-2 sm:gap-4">
           <Icon className="size-6 shrink-0 text-flame transition-transform group-hover:-rotate-12 sm:size-9 lg:size-10" strokeWidth={1.8} aria-hidden="true" />
           <span>
-            <strong className="block font-poster text-[clamp(1.4rem,3vw,2.4rem)] leading-tight font-normal group-hover:text-flame">{value}</strong>
+            <strong className="block font-poster text-[clamp(1.4rem,3vw,2.4rem)] leading-tight font-normal group-hover:text-flame">
+              {value ?? <Skeleton className="my-[.125em] h-[1em] w-[4em] bg-white/25" />}
+            </strong>
             <span className="mt-1 block font-mono text-[10px] font-semibold tracking-wider uppercase lg:text-xs">
               {label}{href === "/explorar/panel" && <span className="max-lg:sr-only"> {period}</span>}
             </span>
@@ -74,7 +78,7 @@ const Figures = ({ meta }: { meta: Meta }) => {
   );
 };
 
-const Home = async () => {
+const HomeData = async () => {
   const [data, meta] = await Promise.all([
     guard(() => listDiscovery(1, { kind: "", q: "", sort: "relevance" })),
     guard(getMeta),
@@ -83,7 +87,6 @@ const Home = async () => {
 
   return (
     <>
-      <Hero />
       {meta !== "missing" && <Figures meta={meta} />}
       <TerritoryBanner />
       <PuertasSection />
@@ -140,4 +143,13 @@ const Home = async () => {
   );
 };
 
-export default Home;
+export default function Home() {
+  return (
+    <>
+      <Hero />
+      <Suspense fallback={<><span role="status" className="sr-only">Cargando cifras del archivo</span><Figures /></>}>
+        <HomeData />
+      </Suspense>
+    </>
+  );
+}
