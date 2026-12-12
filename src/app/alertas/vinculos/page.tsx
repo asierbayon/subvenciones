@@ -105,9 +105,9 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
       aria-labelledby={heading}
       className="flex h-full flex-col rounded-xl border border-line-strong bg-elev wrap-anywhere"
     >
-      <div className="grow p-4 sm:p-5">
-        <div className="grid gap-x-3 gap-y-5 min-[440px]:grid-cols-[2.25rem_1fr]">
-          <div className="relative hidden justify-center min-[440px]:flex after:absolute after:top-10 after:-bottom-4 after:border-l after:border-dashed after:border-line-strong">
+      <div className="@container grow p-4 sm:p-5">
+        <div className="grid gap-x-3 gap-y-5 min-[440px]:grid-cols-[2.25rem_1fr] @4xl:grid-cols-[2.25rem_1fr_2.25rem_1fr]">
+          <div className="relative hidden justify-center min-[440px]:flex after:absolute after:top-10 after:-bottom-4 after:border-l after:border-dashed after:border-line-strong @4xl:after:hidden">
             <span className="grid size-9 place-items-center rounded-full bg-subtle">
               <Landmark size={18} aria-hidden="true" />
             </span>
@@ -228,7 +228,7 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       ) : (
         <ol className="grid gap-5 has-[details[open]]:items-start lg:grid-cols-2">
           {loaded.alerts.map((alert) => (
-            <li key={alert.id} className="min-w-0">
+            <li key={alert.id} className="min-w-0 lg:last:odd:col-span-2">
               <MatchCard alert={alert} />
             </li>
           ))}

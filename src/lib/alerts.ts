@@ -702,6 +702,7 @@ const isMissingTable = (error: unknown) => {
 };
 
 export const listVinculos = async (filters: AlertFilters) => {
+  const pageSize = 16;
   const db = await getDb();
   const { where, params } = vinculoWhere(filters);
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_vinculo ${where}`).get(...params) as { n: number }).n);
@@ -709,7 +710,7 @@ export const listVinculos = async (filters: AlertFilters) => {
     .prepare(
       `SELECT * FROM alert_vinculo ${where} ORDER BY confianza DESC, importe_suma DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
+    .all(...params, pageSize, pageOffset(filters.page, total, pageSize)) as Record<string, SQLOutputValue>[];
   const grouped = vinculoItems(
     db,
     rows.map((row) => asNumber(row.id)),
@@ -726,7 +727,7 @@ export const listVinculos = async (filters: AlertFilters) => {
       .prepare("SELECT organismo, COUNT(*) AS n FROM alert_vinculo GROUP BY organismo ORDER BY n DESC LIMIT 300")
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, total, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
+  return { alerts, total, ccaa, anios, organismos, pageSize };
 };
 
 export const listVinculosBeneficiario = async (nif: string) => {
