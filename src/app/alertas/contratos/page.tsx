@@ -1,8 +1,8 @@
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import { AlertResultsBar } from "@/components/alert-ui";
 import { ContratoAlertCard } from "@/components/contratos-publicos";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { listContratos } from "@/lib/contratos";
@@ -11,7 +11,7 @@ import { formatNumber } from "@/lib/format";
 export const metadata = { title: "Contratos públicos" };
 
 const TIPOS = [
-  { value: "menor_umbral", label: "Patrones de importes de menores" },
+  { value: "menor_umbral", label: "Contratos menores de importes similares" },
   { value: "menor", label: "Contrato menor" },
   { value: "sin_concurrencia", label: "Sin convocatoria abierta" },
   { value: "mismo_organo", label: "Mismo órgano" },
@@ -22,10 +22,10 @@ const TIPOS = [
 const BASE_METHODOLOGY: MethodologyItem[] = [
   {
     label: "Cruce ayuda + contrato",
-    text: "Mismo NIF con subvención y adjudicación de la PLACSP en menos de 180 días del mismo órgano o su jerarquía (o misma administración si es menor o sin concurrencia).",
+    text: "Buscamos el mismo NIF en ayudas y contratos en un plazo de 180 días. Comparamos organismos relacionados y, para contratos menores o sin convocatoria abierta, la misma administración.",
   },
   {
-    label: "Patrones de importes de menores",
+    label: "Contratos menores de importes similares",
     text: "Al menos 5 contratos menores del mismo órgano y adjudicatario en una banda numérica. Los datos históricos no identifican de forma fiable el tipo ni si el importe es adjudicación sin IVA; requieren comprobación.",
   },
 ];
@@ -41,7 +41,7 @@ const coverageItem = (meta: Record<string, string>): MethodologyItem | null => {
   const nombrePct = Math.round((conNombre / organismos) * 1000) / 10;
   return {
     label: "Cobertura del emparejamiento",
-    text: `${formatNumber(conNombre)} de ${formatNumber(organismos)} organismos (${nombrePct} %) casan por nombre normalizado y ${formatNumber(conDir3)} (${dir3Pct} %) por código DIR3 único.`,
+    text: `${formatNumber(conNombre)} de ${formatNumber(organismos)} organismos (${nombrePct} %) coinciden por nombre y ${formatNumber(conDir3)} (${dir3Pct} %) por código DIR3 único.`,
   };
 };
 
@@ -53,12 +53,12 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Contratos públicos" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="contratos">
         <p>
           El índice de concesiones está, pero todavía no se ha cruzado con la PLACSP. En la raíz del proyecto:{" "}
           <code>python3 pipeline/contratos.py</code>. El paso es opcional y no hace falta para el resto de PagasTú.es.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
@@ -67,13 +67,13 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
 
   return (
     <>
-      <PageIntro eyebrow="Contratos públicos" title="¿Quién obtiene ayudas y contratos del mismo organismo?">
-        <p>Consulta qué entidades obtienen subvenciones y contratos de un mismo órgano en 180 días y cuáles encadenan contratos menores.</p>
-      </PageIntro>
-      <AlertBanner methodology={methodology}>
-        Un contrato menor o un negociado sin publicidad pueden ser legales, y el órgano se empareja por aproximación
-        porque la BDNS no incluye código DIR3.
-      </AlertBanner>
+      <IndicatorIntro
+        id="contratos"
+        methodology={methodology}
+        note="La identificación del organismo es aproximada. Conviene comprobar cada expediente."
+      >
+        Buscamos series de contratos menores y entidades que reciben una ayuda y un contrato con hasta 180 días de diferencia.
+      </IndicatorIntro>
       <AlertFilterForm
         action="/alertas/contratos"
         filters={filters}
@@ -89,7 +89,7 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
         pageSize={loaded.pageSize}
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>Ningún indicador con estos filtros.</EmptyState>
+        <EmptyState>No hay resultados con estos filtros.</EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => (

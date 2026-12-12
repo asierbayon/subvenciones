@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { CleanGetForm } from "@/components/clean-get-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -49,115 +49,134 @@ export const AlertFilterForm = ({
   const showAnios = anios.length > 0;
   const showTipos = Boolean(tipos && tipos.length > 0);
   const fieldCount = (showCcaa ? 1 : 0) + (showAnios ? 1 : 0) + 1 + (showTipos ? 1 : 0);
-  const hasActiveFilter = Boolean(
-    filters.ccaa || filters.anio || filters.organismo || (showTipos && filters.tipo),
-  );
-  const resetHref = clearHref ?? action;
-  const active: {label:string; patch:Partial<AlertFilters>}[] = [];
-  if (filters.ccaa) active.push({label:`Territorio: ${filters.ccaa}`,patch:{ccaa:""}});
-  if (filters.anio) active.push({label:`Año: ${filters.anio}`,patch:{anio:""}});
-  if (filters.organismo) active.push({label:`Organismo: ${filters.organismo}`,patch:{organismo:""}});
-  if (showTipos && filters.tipo) active.push({label:`Señal: ${tipos?.find((item) => item.value===filters.tipo)?.label ?? filters.tipo}`,patch:{tipo:""}});
-  const removeHref = (patch:Partial<AlertFilters>) => {
-    const query=alertQuery(filters,{...patch,page:1,pagina:1});
-    const params=new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
-    for (const [key,value] of Object.entries(hiddenFields ?? {})) params.set(key,value);
+  const active: { label: string; patch: Partial<AlertFilters> }[] = [];
+  if (filters.ccaa) active.push({ label: filters.ccaa, patch: { ccaa: "" } });
+  if (filters.anio) active.push({ label: filters.anio, patch: { anio: "" } });
+  if (filters.organismo) active.push({ label: filters.organismo, patch: { organismo: "" } });
+  if (showTipos && filters.tipo) {
+    active.push({
+      label: tipos?.find((item) => item.value === filters.tipo)?.label ?? filters.tipo,
+      patch: { tipo: "" },
+    });
+  }
+  const removeHref = (patch: Partial<AlertFilters>) => {
+    const params = new URLSearchParams(alertQuery(filters, { ...patch, page: 1, pagina: 1 }));
+    for (const [key, value] of Object.entries(hiddenFields ?? {})) params.set(key, value);
     return `${action}${params.size ? `?${params}` : ""}`;
   };
 
   return (
-    <CleanGetForm action={action} className="mb-5">
-      {hiddenFields
-        ? Object.entries(hiddenFields).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))
-        : null}
-      {active.length ? <div className="mb-2 flex flex-wrap gap-2" aria-label="Filtros activos">{active.map((item) => <a key={item.label} href={removeHref(item.patch)} className="rounded-full border border-line bg-subtle px-2.5 py-1 text-xs text-ink" aria-label={`Quitar filtro ${item.label}`}>{item.label} ×</a>)}</div> : null}
-      <fieldset className="rounded-xl border border-line bg-elev p-4 shadow-2xs sm:p-5">
-        <legend className="px-1.5 text-xs font-semibold tracking-wider text-muted uppercase">
-          Filtros
-        </legend>
-        <div className={gridClass(fieldCount)}>
-          {showCcaa ? (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="alerta-ccaa" className="text-xs font-medium text-muted">
-                Territorio
+    <CleanGetForm
+      action={action}
+      className={
+        active.length
+          ? "mb-4 flex flex-wrap items-center gap-2"
+          : "mb-3 flex sm:float-right sm:ml-4 sm:has-[details[open]]:float-none sm:has-[details[open]]:ml-0"
+      }
+    >
+      {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <details className="group open:w-full">
+        <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-ink bg-elev px-3 text-sm font-semibold hover:bg-highlight [&::-webkit-details-marker]:hidden">
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          Filtrar resultados
+          <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
+        </summary>
+        <fieldset className="mt-2 rounded-xl border border-line bg-elev p-4">
+          <legend className="sr-only">Filtros</legend>
+          <div className={gridClass(fieldCount)}>
+            {showCcaa ? (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor="alerta-ccaa" className="text-sm font-medium text-muted">
+                  Territorio
+                </label>
+                <Select id="alerta-ccaa" name="ccaa" defaultValue={filters.ccaa}>
+                  <option value="">Cualquier territorio</option>
+                  {territorios.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            ) : null}
+            {showAnios ? (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor="alerta-anio" className="text-sm font-medium text-muted">
+                  Año
+                </label>
+                <Select id="alerta-anio" name="anio" defaultValue={filters.anio}>
+                  <option value="">Cualquier año</option>
+                  {anios.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            ) : null}
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="alerta-organismo" className="text-sm font-medium text-muted">
+                Organismo
               </label>
-              <Select id="alerta-ccaa" name="ccaa" defaultValue={filters.ccaa}>
-                <option value="">Cualquier territorio</option>
-                {territorios.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </Select>
+              <Input
+                id="alerta-organismo"
+                name="organismo"
+                list="alerta-organismos"
+                defaultValue={filters.organismo}
+                placeholder="Empieza a escribir el nombre"
+                autoComplete="off"
+              />
             </div>
-          ) : null}
-          {showAnios ? (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="alerta-anio" className="text-xs font-medium text-muted">
-                Año
-              </label>
-              <Select id="alerta-anio" name="anio" defaultValue={filters.anio}>
-                <option value="">Cualquier año</option>
-                {anios.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
+            {showTipos && tipos ? (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor="alerta-tipo" className="text-sm font-medium text-muted">
+                  Tipo
+                </label>
+                <Select id="alerta-tipo" name="tipo" defaultValue={filters.tipo}>
+                  <option value="">
+                    {action === "/alertas/calendario" ? "Todos salvo diciembre" : "Todos los tipos"}
                   </option>
-                ))}
-              </Select>
-            </div>
-          ) : null}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="alerta-organismo" className="text-xs font-medium text-muted">
-              Organismo
-            </label>
-            <Input
-              id="alerta-organismo"
-              name="organismo"
-              list="alerta-organismos"
-              defaultValue={filters.organismo}
-              placeholder="Empieza a escribir el nombre"
-              autoComplete="off"
-            />
+                  {tipos.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            ) : null}
           </div>
-          {showTipos && tipos ? (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="alerta-tipo" className="text-xs font-medium text-muted">
-                Señal
-              </label>
-              <Select id="alerta-tipo" name="tipo" defaultValue={filters.tipo}>
-                <option value="">Cualquier señal</option>
-                {tipos.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
+          {organismos.length > 0 ? (
+            <datalist id="alerta-organismos">
+              {organismos.map((nombre) => (
+                <option key={nombre} value={nombre} />
+              ))}
+            </datalist>
           ) : null}
-        </div>
-        {organismos.length > 0 ? (
-          <datalist id="alerta-organismos">
-            {organismos.map((nombre) => (
-              <option key={nombre} value={nombre} />
-            ))}
-          </datalist>
-        ) : null}
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-3.5">
-          <Button type="submit" size="sm">
+          <Button type="submit" className="mt-4">
             Aplicar filtros
           </Button>
-          {hasActiveFilter ? (
-            <a
-              href={resetHref}
-              className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium text-muted transition-colors hover:bg-highlight hover:text-ink"
-            >
-              Limpiar filtros
-            </a>
-          ) : null}
-        </div>
-      </fieldset>
+        </fieldset>
+      </details>
+      {active.map(({ label, patch }) => (
+        <a
+          key={Object.keys(patch)[0]}
+          href={removeHref(patch)}
+          aria-label={`Quitar filtro ${label}`}
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-accent-soft px-3 py-1 text-sm wrap-anywhere text-accent hover:underline"
+        >
+          {label} <X size={15} className="shrink-0" aria-hidden="true" />
+        </a>
+      ))}
+      {active.length > 0 && (
+        <a
+          href={clearHref ?? action}
+          className="px-2 py-2 text-sm text-muted underline underline-offset-4 hover:text-accent"
+        >
+          Limpiar filtros
+        </a>
+      )}
     </CleanGetForm>
   );
 };
@@ -179,6 +198,7 @@ export const AlertPager = ({
 }) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const page = field === "pagina" ? filters.pagina : filters.page;
+  if (pages === 1 && page === 1) return null;
   const from = total === 0 || page > pages ? 0 : (page - 1) * pageSize + 1;
   const to = page > pages ? 0 : Math.min(total, page * pageSize);
 
@@ -206,7 +226,7 @@ export const AlertPager = ({
       <p className="text-sm text-muted tabular-nums">
         Mostrando {formatNumber(from)}–{formatNumber(to)} de {formatNumber(total)}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {previousHref ? (
           <Link href={previousHref} className={pagerButtonClass}>
             <ChevronLeft aria-hidden="true" size={15} />

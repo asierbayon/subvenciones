@@ -19,7 +19,7 @@ export const ThemeToggle = () => {
       type="button"
       onClick={handleToggle}
       aria-label="Cambiar entre modo claro y oscuro"
-      title={resolvedTheme === "dark" ? "Que salgan las cuentas a la luz" : "Activar el turno de noche"}
+      title="Cambiar entre modo claro y oscuro"
       className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-highlight hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
     >
       <Sun aria-hidden="true" className="hidden dark:block" size={20} />

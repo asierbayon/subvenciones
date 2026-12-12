@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
@@ -13,7 +13,7 @@ import {
   type AlertFactItem,
 } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { alertQuery } from "@/lib/alerts";
 import { DatabaseMissingError, guard } from "@/lib/db";
@@ -48,7 +48,7 @@ const ratioText = (ratio: number | null) => {
   if (ratio === null || ratio <= 0) {
     return null;
   }
-  return `${ratio.toLocaleString("es-ES", { maximumFractionDigits: ratio >= 10 ? 0 : 1 })}× el capital`;
+  return `${ratio.toLocaleString("es-ES", { maximumFractionDigits: ratio >= 10 ? 0 : 1 })} veces el capital`;
 };
 
 const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
@@ -75,12 +75,12 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Registro mercantil" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="sociedades">
         <p>
           El índice de concesiones está, pero todavía no se ha cruzado con el BORME. En la raíz del proyecto:{" "}
           <code>python3 pipeline/borme.py run</code>. El paso es opcional: el índice base se construye sin él.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
@@ -92,18 +92,18 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
 
   return (
     <>
-      <PageIntro eyebrow="Registro mercantil" title="¿Cuánto tiempo llevaba abierta la empresa?">
-        <p>Empresas constituidas poco antes de la ayuda, con capital mínimo o disueltas poco después según el BORME.</p>
-      </PageIntro>
-      <AlertBanner methodology={METHODOLOGY}>
-        El capital social es contexto y no refleja el patrimonio ni la facturación. Una sociedad limitada con 3.000 € puede operar con
-        total normalidad.
-      </AlertBanner>
+      <IndicatorIntro
+        id="sociedades"
+        methodology={METHODOLOGY}
+        note="El capital social no indica cuánto factura la empresa ni cuánto vale."
+      >
+        Comparamos las ayudas con el capital social. También mostramos empresas recién creadas o que cerraron poco después.
+      </IndicatorIntro>
       <AlertTabs
-        label="Incluir vehículos de proyecto"
+        label="Incluir empresas de proyecto"
         items={[
-          { href: mainTabHref, label: "Señales principales", active: !includeVehicles },
-          { href: vehiclesTabHref, label: "Incluir vehículos de proyecto", active: includeVehicles },
+          { href: mainTabHref, label: "Vista general", active: !includeVehicles },
+          { href: vehiclesTabHref, label: "Incluir empresas de proyecto", active: includeVehicles },
         ]}
       />
       <AlertFilterForm
@@ -121,32 +121,29 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
         shown={loaded.alerts.length}
         page={filters.page}
         pageSize={loaded.pageSize}
-        singular="sociedad"
-        plural="sociedades"
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>Ningún indicador con estos filtros.</EmptyState>
+        <EmptyState>No hay resultados con estos filtros.</EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {
             const ratioLabel = ratioText(alert.ratio);
             const facts: AlertFactItem[] = [
-              { label: "Ayuda recibida", value: formatEuro(alert.importe), highlight: true },
               {
-                label: "Capital BORME",
+                label: "Capital social",
                 value: alert.capital !== null ? formatEuro(alert.capital) : "—",
-                hint: ratioLabel ?? undefined,
+                hint: ratioLabel ? `Una ayuda equivale a ${ratioLabel}` : undefined,
               },
               {
                 label: "Constitución",
                 value: alert.fechaConstitucion ? formatDate(alert.fechaConstitucion) : "—",
               },
               {
-                label: alert.fechaDisolucion ? "Cierre publicado" : "Desfase temporal",
+                label: alert.fechaDisolucion ? "Cierre publicado" : "Días hasta la ayuda",
                 value: alert.fechaDisolucion
                   ? formatDate(alert.fechaDisolucion)
                   : alert.dias !== null
-                    ? `${formatNumber(alert.dias)} días`
+                    ? formatNumber(alert.dias)
                     : "—",
                 highlight: Boolean(alert.fechaDisolucion),
               },
@@ -160,9 +157,8 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                     <>
                       <Badge tone="terra">{reglaLabel(alert.regla)}</Badge>
                       <Badge tone={alert.confianza === "alta" ? "accent" : "neutral"}>
-                        {confianzaLabel(alert.confianza)}
+                        {confianzaLabel(alert.confianza)} en el nombre
                       </Badge>
-                      {ratioLabel ? <Badge>{ratioLabel}</Badge> : null}
                     </>
                   }
                   title={
@@ -185,16 +181,16 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                     />
                   }
                   metric={formatEuro(alert.importe)}
-                  metricLabel={alert.capital !== null ? `Capital: ${formatEuro(alert.capital)}` : undefined}
+                  metricLabel="Total de ayudas"
                   footer={
                     <>
                       {alert.fuenteUrl ? (
                         <div className="text-xs">
-                          <ExternalLink href={alert.fuenteUrl}>{alert.fuenteCve || "Anuncio en el BORME"}</ExternalLink>
+                          <ExternalLink href={alert.fuenteUrl}>Ver anuncio del Registro Mercantil</ExternalLink>
                         </div>
                       ) : null}
                       {alert.items.length > 0 ? (
-                        <AlertDisclosure label="Ver muestra de concesiones" count={alert.items.length}>
+                        <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, alert.items.length)}>
                           <AlertEvidenceList
                             items={alert.items.slice(0, 12).map((item) => ({
                               key: String(item.concesionId),
@@ -206,13 +202,13 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                           />
                         </AlertDisclosure>
                       ) : null}
-                      <AlertDisclosure label="Explicación detallada">
-                        <p className="text-xs leading-relaxed text-muted">{alert.motivo}</p>
+                      <AlertDisclosure label="Por qué aparece aquí">
+                        <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
                       </AlertDisclosure>
                     </>
                   }
                 >
-                  <AlertFactStrip columns={4} items={facts} />
+                  <AlertFactStrip columns={3} items={facts} />
                 </AlertCard>
               </li>
             );

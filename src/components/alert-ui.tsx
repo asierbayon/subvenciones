@@ -20,26 +20,21 @@ type AlertTabsProps = {
 };
 
 export const AlertTabs = ({ label, items }: AlertTabsProps) => (
-  <div
-    className="mb-5 inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-subtle/80 p-1"
-    role="tablist"
-    aria-label={label}
-  >
+  <nav className="mb-4 flex flex-wrap gap-x-4 gap-y-1 border-b border-line sm:gap-x-6" aria-label={label}>
     {items.map((item) => (
       <Link
         key={item.href}
         href={item.href}
-        role="tab"
-        aria-selected={item.active}
+        aria-current={item.active ? "page" : undefined}
         className={cn(
-          "whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
-          item.active ? "bg-elev text-ink shadow-xs ring-1 ring-line" : "text-muted hover:text-ink",
+          "-mb-px border-b-[3px] py-2.5 text-sm font-semibold transition-colors sm:text-base",
+          item.active ? "border-flame text-ink" : "border-transparent text-muted hover:text-accent",
         )}
       >
         {item.label}
       </Link>
     ))}
-  </div>
+  </nav>
 );
 
 type AlertCardProps = {
@@ -66,24 +61,24 @@ export const AlertCard = ({
   const accentStrip = tone === "terra" ? "bg-terra" : "bg-accent";
 
   return (
-    <article className="relative overflow-hidden rounded-xl border border-line bg-elev p-4 pl-5 shadow-2xs transition-colors hover:border-line-strong sm:p-5 sm:pl-6">
-      <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-[3px]", accentStrip)} />
+    <article className="relative min-w-0 rounded-xl wrap-anywhere border border-line bg-elev p-4 pl-5 shadow-2xs transition-colors hover:border-line-strong sm:p-5 sm:pl-6">
+      <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-[3px] rounded-l-xl", accentStrip)} />
       {badges ? <div className="mb-2.5 flex flex-wrap items-center gap-1.5">{badges}</div> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-base font-bold tracking-tight text-ink break-words sm:text-[17px]">
+          <h2 className="font-display text-lg font-bold tracking-tight text-ink sm:text-xl">
             {title}
           </h2>
           {subtitle ? <div className="mt-1">{subtitle}</div> : null}
         </div>
-        <div className="shrink-0 sm:text-right">
-          <p className="font-display text-lg font-bold tracking-tight text-ink tabular-nums">{metric}</p>
-          {metricLabel ? <p className="mt-0.5 text-xs text-muted tabular-nums">{metricLabel}</p> : null}
+        <div className="sm:max-w-[40%] sm:text-right">
+          <p className="font-display text-xl font-bold tracking-tight text-ink tabular-nums">{metric}</p>
+          {metricLabel ? <p className="mt-0.5 text-sm text-muted tabular-nums">{metricLabel}</p> : null}
         </div>
       </div>
       {children ? <div className="mt-3.5">{children}</div> : null}
       {footer ? (
-        <div className="mt-3.5 flex flex-col gap-2.5 border-t border-line pt-3">{footer}</div>
+        <div className="mt-3.5 flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-line pt-3">{footer}</div>
       ) : null}
     </article>
   );
@@ -117,19 +112,19 @@ export const AlertFactStrip = ({ items, columns = 4 }: AlertFactStripProps) => {
   }
 
   return (
-    <dl className={cn("grid gap-2.5 rounded-lg border border-line bg-subtle/45 p-2.5", gridColumnsClass(columns))}>
+    <dl className={cn("grid gap-3 rounded-lg bg-subtle/65 px-3 py-2.5", gridColumnsClass(columns))}>
       {items.map((item) => (
-        <div key={item.label} className="min-w-0 rounded-md border border-line/80 bg-elev px-3 py-2">
-          <dt className="text-[11px] font-medium text-muted">{item.label}</dt>
+        <div key={item.label} className="min-w-0">
+          <dt className="text-sm font-medium text-muted">{item.label}</dt>
           <dd
             className={cn(
-              "mt-0.5 text-sm font-bold leading-snug tabular-nums",
+              "mt-0.5 text-base font-bold leading-snug tabular-nums",
               item.highlight ? "text-terra" : "text-ink",
             )}
           >
             {item.value}
           </dd>
-          {item.hint ? <p className="mt-0.5 text-[11px] leading-snug text-muted">{item.hint}</p> : null}
+          {item.hint ? <p className="mt-0.5 text-xs leading-snug text-muted">{item.hint}</p> : null}
         </div>
       ))}
     </dl>
@@ -154,8 +149,8 @@ const FlowBox = ({ side }: { side: AlertFlowSide }) => (
   <div className="min-w-0 flex-1 rounded-lg border border-line bg-subtle/50 px-3.5 py-2.5">
     <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">{side.eyebrow}</p>
     <p className="mt-0.5 text-sm font-semibold leading-snug text-ink">{side.title}</p>
-    {side.detail ? <p className="mt-0.5 text-xs text-muted">{side.detail}</p> : null}
-    {side.dates ? <p className="mt-1.5 text-xs text-muted tabular-nums">{side.dates}</p> : null}
+    {side.detail ? <p className="mt-0.5 text-sm text-muted">{side.detail}</p> : null}
+    {side.dates ? <p className="mt-1.5 text-sm text-muted tabular-nums">{side.dates}</p> : null}
   </div>
 );
 
@@ -172,40 +167,6 @@ export const AlertFlow = ({ left, connector, right, connectorTone = "terra" }: A
   </div>
 );
 
-type AlertMeterProps = {
-  percent: number;
-  label?: React.ReactNode;
-  valueLabel?: React.ReactNode;
-  tone?: "accent" | "terra";
-  ariaLabel: string;
-};
-
-export const AlertMeter = ({ percent, label, valueLabel, tone = "accent", ariaLabel }: AlertMeterProps) => {
-  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  const fillClass = tone === "terra" ? "bg-terra" : "bg-accent";
-
-  return (
-    <div className="grid gap-1.5">
-      {label || valueLabel ? (
-        <div className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="text-muted">{label}</span>
-          <span className="font-semibold text-ink tabular-nums">{valueLabel}</span>
-        </div>
-      ) : null}
-      <div
-        className="h-2 overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line"
-        role="progressbar"
-        aria-valuenow={clamped}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={ariaLabel}
-      >
-        <div className={cn("h-full rounded-full", fillClass)} style={{ width: `${Math.max(3, clamped)}%` }} />
-      </div>
-    </div>
-  );
-};
-
 type InlinePercentBarProps = {
   ratio: number;
   label: string;
@@ -213,14 +174,14 @@ type InlinePercentBarProps = {
 };
 
 export const InlinePercentBar = ({ ratio, label, tone = "accent" }: InlinePercentBarProps) => {
-  const clamped = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+  const clamped = Math.max(0, Math.min(100, ratio * 100));
   const fillClass = tone === "terra" ? "bg-terra" : "bg-accent";
 
   return (
     <div className="inline-flex items-center justify-end gap-2.5 whitespace-nowrap">
       <span className="shrink-0 tabular-nums">{label}</span>
       <span className="h-1.5 w-16 overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line" aria-hidden="true">
-        <span className={cn("block h-full rounded-full", fillClass)} style={{ width: `${Math.max(4, clamped)}%` }} />
+        <span className={cn("block h-full rounded-full", fillClass)} style={{ width: `${clamped}%` }} />
       </span>
     </div>
   );
@@ -234,16 +195,16 @@ type AlertDisclosureProps = {
 };
 
 export const AlertDisclosure = ({ label, count, children, defaultOpen = false }: AlertDisclosureProps) => (
-  <details className="group" open={defaultOpen}>
-    <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs font-semibold text-accent transition-colors hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden">
+  <details className="group/disclosure min-w-0 open:basis-full" open={defaultOpen}>
+    <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded py-1 text-sm font-semibold text-accent transition-colors hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden">
       <ChevronRight
         aria-hidden="true"
         size={14}
-        className="shrink-0 transition-transform duration-150 group-open:rotate-90"
+        className="shrink-0 transition-transform duration-150 group-open/disclosure:rotate-90"
       />
       <span>{label}</span>
       {count !== undefined ? (
-        <span className="rounded-full bg-subtle px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-inset ring-line tabular-nums">
+        <span className="rounded-full bg-subtle px-2 py-0.5 text-sm font-medium text-muted ring-1 ring-inset ring-line tabular-nums">
           {formatNumber(count)}
         </span>
       ) : null}
@@ -296,7 +257,7 @@ export const AlertEvidenceList = ({ items }: AlertEvidenceListProps) => {
       {items.map((item) => (
         <li
           key={item.key}
-          className="flex flex-col gap-1 px-3.5 py-2.5 text-xs sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+          className="flex flex-col gap-1 px-3.5 py-2.5 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
         >
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <EvidenceAmount item={item} />
@@ -323,14 +284,10 @@ export const AlertMetaRow = ({ items }: AlertMetaRowProps) => {
   }
 
   return (
-    <ul className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-0.5 overflow-hidden text-sm text-muted">
       {visible.map((item, index) => (
-        <li key={index} className="inline-flex items-center gap-2">
-          {index > 0 ? (
-            <span aria-hidden="true" className="opacity-45">
-              ·
-            </span>
-          ) : null}
+        <li key={index} className="relative min-w-0">
+          <span aria-hidden="true" className="absolute -left-2.5 opacity-60">·</span>
           <span>{item}</span>
         </li>
       ))}
@@ -353,8 +310,8 @@ export const AlertResultsBar = ({
   shown,
   page,
   pageSize,
-  singular = "indicador",
-  plural = "indicadores",
+  singular = "resultado",
+  plural = "resultados",
   extra,
 }: AlertResultsBarProps) => {
   const from = total === 0 || shown === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -362,14 +319,14 @@ export const AlertResultsBar = ({
   const noun = total === 1 ? singular : plural;
 
   return (
-    <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted sm:text-sm">
+    <div className="mb-3.5 flex min-h-10 flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
       <p className="tabular-nums">
         {total === 0 ? (
           `0 ${plural}`
         ) : (
           <>
-            Mostrando <strong className="font-semibold text-ink">{formatNumber(from)}–{formatNumber(to)}</strong> de{" "}
-            <strong className="font-semibold text-ink">{formatNumber(total)}</strong> {noun}
+            <strong className="text-base font-bold text-ink">{formatNumber(total)} {noun}</strong>
+            {total > shown && shown > 0 && <span> · {formatNumber(from)}–{formatNumber(to)}</span>}
           </>
         )}
       </p>

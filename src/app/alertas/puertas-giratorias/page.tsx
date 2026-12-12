@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { AlertBanner, IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
   AlertEvidenceList,
-  AlertFactStrip,
   AlertFlow,
   AlertMetaRow,
   AlertResultsBar,
   alertLinkClass,
 } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
@@ -23,8 +22,8 @@ import { listPuertas, type PuertaAlert } from "@/lib/puertas";
 export const metadata = { title: "Trayectorias por verificar" };
 
 const TIPOS = [
-  { value: "despues", label: "Después de la fecha usada" },
-  { value: "durante", label: "Durante el mandato" },
+  { value: "despues", label: "Después del posible cese" },
+  { value: "durante", label: "Durante el mandato estimado" },
 ];
 
 const ROLES: Record<string, string> = {
@@ -77,20 +76,20 @@ const CompanyName = ({ alert }: { alert: PuertaAlert }) => {
 
 const connectorText = (alert: PuertaAlert) => {
   if (alert.tipo === "durante") {
-    return "Dentro del período usado";
+    return "Durante el mandato estimado";
   }
   return verifiedExit(alert.supuesto) ? `+${formatNumber(alert.dias)} días tras cese publicado` : "Cese no verificado";
 };
 
 const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
   if (alerts.length === 0) {
-    return <EmptyState>Ningún indicador con estos filtros.</EmptyState>;
+    return <EmptyState>No hay resultados con estos filtros.</EmptyState>;
   }
   return (
     <ol className="grid gap-4">
       {alerts.map((alert) => {
         const partyText = alert.partido ? `${alert.cuerpo} · ${alert.partido}` : alert.cuerpo;
-        const movementsCount = alert.items.length;
+        const movementsCount = Math.min(12, alert.items.length);
 
         return (
           <li key={alert.id}>
@@ -99,13 +98,13 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
               badges={
                 <>
                   {alert.tipo === "durante" ? (
-                    <Badge tone="accent">Dentro del período usado</Badge>
+                    <Badge tone="accent">Durante el mandato estimado</Badge>
                   ) : (
                     <Badge tone="terra">{verifiedExit(alert.supuesto) ? "Tras cese publicado" : "Cese no verificado"}</Badge>
                   )}
                   <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
+                  <Badge>Identidad sin verificar</Badge>
                   <Badge>{coherenciaLabel(alert.coherencia)}</Badge>
-                  <Badge>Coincidencia por nombre</Badge>
                 </>
               }
               title={alert.politicoNombre}
@@ -118,8 +117,8 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
                   ]}
                 />
               }
-              metric={formatNumber(alert.nAyudas)}
-              metricLabel="Concesiones relacionadas"
+              metric={`${formatNumber(alert.nAyudas)} ${alert.nAyudas === 1 ? "ayuda" : "ayudas"}`}
+              metricLabel={`${formatNumber(alert.nContratos)} ${alert.nContratos === 1 ? "contrato" : "contratos"}`}
               footer={
                 <>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -154,8 +153,8 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
                       />
                     </AlertDisclosure>
                   ) : null}
-                  <AlertDisclosure label="Explicación detallada">
-                    <p className="text-xs leading-relaxed text-muted">{alert.motivo}</p>
+                  <AlertDisclosure label="Por qué aparece aquí">
+                    <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
                   </AlertDisclosure>
                 </>
               }
@@ -165,24 +164,17 @@ const AlertList = ({ alerts }: { alerts: PuertaAlert[] }) => {
                   connector={connectorText(alert)}
                   connectorTone={alert.tipo === "despues" ? "terra" : "accent"}
                   left={{
-                    eyebrow: "1. Cargo público",
+                    eyebrow: "Cargo público",
                     title: partyText,
-                    detail: `${verifiedExit(alert.supuesto) ? "Cese publicado" : "Fecha supuesta"}: ${formatDate(alert.cese)}`,
+                    detail: `${verifiedExit(alert.supuesto) ? "Cese publicado" : "Posible cese"}: ${formatDate(alert.cese)}`,
                     dates: `Mandato: ${formatDate(alert.mandatoDesde)} – ${formatDate(alert.mandatoHasta)}`,
                   }}
                   right={{
-                    eyebrow: "2. Nombramiento societario",
+                    eyebrow: "Cargo en la empresa",
                     title: alert.adminCargo || "Administrador",
                     detail: `${alert.adminNombre} · ${alert.empresa}`,
                     dates: `Nombramiento BORME: ${formatDate(alert.nombramiento)}`,
                   }}
-                />
-                <AlertFactStrip
-                  columns={2}
-                  items={[
-                    { label: "Concesiones relacionadas", value: formatNumber(alert.nAyudas) },
-                    { label: "Contratos relacionados", value: formatNumber(alert.nContratos) },
-                  ]}
                 />
               </div>
             </AlertCard>
@@ -199,7 +191,7 @@ const PartialNote = ({ parcial }: { parcial: boolean }) => {
   }
   return (
     <AlertBanner title="Cálculo parcial">
-      Esta tabla se calculó con una muestra de anuncios del BORME (<code>--limit</code>), no el pase completo.
+      Estos resultados solo cubren una muestra de anuncios del Registro Mercantil.
     </AlertBanner>
   );
 };
@@ -225,25 +217,25 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Trayectorias por verificar" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="puertas-giratorias">
         <p>
           Hace falta el índice, los cargos y el extracto del BORME con la tabla <code>acto</code> (fechas de anuncio).
           En la raíz del proyecto: <code>python3 pipeline/puertas_giratorias.py</code>. No reconstruye la base ni vuelve
           a bajar el BORME.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
   return (
     <>
-      <PageIntro eyebrow="Trayectorias por verificar" title="¿La misma persona o solo el mismo nombre?">
-        <p>Nombres coincidentes en cargos públicos y sociedades que recibieron ayudas o contratos. El cese puede no estar verificado.</p>
-      </PageIntro>
-      <AlertBanner methodology={METHODOLOGY}>
-        Un homónimo puede coincidir en el nombre y quien repitió en 2023 puede salir como cesado. No demuestra que
-        firmara el expediente.
-      </AlertBanner>
+      <IndicatorIntro
+        id="puertas-giratorias"
+        methodology={METHODOLOGY}
+        note="La identidad está por confirmar y algunas fechas de cese son estimaciones."
+      >
+        Comparamos las fechas de los cargos públicos con los nombramientos de personas del mismo nombre en empresas con ayudas o contratos.
+      </IndicatorIntro>
       <PartialNote parcial={loaded.meta.parcial} />
       <AlertFilterForm
         action="/alertas/puertas-giratorias"

@@ -1,16 +1,17 @@
+import { IndicatorTable } from "@/components/indicator-table";
 import Link from "next/link";
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
-  AlertFactStrip,
+  AlertDisclosure,
   AlertMetaRow,
   AlertResultsBar,
   AlertTabs,
   InlinePercentBar,
   alertLinkClass,
 } from "@/components/alert-ui";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { alertQuery, listConcentracion, listRecurrentes, parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { DatabaseMissingError, guard } from "@/lib/db";
@@ -25,10 +26,10 @@ const METHODOLOGY: MethodologyItem[] = [
   },
   {
     label: "Umbral marcado",
-    text: "Organismos con al menos 20 concesiones y 4 beneficiarios donde el HHI llega a 0,25 o el mayor perceptor supera el 50 % del importe.",
+    text: "Organismos con al menos 20 concesiones y 4 beneficiarios donde el HHI llega a 0,25 o el mayor beneficiario recibe al menos el 50 % del importe.",
   },
   {
-    label: "Ganadores recurrentes",
+    label: "Beneficiarios que repiten",
     text: "Entidades seleccionadas por filtros de NIF y nombre que reciben concesiones del mismo organismo al menos 4 años y suman 1 M€ o más; esos filtros no verifican su titularidad.",
   },
 ];
@@ -62,11 +63,11 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Concentración" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="concentracion">
         <p>
           Ejecuta <code>python3 pipeline/alerts.py concentracion</code>.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
@@ -75,22 +76,24 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
   const recurrentesTabHref = baseQuery
     ? `/alertas/concentracion${baseQuery}&repeticion=1`
     : "/alertas/concentracion?repeticion=1";
-  const yearLabel = filters.anio ? filters.anio : "todo el periodo";
 
   return (
     <>
-      <PageIntro eyebrow="Concentración" title="¿Quién se lleva la mayor parte?">
-        <p>Mide cuánto importe concedido concentran los mayores beneficiarios y quién recibe concesiones año tras año.</p>
-      </PageIntro>
-      <AlertBanner methodology={METHODOLOGY}>
-        Concentrar ayudas en pocos centros o financiar al mismo beneficiario varios años puede responder a una política
-        pública explícita.
-      </AlertBanner>
+      <IndicatorIntro
+        id="concentracion"
+        methodology={METHODOLOGY}
+        note="Algunos programas se dirigen a pocas entidades."
+      >
+        {showRepeticion
+          ? "Estos beneficiarios suman al menos un millón de euros en ayudas del mismo organismo en cuatro años distintos o más."
+          : "Los porcentajes indican qué parte del dinero recibe el mayor beneficiario y cuánto suman los cinco primeros."}
+        {showRepeticion && filters.anio && ` El filtro de ${filters.anio} selecciona beneficiarios. Los totales incluyen todos los años.`}
+      </IndicatorIntro>
       <AlertTabs
         label="Vista de concentración"
         items={[
           { href: concentracionTabHref, label: "Por organismo", active: !showRepeticion },
-          { href: recurrentesTabHref, label: "Ganadores que repiten", active: showRepeticion },
+          { href: recurrentesTabHref, label: "Quién repite", active: showRepeticion },
         ]}
       />
       <AlertFilterForm
@@ -112,67 +115,32 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
             pageSize={loaded.concentracion.pageSize}
             singular="organismo"
             plural="organismos"
-            extra={
-              <span className="inline-flex flex-wrap items-center gap-2">
-                <span>Periodo: {yearLabel}</span>
-                <Badge tone="terra">{formatNumber(loaded.concentracion.flagged)} sobre el umbral</Badge>
-              </span>
-            }
+            extra={`${formatNumber(loaded.concentracion.flagged)} con reparto concentrado`}
           />
           {loaded.concentracion.rows.length === 0 ? (
             <EmptyState>Ningún organismo con estos filtros.</EmptyState>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-line bg-elev shadow-2xs">
-              <table className="w-full border-collapse text-sm">
-                <caption className="sr-only">Concentración del importe por organismo</caption>
-                <thead>
-                  <tr className="border-b border-line bg-subtle/70 text-left text-xs font-semibold tracking-wider text-muted uppercase">
-                    <th scope="col" className="px-4 py-3">Organismo</th>
-                    <th scope="col" className="px-4 py-3">Territorio</th>
-                    <th scope="col" className="px-4 py-3 text-right">HHI</th>
-                    <th scope="col" className="px-4 py-3 text-right">Mayor perceptor</th>
-                    <th scope="col" className="px-4 py-3 text-right">Top 5</th>
-                    <th scope="col" className="px-4 py-3 text-right">Concesiones</th>
-                    <th scope="col" className="px-4 py-3 text-right">Importe</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {loaded.concentracion.rows.map((row) => (
-                    <tr key={row.id} className="align-top transition-colors hover:bg-highlight/60">
-                      <th scope="row" className="px-4 py-3 text-left font-medium">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/concesiones?organismo=${encodeURIComponent(row.organismo)}`}
-                            className={alertLinkClass}
-                          >
-                            {row.organismo}
-                          </Link>
-                          {row.alerta ? <Badge tone="terra">Concentrado</Badge> : null}
-                        </div>
-                      </th>
-                      <td className="px-4 py-3 text-muted">{row.ccaa}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-ink tabular-nums">
-                        {row.hhi.toLocaleString("es-ES", { maximumFractionDigits: 3 })}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <InlinePercentBar
-                          ratio={row.top1}
-                          label={percent(row.top1)}
-                          tone={row.top1 >= 0.5 ? "terra" : "accent"}
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <InlinePercentBar ratio={row.top5} label={percent(row.top5)} tone="accent" />
-                      </td>
-                      <td className="px-4 py-3 text-right text-muted tabular-nums">{formatNumber(row.n)}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-ink tabular-nums">
-                        {formatEuro(row.importe)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <IndicatorTable
+              caption="Reparto del importe por organismo"
+              rows={loaded.concentracion.rows}
+              detail={row => (
+                <>
+                  {row.alerta && <Badge tone="terra">Reparto concentrado</Badge>}
+                  <details className="text-sm">
+                    <summary className="cursor-pointer hover:text-accent">Ver cálculo</summary>
+                    <p className="mt-1">
+                      {formatNumber(row.nBeneficiarios)} beneficiarios · Índice de concentración (HHI) de {row.hhi.toLocaleString("es-ES", { maximumFractionDigits: 3 })} sobre 1.
+                    </p>
+                  </details>
+                </>
+              )}
+              columns={[
+                { label: "Mayor beneficiario", render: row => <InlinePercentBar ratio={row.top1} label={percent(row.top1)} /> },
+                { label: "Los cinco mayores", render: row => <InlinePercentBar ratio={row.top5} label={percent(row.top5)} /> },
+                { label: "Ayudas", render: row => formatNumber(row.n) },
+                { label: "Total concedido", render: row => formatEuro(row.importe) },
+              ]}
+            />
           )}
           <AlertPager
             path="/alertas/concentracion"
@@ -199,14 +167,7 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
                 <li key={row.id}>
                   <AlertCard
                     tone="accent"
-                    badges={
-                      <>
-                        <Badge tone="accent">{row.nAnios} años con concesiones</Badge>
-                        {row.anios.map((year) => (
-                          <Badge key={year}>{year}</Badge>
-                        ))}
-                      </>
-                    }
+                    badges={<Badge tone="accent">{row.nAnios} años con ayudas</Badge>}
                     title={
                       row.beneficiarioId ? (
                         <Link href={`/beneficiarios/${row.beneficiarioId}`} className={alertLinkClass}>
@@ -222,27 +183,11 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
                       />
                     }
                     metric={formatEuro(row.importe)}
-                    metricLabel={`${formatNumber(row.n)} concesiones`}
+                    metricLabel={`${formatNumber(row.n)} ayudas en total`}
                   >
-                    <AlertFactStrip
-                      columns={3}
-                      items={[
-                        {
-                          label: "Continuidad",
-                          value: `${row.nAnios} ejercicios`,
-                          hint: `${row.anioMin} – ${row.anioMax}`,
-                        },
-                        {
-                          label: "Concesiones",
-                          value: formatNumber(row.n),
-                        },
-                        {
-                          label: "Media por año",
-                          value: formatEuro(row.nAnios > 0 ? row.importe / row.nAnios : row.importe),
-                          highlight: true,
-                        },
-                      ]}
-                    />
+                    <AlertDisclosure label="Años e importe medio">
+                      <p className="text-sm">{row.anios.join(", ")} · {formatEuro(row.importe / row.nAnios)} de media al año</p>
+                    </AlertDisclosure>
                   </AlertCard>
                 </li>
               ))}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
@@ -11,7 +11,7 @@ import {
   alertLinkClass,
 } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } from "@/lib/alerts";
@@ -84,25 +84,25 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Vínculos políticos" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="vinculos">
         <p>
           Hace falta la tabla de cargos públicos y, cuando exista, la de administradores societarios. En la raíz del
           proyecto: <code>python3 pipeline/politicos.py</code> y después <code>python3 pipeline/vinculos.py</code>. El
           segundo comando no escribe nada hasta que el índice tiene la tabla <code>borme_admins</code>.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
   return (
     <>
-      <PageIntro eyebrow="Vínculos políticos" title="Un mismo nombre a ambos lados del expediente">
-        <p>Hay nombres que aparecen tanto en la sociedad beneficiaria como en el organismo que concede la ayuda. Hay que comprobar la identidad y las fechas.</p>
-      </PageIntro>
-      <AlertBanner methodology={METHODOLOGY}>
-        Un homónimo puede compartir nombre y apellidos. Esta coincidencia no implica intervención en el expediente ni
-        irregularidad.
-      </AlertBanner>
+      <IndicatorIntro
+        id="vinculos"
+        methodology={METHODOLOGY}
+        note="Pueden ser personas distintas. La coincidencia no demuestra que el cargo interviniera."
+      >
+        Comparamos los nombres de quienes administran la empresa con los de los cargos públicos del organismo que le concedió la ayuda.
+      </IndicatorIntro>
       <AlertFilterForm
         action="/alertas/vinculos"
         filters={filters}
@@ -120,7 +120,7 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
         plural="coincidencias"
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>Ningún indicador con estos filtros.</EmptyState>
+        <EmptyState>No hay resultados con estos filtros.</EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {
@@ -132,7 +132,6 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                   badges={
                     <>
                       <Badge tone="terra">{roleLabel(alert.rol)}</Badge>
-                      <Badge tone="accent">Coincidencia por nombre</Badge>
                       {alert.lugares > 1 ? <Badge>Nombre repetido en otro órgano</Badge> : null}
                     </>
                   }
@@ -156,7 +155,7 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                         {alert.fuente ? <span className="text-muted">{alert.fuente}</span> : null}
                       </div>
                       {alert.items.length > 0 ? (
-                        <AlertDisclosure label="Ver muestra de concesiones" count={alert.items.length}>
+                        <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, alert.items.length)}>
                           <AlertEvidenceList
                             items={alert.items.slice(0, 12).map((item) => ({
                               key: String(item.concesionId),
@@ -168,14 +167,14 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                           />
                         </AlertDisclosure>
                       ) : null}
-                      <AlertDisclosure label="Explicación detallada">
-                        <p className="text-xs leading-relaxed text-muted">{alert.motivo}</p>
+                      <AlertDisclosure label="Por qué aparece aquí">
+                        <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
                       </AlertDisclosure>
                     </>
                   }
                 >
                   <AlertFlow
-                    connector="Mismo órgano"
+                    connector="Coincidencia de nombre"
                     connectorTone="terra"
                     left={{
                       eyebrow: "Cargo público",

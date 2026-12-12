@@ -1,18 +1,16 @@
 import Link from "next/link";
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
-  AlertFactStrip,
   AlertMetaRow,
-  AlertMeter,
   AlertResultsBar,
   alertLinkClass,
 } from "@/components/alert-ui";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
-import { listCalendario, parseAlertFilters, type AlertSearch, type CalendarioRow } from "@/lib/alerts";
+import { listCalendario, parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
@@ -31,23 +29,20 @@ const METHODOLOGY: MethodologyItem[] = [
     text: "Compara los 45 días previos a una elección (o posteriores a un cambio de gobierno) con los 45 días anteriores, exigiendo al menos el doble de concesiones.",
   },
   {
-    label: "Relevo (Jaccard)",
-    text: "Compara quién recibe concesiones en dos años consecutivos (mínimo 15 perceptores por año) y marca cuando coinciden menos del 30 %.",
+    label: "Cambio de beneficiarios",
+    text: "De todos los beneficiarios de dos años consecutivos, menos del 30 % recibió ayudas en ambos. Se exige un mínimo de 15 beneficiarios cada año.",
   },
   {
     label: "Diciembre (oculto por defecto)",
-    text: "Solo entra si triplica la media del resto del año. Suele ser cierre presupuestario; usa el filtro de señal para consultarlo.",
+    text: "Elige «Diciembre» en los filtros para ver cuándo se triplica la media de los demás meses con ayudas.",
   },
 ];
 
 const tipoLabel = (tipo: string) => TIPOS.find((item) => item.value === tipo)?.label ?? tipo;
 
-const ratioText = (n: number, ref: number) => {
-  if (ref <= 0) {
-    return `${formatNumber(n)} vs 0`;
-  }
-  const multiple = n / ref;
-  return `${multiple.toLocaleString("es-ES", { maximumFractionDigits: 1 })}×`;
+const overlapLabel = (ratio: number) => {
+  if (ratio > 0 && ratio < 0.01) return "Menos del 1 %";
+  return ratio.toLocaleString("es-ES", { style: "percent", maximumFractionDigits: 1 });
 };
 
 const concesionesHref = (organismo: string, desde: string, hasta: string) => {
@@ -60,55 +55,6 @@ const concesionesHref = (organismo: string, desde: string, hasta: string) => {
     params.set("hasta", hasta);
   }
   return `/concesiones?${params.toString()}`;
-};
-
-const CalendarioBody = ({ row }: { row: CalendarioRow }) => {
-  if (row.tipo === "reemplazo") {
-    const overlapPct = Math.round(row.referencia * 100);
-    return (
-      <div className="grid gap-3">
-        <AlertMeter
-          percent={overlapPct}
-          tone="terra"
-          label="Coincidencia de beneficiarios entre ambos años (índice de Jaccard)"
-          valueLabel={`${overlapPct} % (umbral < 30 %)`}
-          ariaLabel={`Coincidencia de beneficiarios: ${overlapPct} por ciento`}
-        />
-        <AlertFactStrip
-          columns={3}
-          items={[
-            { label: "Beneficiarios año nuevo", value: formatNumber(row.n) },
-            { label: "Coincidencia", value: `${overlapPct} %`, highlight: true },
-            { label: "Periodo", value: `${formatDate(row.fechaInicio)} – ${formatDate(row.fechaFin)}` },
-          ]}
-        />
-      </div>
-    );
-  }
-
-  const windowLabel =
-    row.tipo === "elecciones"
-      ? "45 días previos"
-      : row.tipo === "gobierno"
-        ? "45 días posteriores"
-        : "En diciembre";
-  const baselineLabel = row.tipo === "diciembre" ? "Media otros meses" : "45 días anteriores";
-  const baselineValue =
-    row.tipo === "diciembre"
-      ? row.referencia.toLocaleString("es-ES", { maximumFractionDigits: 1 })
-      : formatNumber(Math.round(row.referencia));
-
-  return (
-    <AlertFactStrip
-      columns={4}
-      items={[
-        { label: windowLabel, value: `${formatNumber(row.n)} ayudas`, highlight: true },
-        { label: baselineLabel, value: `${baselineValue} ayudas` },
-        { label: "Ritmo relativo", value: ratioText(row.n, row.referencia), highlight: true },
-        { label: "Importe ventana", value: row.importe > 0 ? formatEuro(row.importe) : "—" },
-      ]}
-    />
-  );
 };
 
 const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
@@ -132,23 +78,25 @@ const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSea
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Calendario" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="calendario">
         <p>
           Ejecuta <code>python3 pipeline/alerts.py calendario</code>.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
   return (
     <>
-      <PageIntro eyebrow="Calendario" title="¿Cuándo entran las prisas?">
-        <p>Episodios en los que un organismo acelera concesiones o renueva bruscamente a sus beneficiarios.</p>
-      </PageIntro>
-      <AlertBanner methodology={METHODOLOGY}>
-        Un pico antes de una elección o en diciembre puede deberse al ritmo habitual de tramitación o al cierre del
-        presupuesto.
-      </AlertBanner>
+      <IndicatorIntro
+        id="calendario"
+        methodology={METHODOLOGY}
+        note="Los plazos de tramitación o el cierre del presupuesto pueden explicar un aumento."
+      >
+        {filters.tipo === "diciembre"
+          ? "Estos organismos concedieron en diciembre al menos el triple de ayudas que en un mes habitual de ese año."
+          : "Buscamos aumentos de ayudas cerca de elecciones o cambios de gobierno y años en los que pocos beneficiarios repiten."}
+      </IndicatorIntro>
       <AlertFilterForm
         action="/alertas/calendario"
         filters={filters}
@@ -171,14 +119,7 @@ const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSea
         <ol className="grid gap-4">
           {loaded.rows.map((row) => {
             const isReemplazo = row.tipo === "reemplazo";
-            const metric = isReemplazo
-              ? `${Math.round(row.referencia * 100)} % coincidencia`
-              : row.importe > 0
-                ? formatEuro(row.importe)
-                : `${formatNumber(row.n)} ayudas`;
-            const metricLabel = isReemplazo
-              ? `${formatNumber(row.n)} beneficiarios`
-              : `${ratioText(row.n, row.referencia)} sobre periodo base`;
+            const reference = row.referencia.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 
             return (
               <li key={row.id}>
@@ -187,39 +128,44 @@ const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                   badges={
                     <>
                       <Badge tone={row.tipo === "diciembre" ? "neutral" : "terra"}>{tipoLabel(row.tipo)}</Badge>
-                      <Badge>{row.anio}</Badge>
+                      {!isReemplazo && row.tipo !== "diciembre" && <Badge>{row.anio}</Badge>}
                     </>
                   }
-                  title={row.etiqueta}
+                  title={row.organismo}
                   subtitle={
-                    <AlertMetaRow
-                      items={[
-                        row.organismo,
-                        row.ccaa,
-                        `${formatDate(row.fechaInicio)} – ${formatDate(row.fechaFin)}`,
-                      ]}
-                    />
+                    <AlertMetaRow items={[
+                      row.ccaa,
+                      row.etiqueta,
+                      !isReemplazo && row.tipo !== "diciembre" && `${formatDate(row.fechaInicio)} – ${formatDate(row.fechaFin)}`,
+                    ]} />
                   }
-                  metric={metric}
-                  metricLabel={metricLabel}
+                  metric={isReemplazo ? overlapLabel(row.referencia) : `${formatNumber(row.n)} ayudas`}
+                  metricLabel={isReemplazo ? "de los beneficiarios repitieron" : formatEuro(row.importe)}
                   footer={
                     <>
-                      <div className="flex flex-wrap items-center gap-3 text-xs">
-                        <Link
-                          href={concesionesHref(row.organismo, row.fechaInicio, isReemplazo ? "" : row.fechaFin)}
-                          className={alertLinkClass}
-                        >
-                          Ver {formatNumber(row.n)}{" "}
-                          {isReemplazo ? "concesiones del organismo" : "concesiones de esta ventana"}
-                        </Link>
-                      </div>
-                      <AlertDisclosure label="Explicación detallada">
-                        <p className="text-xs leading-relaxed text-muted">{row.motivo}</p>
+                      <Link
+                        href={concesionesHref(row.organismo, row.fechaInicio, row.fechaFin)}
+                        className={`w-fit text-sm ${alertLinkClass}`}
+                      >
+                        {isReemplazo ? `Ver ayudas de ${row.anio}` : "Ver ayudas de este periodo"}
+                      </Link>
+                      <AlertDisclosure label="Por qué aparece aquí">
+                        <p className="text-sm leading-relaxed text-muted">
+                          {isReemplazo
+                            ? "Contamos a cada beneficiario una sola vez entre los dos años. Menos del 30 % recibió ayudas en ambos."
+                            : row.motivo}
+                        </p>
                       </AlertDisclosure>
                     </>
                   }
                 >
-                  <CalendarioBody row={row} />
+                  <p className="text-sm">
+                    {isReemplazo
+                      ? `En ${row.anio} hubo ${formatNumber(row.n)} beneficiarios.`
+                      : row.tipo === "diciembre"
+                        ? `En los demás meses con ayudas, la media fue de ${reference} al mes.`
+                        : `En los 45 días anteriores a este periodo, el organismo concedió ${reference} ${row.referencia === 1 ? "ayuda" : "ayudas"}.`}
+                  </p>
                 </AlertCard>
               </li>
             );

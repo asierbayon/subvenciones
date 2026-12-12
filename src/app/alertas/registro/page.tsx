@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
@@ -10,7 +10,7 @@ import {
   alertLinkClass,
 } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatEuro, formatNumber } from "@/lib/format";
@@ -28,7 +28,7 @@ export const metadata = { title: "Registro Mercantil" };
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Qué agrupa",
-    text: "Dos o más sociedades con NIF distinto con concesiones del mismo organismo y publican en el BORME (2016–2023) al mismo administrador, socio único o domicilio.",
+    text: "Buscamos empresas con distintos NIF que recibieron ayudas del mismo organismo. Comparamos los datos publicados en el Registro Mercantil entre 2016 y 2023.",
   },
   {
     label: "Confianza y filtros",
@@ -41,7 +41,7 @@ const METHODOLOGY: MethodologyItem[] = [
 ];
 
 const MemberRow = ({ alertId, miembro }: { alertId: number; miembro: VinculoMiembro }) => (
-  <li key={`${alertId}-${miembro.beneficiarioId ?? miembro.nif}`} className="px-3.5 py-2.5 text-xs">
+  <li key={`${alertId}-${miembro.beneficiarioId ?? miembro.nif}`} className="px-3.5 py-2.5 text-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <div className="min-w-0">
         {miembro.beneficiarioId ? (
@@ -63,7 +63,7 @@ const MemberRow = ({ alertId, miembro }: { alertId: number; miembro: VinculoMiem
     </div>
     {miembro.items.length > 0 ? (
       <div className="mt-2">
-        <AlertDisclosure label="Ver muestra de concesiones" count={miembro.items.length}>
+        <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, miembro.items.length)}>
           <AlertEvidenceList
             items={miembro.items.slice(0, 12).map((item) => ({
               key: String(item.concesionId),
@@ -100,23 +100,24 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Registro mercantil" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="registro">
         <p>
           Ejecuta <code>python3 pipeline/borme.py run</code>. Hace falta el índice de concesiones y el extracto del
           BORME. El paso es opcional.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
   return (
     <>
-      <PageIntro eyebrow="Registro mercantil" title="¿Quién figura en la letra pequeña?">
-        <p>Beneficiarios con distinto NIF que obtienen ayudas del mismo organismo y comparten un nombre o domicilio en el BORME.</p>
-      </PageIntro>
-      <AlertBanner methodology={METHODOLOGY}>
-        Un nombre o domicilio compartido es contexto, no demuestra identidad, propiedad común ni concertación. Una gestoría puede agrupar domicilios de empresas sin relación.
-      </AlertBanner>
+      <IndicatorIntro
+        id="registro"
+        methodology={METHODOLOGY}
+        note="Dos empresas pueden compartir la dirección de una gestoría sin estar relacionadas."
+      >
+        Estas empresas recibieron ayudas del mismo organismo. En el Registro Mercantil coinciden nombres de administradores, socios únicos o direcciones.
+      </IndicatorIntro>
       <AlertFilterForm
         action="/alertas/registro"
         filters={filters}
@@ -134,7 +135,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
         plural="grupos"
       />
       {loaded.alerts.length === 0 ? (
-        <EmptyState>Ningún indicador con estos filtros.</EmptyState>
+        <EmptyState>No hay resultados con estos filtros.</EmptyState>
       ) : (
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {
@@ -154,7 +155,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                   title={alert.etiqueta}
                   subtitle={<AlertMetaRow items={[alert.organismo, alert.ccaa, alert.anio || "sin año"]} />}
                   metric={formatEuro(alert.importe)}
-                  metricLabel="Importe combinado"
+                  metricLabel="Total de ayudas del grupo"
                   footer={
                     <>
                       {remainingMembers.length > 0 ? (
@@ -164,7 +165,6 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                               ? "Mostrar 1 sociedad restante"
                               : `Mostrar las ${formatNumber(remainingMembers.length)} sociedades restantes`
                           }
-                          count={remainingMembers.length}
                         >
                           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-subtle/35">
                             {remainingMembers.map((miembro) => (
@@ -177,8 +177,8 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                           </ul>
                         </AlertDisclosure>
                       ) : null}
-                      <AlertDisclosure label="Explicación detallada">
-                        <p className="text-xs leading-relaxed text-muted">{alert.motivo}</p>
+                      <AlertDisclosure label="Por qué aparece aquí">
+                        <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
                       </AlertDisclosure>
                     </>
                   }

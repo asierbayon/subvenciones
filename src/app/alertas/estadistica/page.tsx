@@ -1,17 +1,17 @@
+import { IndicatorTable } from "@/components/indicator-table";
 import Link from "next/link";
-import { AlertBanner, type MethodologyItem } from "@/components/alert-banner";
+import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
-  AlertFactStrip,
+  AlertDisclosure,
   AlertMetaRow,
   AlertResultsBar,
   AlertTabs,
   InlinePercentBar,
   alertLinkClass,
 } from "@/components/alert-ui";
-import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
-import { Badge } from "@/components/ui/badge";
+import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import {
   alertQuery,
   listBenford,
@@ -27,23 +27,23 @@ import { formatEuro, formatNumber } from "@/lib/format";
 export const metadata = { title: "Señales estadísticas" };
 
 const TABS = [
-  { value: "atipico", label: "Importes atípicos" },
-  { value: "redondo", label: "Importes redondos" },
-  { value: "benford", label: "Ley de Benford" },
+  { value: "atipico", label: "Ayudas muy altas" },
+  { value: "redondo", label: "Cifras redondas" },
+  { value: "benford", label: "Primer dígito" },
 ] as const;
 
 const METHODOLOGY: MethodologyItem[] = [
   {
-    label: "Importes atípicos",
+    label: "Ayudas muy altas",
     text: "Superan en 3,5 desviaciones el logaritmo del importe dentro de su organismo y tipo de beneficiario (grupos de al menos 40 ayudas).",
   },
   {
-    label: "Importes redondos",
+    label: "Cifras redondas",
     text: "Organismos cuya cuota de múltiplos de 1.000 € supera en más de 20 puntos la media global del volcado.",
   },
   {
-    label: "Ley de Benford",
-    text: "Solo se publican organismos con desviación MAD > 0,030, al menos 500 subvenciones y un rango de 100× entre mínimo y máximo. Excluye NIF P, Q, S, R y G.",
+    label: "Primer dígito",
+    text: "Cuanto mayor es la desviación media absoluta (MAD), más se aleja el primer dígito de lo esperado. Incluimos valores superiores a 0,030 con al menos 500 ayudas y un máximo 100 veces mayor que el mínimo. Excluimos NIF P, Q, S, R y G.",
   },
 ];
 
@@ -52,7 +52,7 @@ const multipleLabel = (importe: number, mediana: number) => {
     return "—";
   }
   const ratio = importe / mediana;
-  return `${ratio.toLocaleString("es-ES", { maximumFractionDigits: ratio >= 10 ? 0 : 1 })}× la mediana`;
+  return `${ratio.toLocaleString("es-ES", { maximumFractionDigits: ratio >= 10 ? 0 : 1 })} veces el importe habitual`;
 };
 
 const EstadisticaShell = ({
@@ -77,12 +77,17 @@ const EstadisticaShell = ({
   children: React.ReactNode;
 }) => (
   <>
-    <PageIntro eyebrow="Estadística" title="¿Qué cifras se salen del guion?">
-      <p>Detecta ayudas anormalmente altas para su grupo, exceso de cifras redondas y desvíos en el primer dígito.</p>
-    </PageIntro>
-    <AlertBanner methodology={METHODOLOGY}>
-      Presupuestar en miles de euros es habitual y un convenio singular puede aparecer como atípico sin ser irregular.
-    </AlertBanner>
+    <IndicatorIntro
+      id="estadistica"
+      methodology={METHODOLOGY}
+      note="Las cantidades fijas de algunos programas pueden explicar estas diferencias."
+    >
+      {kind === "atipico"
+        ? "Estas ayudas son mucho más altas que las que suele dar el mismo organismo a beneficiarios del mismo tipo."
+        : kind === "redondo"
+          ? "Comparamos el porcentaje de ayudas en múltiplos de 1.000 € de cada organismo con el del conjunto."
+          : "Comparamos la frecuencia del primer dígito de los importes con la que predice la ley de Benford."}
+    </IndicatorIntro>
     <AlertTabs
       label="Tipo de señal estadística"
       items={TABS.map((tab) => ({
@@ -147,11 +152,11 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
   }
   if (!loaded) {
     return (
-      <PageIntro eyebrow="Estadística" title="Falta calcular este indicador">
+      <IndicatorUnavailable id="estadistica">
         <p>
           Ejecuta <code>python3 pipeline/alerts.py estadistica</code>.
         </p>
-      </PageIntro>
+      </IndicatorUnavailable>
     );
   }
 
@@ -166,7 +171,7 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
         total={data.total}
         shown={data.rows.length}
         pageSize={data.pageSize}
-        noun={{ singular: "importe atípico", plural: "importes atípicos" }}
+        noun={{ singular: "ayuda", plural: "ayudas" }}
       >
         {data.rows.length === 0 ? (
           <EmptyState>Ningún importe atípico con estos filtros.</EmptyState>
@@ -176,13 +181,6 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
               <li key={row.id}>
                 <AlertCard
                   tone="terra"
-                  badges={
-                    <>
-                      <Badge tone="terra">{multipleLabel(row.importe, row.mediana)}</Badge>
-                      <Badge tone="accent">z = {row.zeta.toLocaleString("es-ES", { maximumFractionDigits: 1 })}</Badge>
-                      <Badge>{row.tipo}</Badge>
-                    </>
-                  }
                   title={
                     row.beneficiarioId ? (
                       <Link href={`/beneficiarios/${row.beneficiarioId}`} className={alertLinkClass}>
@@ -194,37 +192,26 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
                   }
                   subtitle={
                     <AlertMetaRow
-                      items={[row.organismo, row.ccaa, <span key="nif" className="font-mono">{row.nif}</span>]}
+                      items={[row.organismo, row.ccaa, row.tipo, <span key="nif" className="font-mono">{row.nif}</span>]}
                     />
                   }
-                  metric={
-                    <Link href={`/concesiones/${row.concesionId}`} className={alertLinkClass}>
-                      {formatEuro(row.importe)}
-                    </Link>
-                  }
-                  metricLabel={`Mediana: ${formatEuro(row.mediana)}`}
+                  metric={formatEuro(row.importe)}
+                  metricLabel={multipleLabel(row.importe, row.mediana)}
                   footer={
-                    <div className="flex flex-wrap items-center gap-4 text-xs">
-                      <Link href={`/concesiones/${row.concesionId}`} className={alertLinkClass}>
-                        Abrir concesión
-                      </Link>
-                      {row.beneficiarioId ? (
-                        <Link href={`/beneficiarios/${row.beneficiarioId}`} className={alertLinkClass}>
-                          Ver ficha del beneficiario
-                        </Link>
-                      ) : null}
+                    <div className="flex flex-wrap items-baseline justify-between gap-3 text-sm">
+                      <Link href={`/concesiones/${row.concesionId}`} className={alertLinkClass}>Ver ayuda</Link>
+                      <AlertDisclosure label="Ver cálculo">
+                        <p className="max-w-xl text-muted">
+                          Usamos la mediana como importe habitual. La mitad de las ayudas del grupo no supera esa cifra.
+                          La desviación de esta ayuda es de {row.zeta.toLocaleString("es-ES", { maximumFractionDigits: 1 })} (z).
+                        </p>
+                      </AlertDisclosure>
                     </div>
                   }
                 >
-                  <AlertFactStrip
-                    columns={4}
-                    items={[
-                      { label: "Este importe", value: formatEuro(row.importe), highlight: true },
-                      { label: "Mediana del grupo", value: formatEuro(row.mediana) },
-                      { label: "Desviación (z)", value: row.zeta.toLocaleString("es-ES", { maximumFractionDigits: 1 }) },
-                      { label: "Grupo comparado", value: `${formatNumber(row.nGrupo)} ayudas`, hint: row.tipo },
-                    ]}
-                  />
+                  <p className="text-sm">
+                    El importe habitual entre las {formatNumber(row.nGrupo)} ayudas del grupo es de <strong>{formatEuro(row.mediana)}</strong>.
+                  </p>
                 </AlertCard>
               </li>
             ))}
@@ -250,53 +237,19 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
         {data.rows.length === 0 ? (
           <EmptyState>Ningún organismo con estos filtros.</EmptyState>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line bg-elev shadow-2xs">
-            <table className="w-full border-collapse text-sm">
-              <caption className="sr-only">Cuota de importes múltiplos de mil euros</caption>
-              <thead>
-                <tr className="border-b border-line bg-subtle/70 text-left text-xs font-semibold tracking-wider text-muted uppercase">
-                  <th scope="col" className="px-4 py-3">Organismo</th>
-                  <th scope="col" className="px-4 py-3">Territorio</th>
-                  <th scope="col" className="px-4 py-3 text-right">Concesiones</th>
-                  <th scope="col" className="px-4 py-3 text-right">Múltiplos de 1.000 €</th>
-                  <th scope="col" className="px-4 py-3 text-right">Media global</th>
-                  <th scope="col" className="px-4 py-3 text-right">Diferencia</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {data.rows.map((row) => {
-                  const diffPts = (row.cuota - row.cuotaGlobal) * 100;
-                  return (
-                    <tr key={row.id} className="transition-colors hover:bg-highlight/60">
-                      <th scope="row" className="px-4 py-3 text-left font-medium">
-                        <Link
-                          href={`/concesiones?organismo=${encodeURIComponent(row.organismo)}`}
-                          className={alertLinkClass}
-                        >
-                          {row.organismo}
-                        </Link>
-                      </th>
-                      <td className="px-4 py-3 text-muted">{row.ccaa}</td>
-                      <td className="px-4 py-3 text-right text-muted tabular-nums">{formatNumber(row.n)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <InlinePercentBar
-                          ratio={row.cuota}
-                          label={`${(row.cuota * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %`}
-                          tone="terra"
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-right text-muted tabular-nums">
-                        {(row.cuotaGlobal * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold text-terra tabular-nums">
-                        +{diffPts.toLocaleString("es-ES", { maximumFractionDigits: 1 })} pts
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <IndicatorTable
+            caption="Ayudas en múltiplos de mil euros"
+            rows={data.rows}
+            columns={[
+              { label: "Ayudas", render: row => formatNumber(row.n) },
+              {
+                label: "Múltiplos de 1.000 €",
+                render: row => <InlinePercentBar ratio={row.cuota} label={`${(row.cuota * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %`} />,
+              },
+              { label: "Media general", render: row => `${(row.cuotaGlobal * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %` },
+              { label: "Diferencia", render: row => `+${((row.cuota - row.cuotaGlobal) * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} puntos` },
+            ]}
+          />
         )}
       </EstadisticaShell>
     );
@@ -317,42 +270,14 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
       {data.rows.length === 0 ? (
         <EmptyState>Ningún organismo con estos filtros.</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-elev shadow-2xs">
-          <table className="w-full border-collapse text-sm">
-            <caption className="sr-only">Desviación de Benford por organismo</caption>
-            <thead>
-              <tr className="border-b border-line bg-subtle/70 text-left text-xs font-semibold tracking-wider text-muted uppercase">
-                <th scope="col" className="px-4 py-3">Organismo</th>
-                <th scope="col" className="px-4 py-3">Territorio</th>
-                <th scope="col" className="px-4 py-3 text-right">Concesiones</th>
-                <th scope="col" className="px-4 py-3 text-right">Desviación MAD</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {data.rows.map((row) => (
-                <tr key={row.id} className="transition-colors hover:bg-highlight/60">
-                  <th scope="row" className="px-4 py-3 text-left font-medium">
-                    <Link
-                      href={`/concesiones?organismo=${encodeURIComponent(row.organismo)}`}
-                      className={alertLinkClass}
-                    >
-                      {row.organismo}
-                    </Link>
-                  </th>
-                  <td className="px-4 py-3 text-muted">{row.ccaa}</td>
-                  <td className="px-4 py-3 text-right text-muted tabular-nums">{formatNumber(row.n)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <InlinePercentBar
-                      ratio={Math.min(1, row.mad / 0.12)}
-                      label={row.mad.toLocaleString("es-ES", { maximumFractionDigits: 4 })}
-                      tone="terra"
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <IndicatorTable
+          caption="Diferencia respecto a la ley de Benford por organismo"
+          rows={data.rows}
+          columns={[
+            { label: "Ayudas", render: row => formatNumber(row.n) },
+            { label: "Desviación media (MAD)", render: row => row.mad.toLocaleString("es-ES", { maximumFractionDigits: 4 }) },
+          ]}
+        />
       )}
     </EstadisticaShell>
   );

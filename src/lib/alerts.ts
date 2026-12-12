@@ -207,7 +207,7 @@ export const listConcentracion = async (filters: AlertFilters) => {
     pageSize: ALERT_PAGE_SIZE,
     flagged: asNumber(
       (
-        db.prepare("SELECT COUNT(*) AS n FROM alert_concentracion WHERE anio = 0 AND alerta = 1").get() as {
+        db.prepare(`SELECT COUNT(*) AS n FROM alert_concentracion ${where} AND alerta = 1`).get(...params) as {
           n: number;
         }
       ).n,

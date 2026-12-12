@@ -23,7 +23,7 @@ import {
 
 const nivelLabel = (nivel: string) => {
   if (nivel === "menor_umbral") {
-    return "Patrón de importes de menores";
+    return "Contratos menores de importes similares";
   }
   if (nivel === "mismo_organo") {
     return "Mismo órgano";
@@ -113,17 +113,15 @@ const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
               />
             </AlertDisclosure>
           ) : null}
-          <AlertDisclosure label="Explicación detallada">
-            <p className="text-xs leading-relaxed text-muted">Los datos históricos pueden no identificar el tipo de contrato ni la base del importe. La banda mostrada es descriptiva y no acredita que se aplique un umbral legal.</p>
+          <AlertDisclosure label="Por qué aparece aquí">
+            <p className="text-sm leading-relaxed text-muted">Usamos una cifra de referencia para comparar contratos. Los datos históricos no siempre indican el tipo de contrato ni si el importe incluye IVA. Hay que comprobar qué límite se aplica.</p>
           </AlertDisclosure>
         </>
       }
     >
       <AlertFactStrip
-        columns={4}
+        columns={2}
         items={[
-          { label: "Contratos en banda", value: formatNumber(alert.nContratos), highlight: true },
-          { label: "Importe acumulado", value: formatEuro(amounts.total) },
           { label: "Media por contrato", value: formatEuro(amounts.average) },
           {
             label: "Periodo",
@@ -170,7 +168,7 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
         <AlertMetaRow items={[alert.organismo, alert.ccaa, <span key="nif" className="font-mono">{alert.nif}</span>]} />
       }
       metric={formatEuro(alert.importeContrato)}
-      metricLabel={`Importe publicado · ${formatDate(alert.fechaContrato)} (base no verificada)`}
+      metricLabel="Importe del contrato · Base sin verificar"
       footer={
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -184,7 +182,7 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
             {alert.dir3 ? <span className="font-mono text-muted">DIR3 {alert.dir3}</span> : null}
           </div>
           {alert.items.length > 0 ? (
-            <AlertDisclosure label="Ver muestra de subvenciones en la ventana" count={alert.items.length}>
+            <AlertDisclosure label="Ver ayudas de ejemplo" count={alert.items.length}>
               <AlertEvidenceList
                 items={alert.items.map((item) => ({
                   key: String(item.concesionId),
@@ -196,8 +194,8 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
               />
             </AlertDisclosure>
           ) : null}
-          <AlertDisclosure label="Explicación detallada">
-            <p className="text-xs leading-relaxed text-muted">{alert.motivo}</p>
+          <AlertDisclosure label="Por qué aparece aquí">
+            <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
           </AlertDisclosure>
         </>
       }
