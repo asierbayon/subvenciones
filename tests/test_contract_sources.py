@@ -1,7 +1,10 @@
 import json
 import sqlite3
 import unittest
-from pipeline.contratos import FIXTURE_ENTRY, parse_entry, clasificar_umbral, ensure_schema, ensure_contract_provenance, insert_contracts, ingest
+from pipeline.contratos import (
+    FIXTURE_ENTRY, parse_entry, clasificar_umbral, ensure_schema, ensure_contract_provenance,
+    insert_contracts, ingest, index_party, winner_nifs,
+)
 
 class ContractSourceTest(unittest.TestCase):
     def test_explicit_fields_and_legacy_missingness(self):
@@ -21,6 +24,26 @@ class ContractSourceTest(unittest.TestCase):
         ensure_contract_provenance(db)
         insert_contracts(db, [row])
         self.assertEqual(db.execute('SELECT ofertas_recibidas, fecha_limite_ofertas FROM placsp_contrato').fetchone(), (1, '2020-06-01'))
+
+    def test_identifier_schemes_match_between_prefilter_catalog_and_parser(self):
+        source = FIXTURE_ENTRY.replace('schemeName="NIF"', 'schemeName = "nif"')
+        source = source.replace('schemeName="DIR3"', 'schemeName = "dir3"').encode()
+        self.assertEqual(winner_nifs(source), ['B98932379'])
+        row, = parse_entry(source, 'perfiles')
+        self.assertEqual(row['nif'], 'B98932379')
+        self.assertEqual(row['dir3'], 'A10018358')
+        self.assertEqual(index_party(source)[1], row['dir3'])
+
+    def test_mixed_case_additional_winner_cannot_assign_full_award_to_first(self):
+        source = FIXTURE_ENTRY.replace(
+            'B98932379</cbc:ID>', 'B98932379</cbc:ID><cbc:ID schemeName="cif">A58818501</cbc:ID>',
+        ).encode()
+        self.assertEqual(winner_nifs(source), ['B98932379', 'A58818501'])
+        rows = parse_entry(source, 'menores')
+        self.assertEqual([row['nif'] for row in rows], winner_nifs(source))
+        for row in rows:
+            self.assertEqual((row['multiples_adjudicatarios'], row['importe'], row['importe_resultado']),
+                             (1, None, 60))
 
     def test_lots_with_same_winner_are_preserved(self):
         start = FIXTURE_ENTRY.index('<cac:TenderResult>')

@@ -91,8 +91,8 @@ MENOR_CODE = "6"
 
 NIF_RE = re.compile(r"^[A-Z]\d{7}[0-9A-Z]$")
 NIF_FIND = re.compile(r"[A-Z]\d{7}[0-9A-Z]")
-WINNER_ID_RE = re.compile(br"schemeName=[\"'](NIF|CIF|UTE)[\"'][^>]*>\s*([^<]+?)\s*<", re.I)
-DIR3_RE = re.compile(r"schemeName=[\"']DIR3[\"'][^>]*>\s*([^<]+?)\s*<", re.I)
+WINNER_ID_RE = re.compile(br"schemeName\s*=\s*[\"'](NIF|CIF|UTE)[\"'][^>]*>\s*([^<]+?)\s*<", re.I)
+DIR3_RE = re.compile(r"schemeName\s*=\s*[\"']DIR3[\"'][^>]*>\s*([^<]+?)\s*<", re.I)
 NAME_TAG_RE = re.compile(r"<(?:[\w.-]+:)?Name>([^<]*)")
 TOKEN_RE = re.compile(r"[^A-Z0-9 ]+")
 
@@ -441,6 +441,10 @@ def local_tag(element: ET.Element, path: str) -> ET.Element | None:
     return element.find(path)
 
 
+def id_scheme(ident: ET.Element) -> str:
+    return ident.get("schemeName", "").upper()
+
+
 def text_of(element: ET.Element | None) -> str:
     if element is None or element.text is None:
         return ""
@@ -644,7 +648,7 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
         if party is not None:
             organo = clip(text_of(local_tag(party, "PartyName/Name")), 300)
             for ident in party.findall("PartyIdentification/ID"):
-                if ident.attrib.get("schemeName") == "DIR3" and dir3 == "":
+                if id_scheme(ident) == "DIR3" and dir3 == "":
                     dir3 = text_of(ident).upper()
         parent = located.find("ParentLocatedParty")
         while parent is not None and len(parents) < 8:
@@ -689,7 +693,7 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
         lote = clip(text_of(result.find("AwardedTenderedProject/ProcurementProjectLotID")), 40)
         if not lote:
             for ident in result.iter("ID"):
-                scheme = (ident.attrib.get("schemeName") or "").upper()
+                scheme = id_scheme(ident)
                 if "LOTE" in scheme:
                     lote = clip(text_of(ident), 40)
                     break
@@ -720,16 +724,17 @@ def parse_entry(blob: bytes, fuente: str) -> list[dict]:
         if menor or procedure in SIN_PUBLICIDAD or emergencia or result_code == "11":
             sin_concurrencia = 1
         winning_parties = result.findall("WinningParty")
-        multi_recipient = len(winning_parties) > 1 or any(
-            ident.attrib.get("schemeName") == "UTE" or
-            sum(1 for item in party.iter("ID") if item.attrib.get("schemeName") in ("NIF", "CIF")) > 1
-            for party in winning_parties for ident in party.iter("ID")
+        schemes = [id_scheme(ident) for party in winning_parties for ident in party.iter("ID")]
+        multi_recipient = (
+            len(winning_parties) > 1
+            or "UTE" in schemes
+            or sum(scheme in ("NIF", "CIF") for scheme in schemes) > 1
         )
         for party in winning_parties:
             winner = clip(text_of(local_tag(party, "PartyName/Name")), 300)
             nifs: list[str] = []
             for ident in party.iter("ID"):
-                scheme = ident.attrib.get("schemeName") or ""
+                scheme = id_scheme(ident)
                 raw = text_of(ident)
                 if scheme in ("NIF", "CIF"):
                     nif = normalize_nif(raw)
