@@ -3,11 +3,13 @@ import Link from "next/link";
 import { CopyLink } from "@/components/copy-link";
 import { repositoryUrl } from "@/components/nav-items";
 import { Button } from "@/components/ui/button";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Cómo contribuir",
-  description: "Consulta el código de PagasTú.es en GitHub y descubre cómo revisar datos, proponer mejoras o enviar cambios.",
-};
+export const metadata = pageMetadata(
+  "/contribuir",
+  "Cómo contribuir al proyecto de código abierto",
+  "Consulta el código de PagasTú.es en GitHub y descubre cómo revisar datos, proponer mejoras o enviar cambios.",
+);
 
 export default function ContributePage() {
   return (

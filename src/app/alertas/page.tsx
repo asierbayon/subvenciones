@@ -14,8 +14,15 @@ import { listDiscovery } from '@/lib/discovery';
 import { DiscoveryList } from '@/components/discovery-list';
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Investigaciones" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<Search> }) =>
+  listingMetadata(
+    "/alertas",
+    "Investigaciones sobre subvenciones públicas",
+    "Explora pistas sobre el reparto de ayudas, los contratos públicos y la antigüedad de las empresas. Contrasta cada caso con las fuentes originales.",
+    searchParams,
+  );
 
 type Search = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";

@@ -14,8 +14,15 @@ import {
   type AlertSearch,
 } from "@/lib/alerts";
 import { DatabaseMissingError, guard } from "@/lib/db";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Señales estadísticas" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/estadistica",
+    "Análisis estadístico de las subvenciones",
+    "Compara ayudas con la mediana de su grupo y consulta la frecuencia de cifras redondas. ¿Cómo se distribuye el primer dígito frente a la ley de Benford?",
+    searchParams,
+  );
 
 const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = { ...parseAlertFilters(await searchParams), anio: "" };

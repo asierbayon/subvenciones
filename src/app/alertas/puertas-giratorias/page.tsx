@@ -15,11 +15,15 @@ import { verifiedExit } from "@/lib/evidence-quality";
 import { listPuertas, type PuertaAlert } from "@/lib/puertas";
 import { appointmentEvidence } from "@/lib/match-evidence";
 import { Evidence } from "./evidence";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Puertas giratorias · Coincidencias por verificar",
-  description: "Compara nombres de cargos públicos con nombramientos en empresas que recibieron ayudas o contratos. La coincidencia de nombres no confirma la identidad.",
-};
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/puertas-giratorias",
+    "Puertas giratorias · Coincidencias por verificar",
+    "Compara fechas de mandatos públicos y nombramientos en empresas con ayudas o contratos. Los nombres coinciden, pero la identidad está por confirmar.",
+    searchParams,
+  );
 
 const TIPOS = [
   { value: "despues", label: "Después del posible cese" },

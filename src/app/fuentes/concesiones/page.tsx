@@ -3,11 +3,20 @@ import { StatusScreen } from "@/components/status-screen";
 import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { recentOfficialGrants } from "@/lib/official-sources";
+import type { SearchParams } from "@/lib/params";
 import { parsePageNumber } from "@/lib/page-number";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Concesiones recientes de la BDNS" };
+export function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return listingMetadata(
+    "/fuentes/concesiones",
+    "Concesiones recientes de la BDNS",
+    "Consulta una muestra de ayudas recientes a entidades jurídicas y compara sus fechas, importes y beneficiarios con los del archivo histórico.",
+    searchParams,
+  );
+}
 
 const labels: Record<string,string> = {matched:"Coincide en campos",changed:"Campos cambiados",identity_conflict:"Identidad en conflicto",insufficient:"Identidad por comprobar",not_in_history:"ID ausente del histórico",unavailable:"Enlace sin calcular"};
 const Page = async ({searchParams}:{searchParams:Promise<Record<string,string | string[] | undefined>>}) => {

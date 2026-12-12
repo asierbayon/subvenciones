@@ -4,11 +4,20 @@ import { AuthorityPending } from "@/components/authority-pending";
 import { TerritorySearch, territoryPath } from "@/components/territory-search";
 import { guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
+import type { SearchParams } from "@/lib/params";
+import { listingMetadata } from "@/lib/seo";
 import { parsePageNumber } from "@/lib/page-number";
 import { findTerritories, getTerritories } from "@/lib/territories";
 import { Pager, PlaceList } from "./place-list";
 
-export const metadata = { title: "Subvenciones por municipio, provincia y comunidad autónoma" };
+export function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return listingMetadata(
+    "/explorar/territorios",
+    "Subvenciones por municipio, provincia y comunidad autónoma",
+    "Busca tu localidad y descubre qué administraciones conceden subvenciones, cuánto suman las ayudas y qué entidades las reciben.",
+    searchParams,
+  );
+}
 
 export default async function Territories({ searchParams }: {
   searchParams: Promise<{ q?: string; page?: string }>;

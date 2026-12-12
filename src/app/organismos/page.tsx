@@ -8,11 +8,19 @@ import { Input } from "@/components/ui/input";
 import { searchAuthorities, type Authority } from "@/lib/authority";
 import { guard } from "@/lib/db";
 import { formatEuro, formatNumber } from "@/lib/format";
+import { listingMetadata } from "@/lib/seo";
 import { parsePageNumber } from "@/lib/page-number";
 import type { SearchParams } from "@/lib/params";
 import { authorityLabel, AuthorityPager } from "./shared";
 
-export const metadata = { title: "Organismos" };
+export function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return listingMetadata(
+    "/organismos",
+    "Organismos que conceden subvenciones en España",
+    "Busca un organismo por nombre o siglas y compara cuánto concede en subvenciones, cuántas convocatorias publica y qué entidades reciben las ayudas.",
+    searchParams,
+  );
+}
 
 const columns = "lg:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem_13rem_19px]";
 

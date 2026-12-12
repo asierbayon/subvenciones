@@ -3,8 +3,13 @@ import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { ExternalLink } from "@/components/facts";
 import { guard } from "@/lib/db";
 import { sourceStatus } from "@/lib/official-sources";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Fuentes y cobertura" };
+export const metadata = pageMetadata(
+  "/fuentes",
+  "Fuentes oficiales y cobertura de los datos",
+  "Comprueba cuándo se consultaron la BDNS y otros registros públicos, qué datos se obtuvieron y qué límites tiene cada consulta.",
+);
 
 const names: Record<string,string> = {grants:"BDNS · concesiones recientes",call:"BDNS · convocatoria y documentos",sanctions:"BDNS · sanciones",invente:"INVENTE · entidades",oci:"OCI · autorizaciones"};
 const dateTime = (value:string) => {const parsed=new Date(value);return Number.isNaN(parsed.valueOf()) ? value : `${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(parsed)} UTC`;};

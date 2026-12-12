@@ -19,8 +19,13 @@ import { formatNumber } from "@/lib/format";
 import { indicators, type Indicator } from "@/lib/indicators";
 import { countPuertas } from "@/lib/puertas";
 import { countBormeAlerts } from "@/lib/registro";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Indicadores" };
+export const metadata = pageMetadata(
+  "/alertas/detectores",
+  "Indicadores para analizar subvenciones públicas",
+  "Explora el reparto de ayudas por fecha e importe y consulta los cruces con contratos, datos del Registro Mercantil y listas de cargos públicos.",
+);
 
 type Entry = {
   id: Indicator;

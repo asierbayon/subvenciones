@@ -11,11 +11,15 @@ import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } 
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { matchEvidence } from "@/lib/match-evidence";
 import { CompanyName, MatchEvidence } from "./evidence";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Coincidencias de nombres",
-  description: "Consulta coincidencias de nombres entre cargos públicos y administradores de empresas que recibieron ayudas de su organismo. La identidad está sin confirmar.",
-};
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/vinculos",
+    "Nombres de cargos públicos en el Registro Mercantil",
+    "Contrasta nombres de cargos públicos con los que figuran en el Registro Mercantil de empresas beneficiarias. Puede tratarse de personas distintas.",
+    searchParams,
+  );
 
 const ROLES = [
   { value: "alcalde", label: "Alcaldía" },

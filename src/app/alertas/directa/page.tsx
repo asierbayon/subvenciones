@@ -7,8 +7,15 @@ import { alertQuery, listDirecta, parseAlertFilters, type AlertSearch } from "@/
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 import { indicatorGrantHref } from "@/lib/indicators";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Concesión directa y ayudas nominativas" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    path,
+    "Concesión directa y ayudas nominativas",
+    "Consulta qué organismos mencionan la concesión directa o las ayudas nominativas en los títulos de sus convocatorias. Revisa las bases de cada ejemplo.",
+    searchParams,
+  );
 
 const path = "/alertas/directa";
 const percent = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 1 });

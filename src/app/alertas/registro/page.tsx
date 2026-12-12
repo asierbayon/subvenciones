@@ -19,8 +19,15 @@ import {
   VINCULO_TIPOS,
   type AlertSearch,
 } from "@/lib/registro";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Registro Mercantil" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/registro",
+    "Empresas con ayudas y datos mercantiles en común",
+    "Consulta qué empresas reciben ayudas del mismo organismo y comparten domicilio o nombres de administradores o socios en el Registro Mercantil.",
+    searchParams,
+  );
 
 const METHODOLOGY: MethodologyItem[] = [
   {

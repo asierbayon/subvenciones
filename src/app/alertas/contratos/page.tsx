@@ -9,8 +9,15 @@ import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { listContratos } from "@/lib/contratos";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Contratos públicos" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/contratos",
+    "Contratos menores y subvenciones a proveedores",
+    "Revisa series de contratos menores de importes similares y consulta qué adjudicatarios recibieron ayudas hasta 180 días antes o después de un contrato.",
+    searchParams,
+  );
 
 const VIEWS = [
   { value: "menor_umbral", label: "Contratos menores repetidos" },

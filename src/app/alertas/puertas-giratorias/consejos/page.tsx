@@ -4,11 +4,13 @@ import { ExternalLink } from "@/components/facts";
 import { PageIntro } from "@/components/setup-needed";
 import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
 import data from "../../../../../public/consejos.json";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Subvenciones y antiguos cargos públicos",
-  description: "Comparamos las empresas que más reciben y las que repiten con el resto de beneficiarias con datos mercantiles.",
-};
+export const metadata = pageMetadata(
+  "/alertas/puertas-giratorias/consejos",
+  "Subvenciones y antiguos cargos públicos",
+  "¿Coinciden más nombres de antiguos cargos en las empresas que reciben más ayudas? Al comparar empresas similares no encontramos una relación clara.",
+);
 
 const decimal = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const percent = (rate: number) => decimal.format(100 * rate) + " %";

@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { PageIntro } from "@/components/setup-needed";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Metodología" };
+export const metadata = pageMetadata(
+  "/metodologia",
+  "Cómo analizamos las subvenciones públicas",
+  "Conoce la metodología de PagasTú.es, qué cubren los registros y cómo comprobar los importes y las alertas en las fuentes originales.",
+);
 
 const principles = [
   {

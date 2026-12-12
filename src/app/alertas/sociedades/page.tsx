@@ -13,8 +13,15 @@ import {
   SOCIEDAD_REGLAS,
   type AlertSearch,
 } from "@/lib/registro";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Sociedades" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/sociedades",
+    "Subvenciones, antigüedad y capital de las empresas",
+    "Compara los importes y las fechas de las ayudas con el capital social y las fechas de constitución y cierre que publica el Registro Mercantil.",
+    searchParams,
+  );
 
 const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const raw = await searchParams;

@@ -6,11 +6,13 @@ import { getDb, guard } from "@/lib/db";
 import { reviewedFindings, type Evidence } from "@/lib/findings";
 import { formatDate, formatEuroExact } from "@/lib/format";
 import { bdnsConvocatoriaUrl } from "@/lib/utils";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Cruces del archivo",
-  description: "Compara los registros de la BDNS con las bases, los convenios y las resoluciones de cada ayuda.",
-};
+export const metadata = pageMetadata(
+  "/alertas/hallazgos",
+  "Subvenciones de la BDNS y documentos originales",
+  "Contrasta importes y beneficiarios de la BDNS con convenios y resoluciones. Revisa qué diferencias tienen explicación y cuáles quedan por aclarar.",
+);
 
 type Story = ReturnType<typeof reviewedFindings>[number];
 const link = "font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent";

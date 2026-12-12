@@ -8,8 +8,15 @@ import { listFraccionamiento, parseAlertFilters, type AlertSearch } from "@/lib/
 import { resultPage } from "@/lib/page-number";
 import { GrantGroup } from "./grant-group";
 import { PatternIntro } from "./pattern-intro";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Patrones de importes" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/fraccionamiento",
+    "Subvenciones que se acercan a 200.000 €",
+    "Compara las ayudas de un mismo beneficiario en una convocatoria, por separado y en conjunto. La proximidad a 200.000 € no demuestra fraccionamiento.",
+    searchParams,
+  );
 
 const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);

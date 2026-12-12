@@ -8,8 +8,16 @@ import { formatInstrumentLabel } from "@/lib/instrument-label";
 import { parseFilters, toQuery, type SearchParams } from "@/lib/params";
 import { getDashboard } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Panel de cifras" };
+export function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return listingMetadata(
+    "/explorar/panel",
+    "Subvenciones en cifras por año y territorio",
+    "Compara los importes concedidos por año, territorio, organismo y sector. Consulta por separado las subvenciones dinerarias y las garantías.",
+    searchParams,
+  );
+}
 
 const tabClass = (active: boolean) =>
   cn(

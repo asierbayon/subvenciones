@@ -14,8 +14,15 @@ import { Badge } from "@/components/ui/badge";
 import { alertQuery, listConcentracion, listRecurrentes, parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatEuro, formatNumber } from "@/lib/format";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Concentración de ayudas" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    "/alertas/concentracion",
+    "Concentración de subvenciones por organismo",
+    "Consulta qué porcentaje del importe concedido recibe el mayor beneficiario de cada organismo y qué entidades repiten en distintos años.",
+    searchParams,
+  );
 
 const METHODOLOGY: MethodologyItem[] = [
   {

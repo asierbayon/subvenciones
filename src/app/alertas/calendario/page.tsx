@@ -8,8 +8,15 @@ import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Comparison } from "./comparison";
+import { listingMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Calendario de concesiones" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<AlertSearch> }) =>
+  listingMetadata(
+    path,
+    "Calendario de concesión de subvenciones",
+    "Compara cuántas ayudas se conceden antes de elecciones, tras un cambio de Gobierno o en diciembre y cómo cambian los beneficiarios de un año a otro.",
+    searchParams,
+  );
 
 const path = "/alertas/calendario";
 const views = [

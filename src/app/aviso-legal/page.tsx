@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Contact, LegalPage, Operator } from "@/components/legal-page";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Aviso legal y rectificaciones",
-  description: "Quién publica PagasTú.es, cómo comunicar errores y qué límites tienen los datos y las alertas.",
-};
+export const metadata = pageMetadata(
+  "/aviso-legal",
+  "Aviso legal y rectificaciones",
+  "Quién publica PagasTú.es, cómo comunicar errores y qué límites tienen los datos y las alertas.",
+);
 
 const sections = [
   {

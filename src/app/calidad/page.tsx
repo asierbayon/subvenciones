@@ -2,8 +2,13 @@ import Link from "@/components/result-link";
 import { PageIntro,SetupNeeded } from "@/components/setup-needed";
 import { asNumber,getDb,guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Calidad de los datos" };
+export const metadata = pageMetadata(
+  "/calidad",
+  "Calidad de los datos de subvenciones",
+  "Revisa registros con datos coincidentes, diferencias entre versiones de una concesión y nombres de organismos que comparten varias administraciones.",
+);
 
 const dateTime=(value:string)=>{const date=new Date(value);return Number.isNaN(date.valueOf())?value:`${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(date)} UTC`;};
 const Page=async()=>{

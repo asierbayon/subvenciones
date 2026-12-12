@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { AnalyticsChoice } from "@/components/analytics";
 import { Contact, LegalPage, Operator } from "@/components/legal-page";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Privacidad y cookies",
-  description: "Datos públicos, navegación, opciones de analítica y derechos de protección de datos en PagasTú.es.",
-};
+export const metadata = pageMetadata(
+  "/privacidad",
+  "Privacidad y cookies",
+  "Datos públicos, navegación, opciones de analítica y derechos de protección de datos en PagasTú.es.",
+);
 
 const sections = [
   {

@@ -4,8 +4,13 @@ import { ArchiveSearch } from "@/components/archive-search";
 import { TerritoryBanner } from "@/components/territory-search";
 import { Categories } from "@/components/categories";
 import { PageIntro } from "@/components/setup-needed";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Explorar" };
+export const metadata = pageMetadata(
+  "/explorar",
+  "Buscador de subvenciones públicas en España",
+  "Busca ayudas por entidad, organismo, NIF o código BDNS. Explora las convocatorias y las concesiones de tu municipio, provincia o comunidad autónoma.",
+);
 
 const Page = () => (
   <>
