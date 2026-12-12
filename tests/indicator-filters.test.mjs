@@ -25,6 +25,7 @@ const hooks = registerHooks({
 const { getDb } = await import("@/lib/db");
 const { parseAlertFilters, listCalendario, listDirecta, listFraccionamiento, listOutliers, listRedondo, listBenford } = await import("../src/lib/alerts.ts");
 const { listContratos } = await import("../src/lib/contratos.ts");
+const { listSociedades, referenceGrant } = await import("../src/lib/registro.ts");
 hooks.deregister();
 
 test("indicator links retain the normalized agency, grant instrument and time window", () => {
@@ -136,6 +137,45 @@ test("statistical views count only flagged rows under shared filters and keep gr
   assert.deepEqual((await listBenford(filters)).counts, grants.counts);
   assert.equal((await listBenford(parseAlertFilters({}))).rows[0].mad, 0.05);
   assert.equal((await listOutliers(parseAlertFilters({ organismo: "%" }))).total, 0);
+});
+
+test("society counts follow shared filters and count project exclusions for the active rule", async () => {
+  const db = await getDb();
+  db.exec(`
+    CREATE TABLE alert_borme_sociedad (id, regla, organismo, organismo_norm, ccaa, anio INTEGER, importe, motivo, peso);
+    INSERT INTO alert_borme_sociedad VALUES
+      (1,'importe_capital','Ávila','AVILA','CyL',2020,90,'',1),
+      (2,'importe_capital','Ávila','AVILA','CyL',2020,120,'',0.25),
+      (3,'nueva_capital','Ávila','AVILA','CyL',2020,70,'',1),
+      (4,'nueva_capital','Ávila','AVILA','CyL',2020,80,'La convocatoria es de IDAE o de incentivos regionales:',1),
+      (5,'disuelta_pronto','Otro','OTRO','Sur',2021,100,'',1);
+    CREATE TABLE alert_borme_sociedad_item (alert_id, concesion_id, fecha, importe, codigo_bdns, titulo);
+  `);
+  const filters = parseAlertFilters({ organismo: "ávil", ccaa: "CyL", anio: "2020", tipo: "importe_capital", page: "999" });
+  const result = await listSociedades(filters);
+  assert.deepEqual(result.counts, { todos: 2, importe_capital: 1, nueva_capital: 1 });
+  assert.equal(result.vehicles, 1);
+  assert.equal(result.total, 1);
+  const all = await listSociedades(filters, true);
+  assert.equal(all.counts.todos, 4);
+  assert.deepEqual(all.alerts.map(row => row.id), [2, 1]);
+  assert.equal((await listSociedades(parseAlertFilters({}))).vehicles, 2);
+  assert.equal((await listSociedades({ ...filters, tipo: "disuelta_pronto" })).total, 0);
+  db.exec("ALTER TABLE alert_borme_sociedad DROP COLUMN peso");
+  assert.equal((await listSociedades(filters)).total, 2);
+});
+
+test("each society rule links the grant matching its interval and amount, never a group total", () => {
+  const items = [
+    { fecha: "2020-01-03", importe: 20000 }, { fecha: "2020-01-03", importe: 50000 },
+    { fecha: "2020-01-04", importe: 20000 },
+  ];
+  const row = { items, fechaConstitucion: "2020-01-01", fechaDisolucion: "2020-01-06", dias: 2 };
+  assert.equal(referenceGrant({ ...row, regla: "nueva_capital" }), items[1]);
+  assert.equal(referenceGrant({ ...row, regla: "nueva_disuelta" }), items[1]);
+  assert.equal(referenceGrant({ ...row, regla: "disuelta_pronto" }), items[2]);
+  assert.equal(referenceGrant({ ...row, regla: "importe_capital", capital: 1000, ratio: 20 }), items[0]);
+  assert.equal(referenceGrant({ ...row, regla: "importe_capital", capital: 1000, ratio: 90 }), undefined);
 });
 
 test("punctuation-only searches match no issuers and linked contract evidence is redacted", async (t) => {

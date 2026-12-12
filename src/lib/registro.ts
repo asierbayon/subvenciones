@@ -104,43 +104,63 @@ export type SociedadAlert = {
   items: SociedadItem[];
 };
 
-const withPeso = (where: string, includeVehicles: boolean) => {
-  if (includeVehicles) {
-    return where;
+const standardSocieties = "peso >= 1 AND motivo NOT LIKE '%La convocatoria es de IDAE o de incentivos regionales:%'";
+
+// Match the grant cited by pipeline/borme.py. Items are sorted by date and ID.
+export function referenceGrant(alert: SociedadAlert) {
+  const { regla, dias, fechaConstitucion, fechaDisolucion, capital, ratio } = alert;
+  const closing = regla === "disuelta_pronto";
+  const candidates = alert.items.filter(item => {
+    if (dias === null) return true;
+    const span = closing
+      ? Date.parse(fechaDisolucion) - Date.parse(item.fecha)
+      : Date.parse(item.fecha) - Date.parse(fechaConstitucion);
+    return span === dias * 86_400_000;
+  });
+  if (regla === "importe_capital") {
+    if (!ratio || !capital) return undefined;
+    return candidates.find(item => Math.abs(item.importe - capital * ratio) < 0.005);
   }
-  const condition = "peso >= 1 AND motivo NOT LIKE '%La convocatoria es de IDAE o de incentivos regionales:%'";
-  return where ? `${where} AND ${condition}` : `WHERE ${condition}`;
-};
+  if (closing) return dias === null ? undefined : candidates[0];
+  return candidates.reduce<SociedadItem | undefined>((best, item) =>
+    !best || item.importe > best.importe ? item : best, undefined);
+}
 
 export const listSociedades = async (filters: AlertFilters, includeVehicles = false) => {
   const db = await getDb();
+  const scope = whereOf({ ...filters, tipo: "" }, "regla");
   const base = whereOf(filters, "regla");
-  const run = (where: string) => {
-    const total = asNumber(
-      (db.prepare(`SELECT COUNT(*) AS n FROM alert_borme_sociedad ${where}`).get(...base.params) as { n: number }).n,
-    );
-    const rows = db
-      .prepare(
-        `SELECT * FROM alert_borme_sociedad ${where} ORDER BY importe DESC, id DESC LIMIT ? OFFSET ?`,
-      )
-      .all(...base.params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
-    return { total, rows };
-  };
-  let total = 0;
-  let rows: Record<string, SQLOutputValue>[] = [];
-  try {
-    const loaded = run(withPeso(base.where, includeVehicles));
-    total = loaded.total;
-    rows = loaded.rows;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (!message.includes("no such column")) {
-      throw error;
+  const run = (standard: string) => {
+    const grouped = db.prepare(
+      `SELECT regla, COUNT(*) AS n, COUNT(*) FILTER (WHERE ${standard}) AS regular
+       FROM alert_borme_sociedad ${scope.where} GROUP BY regla`,
+    ).all(...scope.params);
+    const counts: Record<string, number> = { todos: 0 };
+    let vehicles = 0;
+    for (const group of grouped) {
+      const rule = asString(group.regla);
+      const count = asNumber(includeVehicles ? group.n : group.regular);
+      counts[rule] = count;
+      counts.todos += count;
+      if (!filters.tipo || filters.tipo === rule) vehicles += asNumber(group.n) - asNumber(group.regular);
     }
-    const loaded = run(base.where);
-    total = loaded.total;
-    rows = loaded.rows;
+    const total = counts[filters.tipo || "todos"] ?? 0;
+    const where = includeVehicles ? base.where : `${base.where} ${base.where ? "AND" : "WHERE"} ${standard}`;
+    const rows = db.prepare(
+      `SELECT * FROM alert_borme_sociedad ${where} ORDER BY importe DESC, id DESC LIMIT ? OFFSET ?`,
+    ).all(...base.params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE));
+    return { total, rows, counts, vehicles };
+  };
+  let loaded;
+  try {
+    loaded = run(standardSocieties);
+  } catch (error) {
+    // Older snapshots lack the project-company classification.
+    if (!(error instanceof Error) || !error.message.includes("no such column: peso")) throw error;
+    loaded = run("1");
   }
+  const { rows, total, counts, vehicles } = loaded;
+
   const ids = rows.map((row) => asNumber(row.id));
   const itemsByAlert = new Map<number, SociedadItem[]>();
   if (ids.length > 0) {
@@ -194,7 +214,7 @@ export const listSociedades = async (filters: AlertFilters, includeVehicles = fa
       )
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, total, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
+  return { alerts, total, counts, vehicles, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
 };
 
 export type VinculoMiembro = {
@@ -305,7 +325,7 @@ export const countBormeAlerts = async () => {
   let sociedad = 0;
   try {
     sociedad = asNumber(
-      (db.prepare("SELECT COUNT(*) AS n FROM alert_borme_sociedad WHERE peso >= 1 AND motivo NOT LIKE '%La convocatoria es de IDAE o de incentivos regionales:%'").get() as { n: number }).n,
+      (db.prepare(`SELECT COUNT(*) AS n FROM alert_borme_sociedad WHERE ${standardSocieties}`).get() as { n: number }).n,
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
