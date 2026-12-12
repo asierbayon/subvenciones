@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import math
 import re
 import sqlite3
 import sys
@@ -341,9 +342,10 @@ def parse_amount(value: str) -> float | None:
     elif "," in text:
         text = text.replace(",", ".")
     try:
-        return float(text)
+        amount = float(text)
     except ValueError:
         return None
+    return amount if math.isfinite(amount) else None
 
 
 def clean_instrumento(value: str) -> str:

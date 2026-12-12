@@ -383,7 +383,7 @@ def parse_amount(value: str) -> float | None:
         number = float(text)
     except ValueError:
         return None
-    if number < 0:
+    if not math.isfinite(number) or number < 0:
         return None
     return number
 
