@@ -1,3 +1,4 @@
+import { redactPersonalIdentifiers } from "@/lib/redact-identifiers";
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asString, getDb } from "@/lib/db";
 import { fold } from "@/lib/utils";
@@ -472,33 +473,66 @@ export const listDirecta = async (filters: AlertFilters) => {
     clauses.push("organismo_norm LIKE ?");
     params.push(alertAuthorityPrefix(filters.organismo));
   }
+  // A grant may match both phrases. Rank each term independently so every
+  // percentage has a single, unambiguous denominator.
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_directa ${where}`).get(...params) as { n: number }).n);
-  const rows = db
-    .prepare(`SELECT * FROM alert_directa ${where} ORDER BY cuota DESC, n_directa DESC, id DESC LIMIT ? OFFSET ?`)
-    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
-  const ccaa = (db.prepare("SELECT DISTINCT ccaa FROM alert_directa ORDER BY ccaa").all() as { ccaa: string }[]).map(
-    (row) => row.ccaa,
-  );
-  const organismos = (
-    db.prepare("SELECT organismo FROM alert_directa GROUP BY organismo ORDER BY MAX(cuota) DESC LIMIT 300").all() as {
-      organismo: string;
-    }[]
-  ).map((row) => row.organismo);
+  const counts = db.prepare(`
+    SELECT COUNT(*) FILTER (WHERE n_directa > 0) AS directa,
+           COUNT(*) FILTER (WHERE n_nominativa > 0) AS nominativa
+    FROM alert_directa ${where}
+  `).get(...params)!;
+  const tipo = filters.tipo === "nominativa" || (!filters.tipo && !counts.directa && counts.nominativa)
+    ? "nominativa" : "directa";
+  const metric = tipo === "directa" ? "n_directa" : "n_nominativa";
+  const total = asNumber(counts[tipo]);
+  const rows = db.prepare(`
+    SELECT id, organismo, organismo_norm, ccaa, n, ${metric} AS matches
+    FROM alert_directa ${where} ${where ? "AND" : "WHERE"} ${metric} > 0
+    ORDER BY ${metric} DESC, n ASC, id DESC LIMIT ? OFFSET ?
+  `).all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE));
+
+  // Mirror build_directa's title test. Start with the issuer index and verify
+  // that the example actually has a grant from the selected issuer.
+  const titleMatch = tipo === "nominativa" ? "UPPER(cv.titulo) LIKE '%NOMINATIV%'" : `(
+    UPPER(cv.titulo) LIKE '%CONCESION DIRECTA%' OR UPPER(cv.titulo) LIKE '%CONCESIÓN DIRECTA%'
+    OR UPPER(cv.titulo) LIKE '%CONCESSIO DIRECTA%' OR UPPER(cv.titulo) LIKE '%CONCESSIÓ DIRECTA%'
+  )`;
+  const example = db.prepare(`
+    SELECT cv.codigo_bdns, cv.titulo
+    FROM lut_organismo o CROSS JOIN convocatoria cv ON cv.organismo_id = o.id
+    WHERE o.organismo_norm = ? AND cv.codigo_bdns != '' AND ${titleMatch}
+      AND EXISTS (
+        SELECT 1 FROM concesion c
+        WHERE c.id_convocatoria = cv.id AND c.organismo_id = o.id
+          AND c.instrumento_id = (SELECT id FROM lut_instrumento WHERE slug = 'subvencion')
+      )
+    LIMIT 1
+  `);
+  const ccaa = db.prepare("SELECT DISTINCT ccaa FROM alert_directa ORDER BY ccaa").all().map((row) => asString(row.ccaa));
+  const organismos = db.prepare(`
+    SELECT organismo FROM alert_directa WHERE ${metric} > 0 ORDER BY ${metric} DESC, id DESC LIMIT 300
+  `).all().map((row) => asString(row.organismo));
   return {
+    tipo,
     total,
+    counts: { directa: asNumber(counts.directa), nominativa: asNumber(counts.nominativa) },
     pageSize: ALERT_PAGE_SIZE,
     ccaa,
     organismos,
-    rows: rows.map((row) => ({
-      id: asNumber(row.id),
-      organismo: asString(row.organismo),
-      ccaa: asString(row.ccaa),
-      n: asNumber(row.n),
-      nDirecta: asNumber(row.n_directa),
-      nNominativa: asNumber(row.n_nominativa),
-      cuota: asNumber(row.cuota),
-    })),
+    rows: rows.map((row) => {
+      const call = example.get(row.organismo_norm);
+      return {
+        id: asNumber(row.id),
+        organismo: asString(row.organismo),
+        ccaa: asString(row.ccaa),
+        n: asNumber(row.n),
+        matches: asNumber(row.matches),
+        example: call ? {
+          code: asString(call.codigo_bdns),
+          title: redactPersonalIdentifiers(asString(call.titulo)),
+        } : null,
+      };
+    }),
   };
 };
 

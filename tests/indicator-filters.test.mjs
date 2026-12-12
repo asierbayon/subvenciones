@@ -23,7 +23,7 @@ const hooks = registerHooks({
   },
 });
 const { getDb } = await import("@/lib/db");
-const { parseAlertFilters } = await import("../src/lib/alerts.ts");
+const { parseAlertFilters, listCalendario, listDirecta } = await import("../src/lib/alerts.ts");
 const { listContratos } = await import("../src/lib/contratos.ts");
 hooks.deregister();
 
@@ -38,6 +38,55 @@ test("indicator links retain the normalized agency, grant instrument and time wi
   assert.equal(calendar.get("desde"), "2019-12-08");
   assert.equal(calendar.get("hasta"), "2020-01-21");
   assert.equal(query({ ...row, anio: 0 }).has("desde"), false);
+});
+
+test("calendar counts each comparison separately and preserves year and issuer filters", async () => {
+  const db = await getDb();
+  db.exec(`
+    CREATE TABLE alert_calendario (id, tipo, organismo, organismo_norm, ccaa, anio INTEGER, etiqueta, motivo,
+      fecha_inicio, fecha_fin, n, importe, referencia);
+    INSERT INTO alert_calendario VALUES
+      (1,'elecciones','Ávila','AVILA','CyL',2019,'elecciones','','2019-04-11','2019-05-25',12,400,0),
+      (2,'reemplazo','Ávila','AVILA','CyL',2021,'relevo','','2021-01-01','2021-12-31',100,0,0.1),
+      (3,'diciembre','Otro','OTRO','CyL',2021,'diciembre','','2021-12-01','2021-12-31',88,400,2.2);
+  `);
+  const all = await listCalendario(parseAlertFilters({}));
+  assert.deepEqual(all.rows.map(row => row.id), [1]);
+  assert.equal(all.counts.get("diciembre"), 1);
+  const selected = await listCalendario(parseAlertFilters({ anio: "2021", organismo: "ávila" }));
+  assert.equal(selected.tipo, "reemplazo");
+  assert.equal(selected.counts.size, 1);
+  const empty = await listCalendario(parseAlertFilters({ anio: "2021", tipo: "elecciones" }));
+  assert.equal(empty.total, 0);
+  assert.equal(empty.counts.get("reemplazo"), 1);
+});
+
+test("title matches use separate counts and examples backed by a grant from that issuer", async () => {
+  const db = await getDb();
+  db.exec(`
+    CREATE TABLE alert_directa (id, organismo, organismo_norm, ccaa, n, n_directa, n_nominativa);
+    INSERT INTO alert_directa VALUES (1,'Ávila','AVILA','CyL',116,77,77),(2,'Otro','OTRO','Sur',21,0,20);
+    CREATE TABLE lut_organismo (id, organismo_norm);
+    INSERT INTO lut_organismo VALUES (1,'AVILA'),(2,'OTRO');
+    CREATE TABLE lut_instrumento (id, slug);
+    INSERT INTO lut_instrumento VALUES (1,'subvencion'),(2,'garantia');
+    CREATE TABLE convocatoria (id, organismo_id, codigo_bdns, titulo);
+    INSERT INTO convocatoria VALUES (1,1,'101','CONCESIÓN DIRECTA'),(2,1,'102','CONCESIÓN DIRECTA'),
+      (3,1,'103','CONCESSIÓ DIRECTA NOMINATIVA 12345678Z');
+    CREATE TABLE concesion (id_convocatoria,organismo_id,instrumento_id);
+    INSERT INTO concesion VALUES (1,1,2),(2,2,1),(3,1,1);
+  `);
+  const first = await listDirecta(parseAlertFilters({}));
+  assert.deepEqual(first.counts, { directa: 1, nominativa: 2 });
+  assert.equal(first.rows[0].matches, 77);
+  assert.equal(first.rows[0].example.code, "103");
+  assert.doesNotMatch(first.rows[0].example.title, /12345678/);
+  const other = await listDirecta(parseAlertFilters({ tipo: "nominativa" }));
+  assert.deepEqual(other.rows.map(row => row.matches), [77, 20]);
+  assert.equal(other.rows[1].example, null);
+  const filtered = await listDirecta(parseAlertFilters({ ccaa: "Sur" }));
+  assert.equal(filtered.tipo, "nominativa");
+  assert.equal(filtered.total, 1);
 });
 
 test("punctuation-only searches match no issuers and linked contract evidence is redacted", async (t) => {
