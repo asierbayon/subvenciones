@@ -1,6 +1,6 @@
 import { RelatedFinding } from "@/components/finding-links";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { DataView, type Column } from "@/components/data-view";

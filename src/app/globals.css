@@ -412,3 +412,15 @@
     animation: loading-stamp 1.4s ease-in-out infinite;
   }
 }
+
+@keyframes result-progress {
+  from { transform: scaleX(.08); }
+  to { transform: scaleX(.94); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .result-progress {
+    transform: scaleX(0);
+    animation: result-progress 3s cubic-bezier(.12,.75,.15,1) .15s forwards;
+  }
+}

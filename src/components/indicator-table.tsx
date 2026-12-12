@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { indicatorGrantHref } from "@/lib/indicators";
 import { alertLinkClass } from "@/components/alert-ui";
 

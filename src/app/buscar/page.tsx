@@ -1,5 +1,5 @@
 import { ArchiveSearch } from "@/components/archive-search";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";
 import { formatDate, formatEuro } from "@/lib/format";

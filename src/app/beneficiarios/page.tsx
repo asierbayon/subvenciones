@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { DataView, type Column } from "@/components/data-view";
 import { FilterForm } from "@/components/filter-form";
 import { PaginationBar } from "@/components/pagination-bar";

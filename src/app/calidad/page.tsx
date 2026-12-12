@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { PageIntro,SetupNeeded } from "@/components/setup-needed";
 import { asNumber,getDb,guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";

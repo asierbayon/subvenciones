@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { CalendarDays, Landmark, ScrollText } from "lucide-react";
 import { ExternalLink } from "@/components/facts";
 import type { DiscoveryLead, getDiscoveryForCase } from "@/lib/discovery";

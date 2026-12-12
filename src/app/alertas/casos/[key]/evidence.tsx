@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { CalendarDays, ChartNoAxesColumn, Files, Landmark, Library, Search } from "lucide-react";
 import { ExternalLink } from "@/components/facts";
 import type { getCase } from "@/lib/cases";

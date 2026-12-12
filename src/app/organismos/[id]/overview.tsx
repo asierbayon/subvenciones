@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { ArrowDown, ArrowLeft, ArrowUpRight, CalendarDays, Landmark } from "lucide-react";
 import { CopyLink } from "@/components/copy-link";
 import type { getAuthority } from "@/lib/authority";

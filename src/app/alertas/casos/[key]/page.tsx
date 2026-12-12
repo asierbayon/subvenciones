@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { notFound } from "next/navigation";
 import { SetupNeeded } from "@/components/setup-needed";
 import { AlertBanner } from "@/components/alert-banner";

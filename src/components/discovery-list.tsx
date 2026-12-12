@@ -1,7 +1,7 @@
 import { ResultsPagination } from "@/components/pagination-bar";
 import { EmptyState } from "@/components/setup-needed";
 import { investigationHref } from "@/lib/case-labels";
-import Link from 'next/link';
+import Link from '@/components/result-link';
 import { ArrowRight, Building2, Landmark, PieChart } from 'lucide-react';
 import type { DiscoveryFilters, DiscoveryLead } from '@/lib/discovery';
 import { formatEuro,formatNumber } from '@/lib/format';

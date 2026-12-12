@@ -1,5 +1,5 @@
 import { ArrowUpRight, Building2, Landmark } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";

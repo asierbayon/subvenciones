@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { EmptyState } from "@/components/setup-needed";
 import { toQuery, type Filters } from "@/lib/params";
 import { cn } from "@/lib/utils";

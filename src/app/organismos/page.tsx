@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { ArrowRight, ArrowDownWideNarrow, Search, X } from "lucide-react";
 import { CopyLink } from "@/components/copy-link";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";

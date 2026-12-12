@@ -1,6 +1,6 @@
 import { formatCompactEuro, formatDate, formatEuro, formatNumber, shorten } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import Link from "next/link";
+import Link from "@/components/result-link";
 
 type Point = { label: string; n: number; importe: number; slug?: string; title?: string };
 type YearPoint = { anio: number; n: number; importe: number };

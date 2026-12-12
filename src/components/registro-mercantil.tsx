@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "@/components/facts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";

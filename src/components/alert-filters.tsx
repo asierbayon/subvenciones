@@ -1,5 +1,5 @@
 import { resultPage } from "@/lib/page-number";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { AlertTabs } from "@/components/alert-ui";
 import { CleanGetForm } from "@/components/clean-get-form";

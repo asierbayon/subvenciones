@@ -1,6 +1,6 @@
 import { ResultsPagination } from "@/components/pagination-bar";
 import { EmptyState } from "@/components/setup-needed";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { FAMILY_LABELS, investigationHref } from "@/lib/case-labels";
 import type { CaseRecord } from "@/lib/cases";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";

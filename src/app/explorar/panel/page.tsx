@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { DataTable, HorizontalBars, YearChart, YearTable } from "@/components/dashboard-charts";
 import { Kpi } from "@/components/facts";
 import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";

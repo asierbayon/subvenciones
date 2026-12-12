@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { ChevronDown, FileText, type LucideIcon } from "lucide-react";
 import { formatDate, formatEuroExact, formatNumber } from "@/lib/format";
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { ArrowRight } from "lucide-react";
 import { territoryPath } from "@/components/territory-search";
 import { formatCompactEuro, formatNumber } from "@/lib/format";

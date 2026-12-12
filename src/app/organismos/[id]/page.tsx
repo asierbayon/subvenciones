@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { InstrumentBadge } from "@/components/instrument-badge";

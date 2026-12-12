@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { StatusScreen } from "@/components/status-screen";
 import { EmptyState, PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { guard } from "@/lib/db";

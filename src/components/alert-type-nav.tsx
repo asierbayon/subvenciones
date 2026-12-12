@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ChevronDown, BookOpen, ScanSearch } from "lucide-react";
 

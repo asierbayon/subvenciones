@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/setup-needed";
 import { ArrowRight, CalendarDays, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { listBeneficiaryCases, type CaseRecord } from "@/lib/cases";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 

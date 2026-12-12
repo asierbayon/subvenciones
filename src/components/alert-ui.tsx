@@ -1,5 +1,5 @@
 import { pageOffset } from "@/lib/page-number";
-import Link from "next/link";
+import Link from "@/components/result-link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { ExternalLink } from "@/components/facts";
 import { Badge } from "@/components/ui/badge";
