@@ -25,16 +25,17 @@ export const AlertBanner = ({ children, title = "Una pista exige comprobación" 
 );
 
 type IndicatorIntroProps = {
+  title?: string;
   id: Indicator;
   children: React.ReactNode;
   note: string;
   methodology: MethodologyItem[];
 };
 
-export const IndicatorIntro = ({ id, children, note, methodology }: IndicatorIntroProps) => (
+export const IndicatorIntro = ({ id, title, children, note, methodology }: IndicatorIntroProps) => (
   <header className="mb-5">
     <h1 className="max-w-5xl text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] font-[850] tracking-[-.05em] text-balance">
-      {indicators[id].question}
+      {title ?? indicators[id].question}
     </h1>
     <p className="mt-3 max-w-4xl leading-relaxed text-pretty sm:text-lg">{children}</p>
     <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm leading-relaxed">

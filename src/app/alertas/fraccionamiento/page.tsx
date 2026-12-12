@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
+import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
@@ -12,18 +13,24 @@ import {
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { listFraccionamiento, parseAlertFilters, type AlertSearch } from "@/lib/alerts";
-import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { formatDate, formatEuro, formatEuroExact, formatNumber } from "@/lib/format";
 
 export const metadata = { title: "Patrones de importes" };
 
+const TIPOS = [
+  { value: "banda", label: "Cada ayuda por separado" },
+  { value: "suma", label: "La suma de las ayudas" },
+];
+
 const METHODOLOGY: MethodologyItem[] = [
-  { label: "Referencia numérica", text: "Importes de 180.000–200.000 € en 90 días, o sumas de 190.000–200.000 € en 180 días. Son bandas exploratorias, no un límite legal acreditado." },
-  { label: "Alcance", text: "Se agrupan concesiones de la misma convocatoria y organismo. Las tablas antiguas pueden excluir entidades públicas, universidades o grupos numerosos; hay que reconstruirlas para ampliar la cobertura." },
-  { label: "Límites", text: "Sin conocer el régimen de la convocatoria y las reglas de acumulación no se puede concluir que sea de minimis ni que exista fraccionamiento." },
+  { label: "Cada ayuda", text: "Al menos dos ayudas de 180.000 € o más, cada una por debajo de 200.000 €, en un máximo de 90 días." },
+  { label: "La suma", text: "Al menos dos ayudas de 50.000 € o más en un máximo de 180 días. Juntas alcanzan 190.000 € sin llegar a 200.000 €." },
+  { label: "Qué revisar", text: "Consulta la convocatoria y el objeto de cada concesión. Un mismo beneficiario puede tener varios proyectos." },
 ];
 
 const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);
+  if (!TIPOS.some(item => item.value === filters.tipo)) filters.tipo = "";
   const loaded = await guard(async () => {
     try {
       return await listFraccionamiento(filters);
@@ -57,11 +64,18 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
       <IndicatorIntro
         id="fraccionamiento"
         methodology={METHODOLOGY}
-        note="Usamos esa cifra para comparar importes. Por sí sola no demuestra que se haya dividido una ayuda."
+        note="Los 200.000 € son una referencia para comparar. La proximidad a esa cifra no demuestra que se haya dividido una ayuda."
       >
-        Un mismo beneficiario recibe varias ayudas de una convocatoria. Cada ayuda o la suma de varias se acerca a 200.000 €.
+        Cada grupo reúne ayudas de la misma convocatoria para un solo beneficiario.{" "}
+        {filters.tipo === "suma" ? "Juntas suman entre 190.000 € y menos de 200.000 €."
+          : filters.tipo === "banda" ? "Cada ayuda alcanza los 180.000 € sin llegar a 200.000 €."
+            : "En unos grupos se acerca a 200.000 € cada ayuda. En otros, se acerca la suma."}
       </IndicatorIntro>
+      <AlertViews action="/alertas/fraccionamiento" label="Qué se acerca a 200.000 €" filters={filters} tipos={TIPOS} />
       <AlertFilterForm
+        key={filters.tipo}
+        hiddenFields={{ tipo: filters.tipo }}
+        clearHref={filters.tipo ? `/alertas/fraccionamiento?tipo=${filters.tipo}` : undefined}
         action="/alertas/fraccionamiento"
         filters={filters}
         ccaa={loaded.ccaa}
@@ -83,12 +97,13 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
           {loaded.alerts.map((alert) => {
             const sameDay = alert.fechaInicio === alert.fechaFin;
             const sum = alert.regla === "suma";
-            const average = alert.importeSuma / alert.n;
+            const call = alert.items[0]?.codigoBdns;
 
             return (
               <li key={alert.id}>
                 <AlertCard
                   tone="terra"
+                  badges={<Badge tone="terra">{sum ? "La suma se acerca a 200.000 €" : "Cada ayuda se acerca a 200.000 €"}</Badge>}
                   title={
                     alert.beneficiarioId ? (
                       <Link href={`/beneficiarios/${alert.beneficiarioId}`} className={alertLinkClass}>
@@ -103,12 +118,13 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
                       items={[alert.organismo, alert.ccaa, <span key="nif" className="font-mono">{alert.nif}</span>]}
                     />
                   }
-                  metric={formatEuro(sum ? alert.importeSuma : average)}
-                  metricLabel={sum ? "Suma de las ayudas" : "Media por ayuda"}
+                  metric={formatEuroExact(alert.importeSuma)}
+                  metricLabel={`Total de las ${formatNumber(alert.n)} ayudas`}
                   footer={
                     <>
+                      {call && <Link href={`/convocatorias/${encodeURIComponent(call)}`} prefetch={false} className={`text-sm ${alertLinkClass}`}>Ver convocatoria {call}</Link>}
                       {alert.items.length > 0 ? (
-                        <AlertDisclosure label="Ver ayudas" count={alert.items.length}>
+                        <AlertDisclosure label="Ver fechas y expedientes" count={alert.items.length}>
                           <AlertEvidenceList
                             items={alert.items.map((item) => ({
                               key: String(item.concesionId),
@@ -130,12 +146,19 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
                   }
                 >
                   <p className="text-sm leading-relaxed">
-                    <strong>{formatNumber(alert.n)} ayudas</strong>{" "}
-                    {sameDay ? `el ${formatDate(alert.fechaInicio)}` : `del ${formatDate(alert.fechaInicio)} al ${formatDate(alert.fechaFin)}`}.
-                    {" "}{sum
-                      ? `Juntas se acercan a ${formatEuro(alert.umbral)}.`
-                      : `Cada una se acerca a ${formatEuro(alert.umbral)}. En total suman ${formatEuro(alert.importeSuma)}.`}
+                    {sameDay ? `Concedidas el ${formatDate(alert.fechaInicio)}` : `Del ${formatDate(alert.fechaInicio)} al ${formatDate(alert.fechaFin)}`}
+                    {sum && ` · La suma queda a ${formatEuroExact(alert.umbral - alert.importeSuma)} de los ${formatEuro(alert.umbral)}.`}
                   </p>
+                  <ul aria-label="Importes individuales" className="mt-2 flex flex-wrap gap-2">
+                    {alert.items.slice(0, 10).map((item) => (
+                      <li key={item.concesionId}>
+                        <Link prefetch={false} className="inline-block rounded-md bg-subtle px-2 py-1.5 text-sm font-semibold text-accent tabular-nums hover:underline" href={`/concesiones/${item.concesionId}`}>
+                          {formatEuroExact(item.importe)}
+                        </Link>
+                      </li>
+                    ))}
+                    {alert.items.length > 10 && <li className="self-center text-sm">y {formatNumber(alert.items.length - 10)} más</li>}
+                  </ul>
                 </AlertCard>
               </li>
             );

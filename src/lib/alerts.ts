@@ -104,7 +104,7 @@ export const alertAuthorityPrefix = (value: string) => {
   return prefix ? `${prefix}%` : null;
 };
 
-const whereOf = (filters: AlertFilters) => {
+const fraccionWhere = (filters: AlertFilters) => {
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
   if (filters.ccaa) {
@@ -118,6 +118,10 @@ const whereOf = (filters: AlertFilters) => {
   if (filters.organismo) {
     clauses.push("organismo_norm LIKE ?");
     params.push(alertAuthorityPrefix(filters.organismo));
+  }
+  if (filters.tipo === "banda" || filters.tipo === "suma") {
+    clauses.push("regla = ?");
+    params.push(filters.tipo);
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   return { where, params };
@@ -538,7 +542,7 @@ export const listDirecta = async (filters: AlertFilters) => {
 
 export const listFraccionamiento = async (filters: AlertFilters) => {
   const db = await getDb();
-  const { where, params } = whereOf(filters);
+  const { where, params } = fraccionWhere(filters);
   const total = asNumber((db.prepare(`SELECT COUNT(*) AS n FROM alert_fraccion ${where}`).get(...params) as { n: number }).n);
   const rows = db
     .prepare(

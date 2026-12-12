@@ -4,6 +4,7 @@ import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/co
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
+  AlertFactStrip,
   AlertDisclosure,
   AlertMetaRow,
   AlertResultsBar,
@@ -35,7 +36,7 @@ const TABS = [
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Ayudas muy altas",
-    text: "Superan en 3,5 desviaciones el logaritmo del importe dentro de su organismo y tipo de beneficiario (grupos de al menos 40 ayudas).",
+    text: "En grupos de al menos 40 ayudas, el logaritmo del importe se aleja de la media al menos 3,5 desviaciones típicas por encima. Mostramos hasta 4.000 casos, empezando por los más alejados.",
   },
   {
     label: "Cifras redondas",
@@ -43,7 +44,7 @@ const METHODOLOGY: MethodologyItem[] = [
   },
   {
     label: "Primer dígito",
-    text: "Cuanto mayor es la desviación media absoluta (MAD), más se aleja el primer dígito de lo esperado. Incluimos valores superiores a 0,030 con al menos 500 ayudas desde 1 € y un máximo de al menos 100 veces el mínimo.",
+    text: "Para cada cifra calculamos la diferencia absoluta entre los dos porcentajes. La media debe superar los 3 puntos. Exigimos al menos 500 ayudas desde 1 € y un máximo de al menos 100 veces el mínimo.",
   },
 ];
 
@@ -79,14 +80,17 @@ const EstadisticaShell = ({
   <>
     <IndicatorIntro
       id="estadistica"
+      title={kind === "atipico" ? "¿Qué ayudas superan con mucho el importe habitual?"
+        : kind === "redondo" ? "¿Dónde se conceden más ayudas en múltiplos de 1.000 €?"
+          : "¿Con qué cifra empiezan los importes?"}
       methodology={METHODOLOGY}
-      note="Las tres comparaciones excluyen los NIF que empiezan por P, Q, S, R o G. Las cantidades fijas de algunos programas pueden explicar estas diferencias."
+      note="Las cuantías fijas de algunos programas pueden explicar estas diferencias. Se excluyen NIF que empiezan por P, Q, S, R o G."
     >
       {kind === "atipico"
-        ? "Estas ayudas son mucho más altas que las que suele dar el mismo organismo a beneficiarios del mismo tipo."
+        ? "Comparamos cada ayuda con la mediana de las que concede el mismo organismo al mismo tipo de beneficiario. La mitad de esas ayudas no supera la mediana."
         : kind === "redondo"
-          ? "Comparamos el porcentaje de ayudas en múltiplos de 1.000 € de cada organismo con el del conjunto."
-          : "Comparamos la frecuencia del primer dígito de los importes con la que predice la ley de Benford."}
+          ? "Contamos cuántas ayudas son de 1.000 €, 2.000 €, 3.000 € y así sucesivamente. En estos organismos su proporción supera en más de 20 puntos la del conjunto."
+          : "Por ejemplo, 1.200 € y 15.000 € empiezan por 1. La ley de Benford prevé que cerca del 30 % de los importes empiecen por 1 y el 5 % por 9. Medimos la diferencia media entre lo observado y lo previsto para las nueve cifras."}
     </IndicatorIntro>
     <AlertTabs
       label="Tipo de señal estadística"
@@ -199,19 +203,21 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
                   metricLabel={multipleLabel(row.importe, row.mediana)}
                   footer={
                     <div className="flex flex-wrap items-baseline justify-between gap-3 text-sm">
-                      <Link href={`/concesiones/${row.concesionId}`} className={alertLinkClass}>Ver ayuda</Link>
+                      <Link href={`/concesiones/${row.concesionId}`} className={alertLinkClass}>Ver concesión y convocatoria</Link>
                       <AlertDisclosure label="Ver cálculo">
                         <p className="max-w-xl text-muted">
-                          Usamos la mediana como importe habitual. La mitad de las ayudas del grupo no supera esa cifra.
+                          El múltiplo se calcula dividiendo el importe de esta ayuda por la mediana del grupo.
                           La desviación de esta ayuda es de {row.zeta.toLocaleString("es-ES", { maximumFractionDigits: 1 })} (z).
                         </p>
                       </AlertDisclosure>
                     </div>
                   }
                 >
-                  <p className="text-sm">
-                    El importe habitual entre las {formatNumber(row.nGrupo)} ayudas del grupo es de <strong>{formatEuro(row.mediana)}</strong>.
-                  </p>
+                  <AlertFactStrip columns={3} items={[
+                    { label: "Ayudas comparables", value: formatNumber(row.nGrupo) },
+                    { label: "Importe habitual", value: formatEuro(row.mediana), hint: "Mediana del grupo" },
+                    { label: "Diferencia con la mediana", value: formatEuro(row.importe - row.mediana), highlight: true },
+                  ]} />
                 </AlertCard>
               </li>
             ))}
@@ -243,12 +249,12 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
             minimum="1000"
             rows={data.rows}
             columns={[
-              { label: "Ayudas", render: row => formatNumber(row.n) },
+              { label: "Ayudas con cifra redonda", render: row => `${formatNumber(Math.round(row.cuota * row.n))} de ${formatNumber(row.n)}` },
               {
-                label: "Múltiplos de 1.000 €",
+                label: "Este organismo",
                 render: row => <InlinePercentBar ratio={row.cuota} label={`${(row.cuota * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %`} />,
               },
-              { label: "Media general", render: row => `${(row.cuotaGlobal * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %` },
+              { label: "Todos los organismos", render: row => `${(row.cuotaGlobal * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %` },
               { label: "Diferencia", render: row => `+${((row.cuota - row.cuotaGlobal) * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} puntos` },
             ]}
           />
@@ -279,7 +285,8 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
           rows={data.rows}
           columns={[
             { label: "Ayudas", render: row => formatNumber(row.n) },
-            { label: "Desviación media (MAD)", render: row => row.mad.toLocaleString("es-ES", { maximumFractionDigits: 4 }) },
+            { label: "Diferencia media por cifra", render: row => `${(row.mad * 100).toLocaleString("es-ES", { maximumFractionDigits: 2 })} puntos porcentuales` },
+            { label: "Referencia", render: () => "3 puntos" },
           ]}
         />
       )}

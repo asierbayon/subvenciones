@@ -1,6 +1,7 @@
 import { resultPage } from "@/lib/page-number";
 import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { AlertTabs } from "@/components/alert-ui";
 import { CleanGetForm } from "@/components/clean-get-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -18,6 +19,28 @@ type AlertFilterFormProps = {
   hiddenFields?: Record<string, string>;
   clearHref?: string;
 };
+
+export function AlertViews({ action, filters, tipos, label, extra, all = "Todos" }: {
+  action: string;
+  filters: AlertFilters;
+  tipos: { value: string; label: string }[];
+  label: string;
+  extra?: Record<string, string>;
+  all?: string;
+}) {
+  const options = [{ value: "", label: all }, ...tipos];
+  return (
+    <AlertTabs label={label} items={options.map(({ value, label }) => {
+      const params = new URLSearchParams(alertQuery(filters, { tipo: value, page: 1, pagina: 1 }));
+      for (const [key, val] of Object.entries(extra ?? {})) params.set(key, val);
+      return {
+        label,
+        active: filters.tipo === value,
+        href: params.size ? `${action}?${params}` : action,
+      };
+    })} />
+  );
+}
 
 const pagerButtonClass =
   "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-elev px-3 text-sm font-medium text-ink transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
