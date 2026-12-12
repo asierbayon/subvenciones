@@ -12,55 +12,70 @@ type PaginationBarProps = {
   anchor?: string;
 };
 
-const pagerButtonClass =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-elev px-3 text-sm font-medium text-ink transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
+export const PaginationBar = ({ path, filters, total, pageSize, defaultSort = "fecha", anchor = "" }: PaginationBarProps) => (
+  <ResultsPagination
+    page={filters.page}
+    total={total}
+    pageSize={pageSize}
+    href={(page) => `${path}${toQuery(filters, { page }, defaultSort)}${anchor}`}
+  />
+);
 
-const pagerDisabledClass =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-subtle/60 px-3 text-sm font-medium text-muted/60 cursor-not-allowed";
+type ResultsPaginationProps = {
+  label?: string;
+  page: number;
+  total: number;
+  pageSize: number;
+  href: (page: number) => string;
+};
 
-export const PaginationBar = ({ path, filters, total, pageSize, defaultSort = "fecha", anchor = "" }: PaginationBarProps) => {
+const buttonClass =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-sm font-medium sm:min-h-9 sm:px-3";
+
+function PageButton({ href, direction }: { href: string | null; direction: "previous" | "next" }) {
+  const previous = direction === "previous";
+  const content = (
+    <>
+      {previous && <ChevronLeft aria-hidden="true" size={15} />}
+      <span className="@max-[18rem]:sr-only">{previous ? "Anterior" : "Siguiente"}</span>
+      {!previous && <ChevronRight aria-hidden="true" size={15} />}
+    </>
+  );
+
+  return href ? (
+    <Link
+      href={href}
+      className={`${buttonClass} border-line-strong bg-elev text-ink transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40`}
+    >
+      {content}
+    </Link>
+  ) : (
+    <span aria-disabled="true" className={`${buttonClass} cursor-not-allowed border-line bg-subtle/60 text-muted/60`}>
+      {content}
+    </span>
+  );
+}
+
+export function ResultsPagination({ page, total, pageSize, href, label = "Paginación" }: ResultsPaginationProps) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const page = filters.page;
   const from = total === 0 || page > pages ? 0 : (page - 1) * pageSize + 1;
   const to = page > pages ? 0 : Math.min(total, page * pageSize);
-  const previousHref = page > 1 ? `${path}${toQuery(filters, { page: Math.min(page - 1, pages) }, defaultSort)}${anchor}` : null;
-  const nextHref = page < pages ? `${path}${toQuery(filters, { page: page + 1 }, defaultSort)}${anchor}` : null;
 
   return (
     <nav
-      aria-label="Paginación"
+      aria-label={label}
       className="mt-6 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="text-sm text-muted tabular-nums">
         Mostrando {formatNumber(from)}–{formatNumber(to)} de {formatNumber(total)}
       </p>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {previousHref ? (
-          <Link href={previousHref} className={pagerButtonClass}>
-            <ChevronLeft aria-hidden="true" size={15} />
-            Anterior
-          </Link>
-        ) : (
-          <span className={pagerDisabledClass} aria-disabled="true">
-            <ChevronLeft aria-hidden="true" size={15} />
-            Anterior
-          </span>
-        )}
-        <span className="px-2.5 text-sm font-medium text-muted tabular-nums">
-          {formatNumber(page)} / {formatNumber(pages)}
+      <div className="@container flex items-center justify-between gap-2 sm:min-w-80">
+        <PageButton direction="previous" href={page > 1 ? href(Math.min(page - 1, pages)) : null} />
+        <span className="text-sm font-medium whitespace-nowrap text-muted tabular-nums">
+          <span className="sr-only">Página </span>{formatNumber(page)} / {formatNumber(pages)}
         </span>
-        {nextHref ? (
-          <Link href={nextHref} className={pagerButtonClass}>
-            Siguiente
-            <ChevronRight aria-hidden="true" size={15} />
-          </Link>
-        ) : (
-          <span className={pagerDisabledClass} aria-disabled="true">
-            Siguiente
-            <ChevronRight aria-hidden="true" size={15} />
-          </span>
-        )}
+        <PageButton direction="next" href={page < pages ? href(page + 1) : null} />
       </div>
     </nav>
   );
-};
+}
