@@ -84,10 +84,9 @@ const ConcesionesPage = async ({ searchParams }: { searchParams: Promise<SearchP
 
   return (
     <>
-      <PageIntro eyebrow="Concesiones" title="A quién se le concedió">
+      <PageIntro eyebrow="Concesiones" title="¿A quién, cuánto y cuándo?">
         <p>
-          {formatNumber(loaded.page.total)} concesiones a personas jurídicas. Cada fila enlaza con su beneficiario y con
-          la convocatoria.
+          {formatNumber(loaded.page.total)} concesiones a personas jurídicas. Abre un importe para ver el detalle de la concesión. Que se conceda una ayuda no acredita que se haya pagado.
         </p>
       </PageIntro>
       <FilterForm

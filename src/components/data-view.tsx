@@ -39,11 +39,11 @@ export const DataView = <T,>({
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-xl border border-line bg-elev shadow-2xs md:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-ink bg-elev md:block">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-line bg-subtle">
+            <tr className="bg-ink">
               {columns.map((column) => {
                 const active = column.sortKey === filters.sort;
                 const nextDir = active && filters.dir === "asc" ? "desc" : "asc";
@@ -55,14 +55,14 @@ export const DataView = <T,>({
                     aria-sort={active ? (filters.dir === "asc" ? "ascending" : "descending") : "none"}
                     className={cn(
                       "px-4 py-3.5 text-[11px] font-bold tracking-wider uppercase",
-                      active ? "text-accent" : "text-muted",
+                      active ? "text-[#ff996c] dark:text-accent" : "text-paper",
                       align,
                     )}
                   >
                     {column.sortKey ? (
                       <Link
                         href={`${path}${toQuery(filters, { sort: column.sortKey, dir: nextDir, page: 1 }, defaultSort)}`}
-                        className="inline-flex items-center gap-1.5 uppercase transition-colors hover:text-accent"
+                        className="inline-flex items-center gap-1.5 uppercase transition-colors hover:underline hover:underline-offset-4"
                       >
                         {column.header}
                         {active && (filters.dir === "asc"

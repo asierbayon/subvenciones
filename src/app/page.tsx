@@ -1,69 +1,110 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChartNoAxesColumn, ScanSearch } from "lucide-react";
+import { ArrowRight, Banknote, ChartNoAxesColumn, Files, Megaphone, ScanSearch, UsersRound } from "lucide-react";
 import { Categories } from "@/components/categories";
 import { DiscoveryPreview } from "@/components/discovery-list";
 import { Button } from "@/components/ui/button";
 import { guard } from "@/lib/db";
 import { listDiscovery } from "@/lib/discovery";
+import { formatCompactEuro, formatDate, formatNumber } from "@/lib/format";
+import { getMeta, type Meta } from "@/lib/queries";
 
 const Hero = () => (
-  <section className="grid items-center gap-y-9 border-b border-line pb-8 md:grid-cols-[50%_50%] md:pb-12 lg:pt-2 lg:pb-14">
+  <section className="grid items-center gap-y-8 pb-8 md:grid-cols-[48%_52%] lg:pb-12">
     <div>
-      <p className="eyebrow max-[360px]:text-[10px]">Observatorio de subvenciones</p>
-      <h1 className="mt-5 text-[clamp(2.25rem,10.2vw,4.5rem)] leading-[1.03] font-[760] tracking-[-.065em] md:text-[clamp(2.6rem,5.4vw,4.55rem)]">
-        Sigue el rastro del <br />
-        <span className="text-accent">dinero <span className="relative inline-block">público
-          <svg className="absolute top-[95%] -left-[2%] w-[106%] fill-(--yellow)" viewBox="0 0 260 17" aria-hidden="true">
-            <path d="M1 12C57 1 178-5 258 7c3 1 1 3-4 3C179 6 84 10 9 17l3-2-10 1Z" />
+      <h1 className="slogan">
+        Ellos gastan.<br />
+        <span className="relative inline-block pt-[.15em] text-flame">
+          Pagas tú.
+          <svg className="absolute top-full -left-[1%] w-[102%] fill-ink" viewBox="0 0 400 21" aria-hidden="true">
+            <path d="M2 14C78 2 274 -4 391 6l-9 1 17 3-7 2C284 7 142 11 12 20l3-2-14-1 9-2Z" />
+            <path d="M98 18C186 9 308 5 390 12l-3 2c-100-4-182 0-289 4Z" />
           </svg>
-        </span>.</span>
+        </span>
       </h1>
-      <p className="mt-7 max-w-[32rem] text-[17px] text-balance leading-[1.55] text-muted md:pr-6 lg:text-[19px]">
-        Descubre quién recibe subvenciones en España, qué organismos las conceden y qué patrones se repiten.
+      <p className="mt-7 max-w-[29rem] text-[17px] leading-snug font-medium text-pretty sm:mt-9 md:pr-6 lg:pr-0 lg:text-[20px]">
+        Investiga quién reparte el dinero público, quién se lo lleva y cuánto nos cuesta la fiesta.
       </p>
-      <div className="mt-7 flex flex-wrap gap-3 lg:mt-8">
-        <Button asChild size="lg" className="group max-[370px]:w-full max-lg:px-3 max-lg:text-sm">
-          <Link href="/explorar">Explorar datos <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>
+      <div className="mt-6 flex flex-wrap gap-3 lg:mt-7 lg:gap-4">
+        <Button asChild size="lg" className="group">
+          <Link href="/explorar">Explorar datos <ArrowRight size={19} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>
         </Button>
-        <Button asChild size="lg" variant="outline" className="bg-transparent max-[370px]:w-full max-lg:px-3 max-lg:text-sm">
+        <Button asChild size="lg" variant="outline" className="bg-transparent">
           <Link href="/alertas"><ScanSearch size={19} aria-hidden="true" /> Investigaciones</Link>
         </Button>
       </div>
     </div>
     <Image
-      src="/rastro/congreso.webp"
+      src="/pagastu/fiesta.webp"
       width={1536}
       height={1024}
-      sizes="(min-width: 1280px) 608px, (min-width: 768px) 48vw, 95vw"
+      sizes="(min-width: 1280px) 632px, (min-width: 768px) 50vw, 95vw"
       preload
-      alt=""
+      alt="Un cerdo de traje y gorrito de fiesta sopla un matasuegras entre billetes de euro."
       className="hero-print mx-auto w-full max-w-lg mix-blend-multiply md:max-w-none"
     />
   </section>
 );
 
+const Figures = ({ meta }: { meta: Meta }) => {
+  const years = [meta.fechaMin, meta.fechaMax].map(date => date?.slice(0, 4));
+  const period = years.every(Boolean) ? [...new Set(years)].join("–") : "";
+  const figures = [
+    { icon: Banknote, value: formatCompactEuro(meta.importeSubvencion), label: "Subvenciones", href: "/explorar/panel" },
+    { icon: Files, value: formatNumber(meta.nConcesiones), label: "Concesiones", href: "/concesiones" },
+    { icon: UsersRound, value: formatNumber(meta.nBeneficiarios), label: "Beneficiarios", href: "/beneficiarios" },
+    { icon: Megaphone, value: formatNumber(meta.nConvocatorias), label: "Convocatorias", href: "/convocatorias" },
+  ];
+  return (
+    <nav aria-label="El archivo en cifras" className="figures">
+      {figures.map(({ icon: Icon, value, label, href }) => (
+        <Link key={href} href={href} className="group flex items-center justify-center gap-2 sm:gap-4">
+          <Icon className="size-6 shrink-0 text-flame transition-transform group-hover:-rotate-12 sm:size-9 lg:size-10" strokeWidth={1.8} aria-hidden="true" />
+          <span>
+            <strong className="block font-poster text-[clamp(1.4rem,3vw,2.4rem)] leading-tight font-normal group-hover:text-flame">{value}</strong>
+            <span className="mt-1 block font-mono text-[10px] font-semibold tracking-wider uppercase lg:text-xs">
+              {label}{href === "/explorar/panel" && <span className="max-lg:sr-only"> {period}</span>}
+            </span>
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
+};
+
 const Home = async () => {
-  const data = await guard(() => listDiscovery(1, { kind: "", q: "", sort: "relevance" }));
+  const [data, meta] = await Promise.all([
+    guard(() => listDiscovery(1, { kind: "", q: "", sort: "relevance" })),
+    guard(getMeta),
+  ]);
   const leads = data && data !== "missing" ? data.rows.slice(0, 3) : [];
 
   return (
     <>
       <Hero />
+      {meta !== "missing" && <Figures meta={meta} />}
       <section className="pt-8 lg:pt-10" aria-labelledby="datos">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="datos" className="section-title">Explora por categoría</h2>
+          <h2 id="datos" className="section-title">La cuenta, por favor.</h2>
           <Link href="/explorar/panel" className="section-link">
-            <ChartNoAxesColumn size={18} strokeWidth={2.5} aria-hidden="true" /> Panel de cifras <ArrowRight size={17} aria-hidden="true" />
+            <ChartNoAxesColumn size={18} strokeWidth={2.5} aria-hidden="true" /> Ver panel de cifras <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
         <Categories />
+        {meta !== "missing" && (
+          <p className="mt-4 text-sm leading-relaxed text-muted">
+            El importe suma subvenciones dinerarias concedidas a entidades{meta.fechaMin && meta.fechaMax && (
+              <> entre el {formatDate(meta.fechaMin)} y el {formatDate(meta.fechaMax)}</>
+            )}. No incluye avales ni acredita pagos.
+            Los recuentos abarcan todo el archivo. <Link href="/fuentes" className="underline underline-offset-4 hover:text-accent">Ver fuentes y cobertura</Link>
+          </p>
+        )}
       </section>
       <section className="mt-12 border-t border-line pt-9" aria-labelledby="destacadas">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="destacadas" className="section-title">{leads.length ? "Pistas destacadas" : "Pistas para investigar"}</h2>
+          <h2 id="destacadas" className="section-title">{leads.length ? "Tira del hilo." : "¿Por dónde empiezo?"}</h2>
           <Link href={leads.length ? "/alertas" : "/alertas/detectores"} className="section-link">
-            {leads.length ? "Ver todas" : "Todos los indicadores"} <ArrowRight aria-hidden="true" size={17} />
+            {leads.length ? "Todas las pistas" : "Todos los indicadores"} <ArrowRight aria-hidden="true" size={17} />
           </Link>
         </div>
         {leads.length ? (
@@ -88,7 +129,7 @@ const Home = async () => {
           </ul>
         )}
         <p className="mt-5 text-sm leading-relaxed text-muted">
-          El archivo original de Jaime Obregón recoge concesiones de enero de 2018 a marzo de 2022. Cada pista requiere verificar las fuentes.
+          Antes de compartir el titular, <Link href="/metodologia" className="underline underline-offset-4 hover:text-accent">comprueba las fuentes y el método</Link>.
         </p>
       </section>
     </>

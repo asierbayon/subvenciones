@@ -7,6 +7,8 @@ import { guard } from "@/lib/db";
 import { parsePageNumber } from "@/lib/page-number";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Casos del beneficiario" };
+
 const Page = async ({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}) => {
   const id=Number((await params).id);if (!Number.isSafeInteger(id) || id < 1) notFound();
   const raw=(await searchParams).page;const page=parsePageNumber(Array.isArray(raw)?raw[0] ?? "":raw ?? "");

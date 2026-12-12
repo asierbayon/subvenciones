@@ -8,18 +8,18 @@ export const metadata = { title: "Explorar" };
 
 const Page = () => (
   <>
-    <PageIntro eyebrow="Explorar" title="Busca en el archivo público">
-      <p>Consulta una ayuda, sigue la actividad de una entidad o busca por código BDNS.</p>
+    <PageIntro eyebrow="Explorar" title="¿Dónde va tu dinero?">
+      <p>El boletín oficial tiene miles de páginas. Tú tienes un buscador. Prueba con una entidad, un organismo, un NIF o un código BDNS.</p>
     </PageIntro>
     <ArchiveSearch />
     <section aria-labelledby="categorias" className="border-y border-line py-8">
-      <h2 id="categorias" className="section-title mb-5">Explora por categoría</h2>
+      <h2 id="categorias" className="section-title mb-5">La cuenta, por partes.</h2>
       <Categories />
     </section>
     <div className="mt-8 grid gap-5 md:grid-cols-2">
       {[
-        { href: "/explorar/panel", title: "Panel de cifras", description: "Compara importes por año, territorio e instrumento.", icon: ChartColumn },
-        { href: "/fuentes/concesiones", title: "BDNS reciente", description: "Consulta los registros más recientes por separado.", icon: Radio },
+        { href: "/explorar/panel", title: "Panel de cifras", description: "Cambia de año, compara territorios y separa las subvenciones de los avales.", icon: ChartColumn },
+        { href: "/fuentes/concesiones", title: "BDNS reciente", description: "Lo último que hemos consultado en la BDNS, separado del histórico.", icon: Radio },
       ].map(({ href, title, description, icon: Icon }) => (
         <Link href={href} key={href} className="group flex items-center gap-5 rounded-xl border border-line bg-elev p-5 transition-colors hover:border-accent">
           <Icon aria-hidden="true" size={26} className="shrink-0 text-accent" />

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { PageIntro,SetupNeeded } from "@/components/setup-needed";
 import { asNumber,getDb,guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
+
+export const metadata = { title: "Calidad de los datos" };
+
 const dateTime=(value:string)=>{const date=new Date(value);return Number.isNaN(date.valueOf())?value:`${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(date)} UTC`;};
 const Page=async()=>{
   const data=await guard(async()=>{
@@ -34,7 +37,7 @@ const Page=async()=>{
     } finally { db.exec('ROLLBACK'); }
   });
   if(data==='missing')return <SetupNeeded />;
-  return <><PageIntro eyebrow="Calidad de datos" title="Registros para comprobar"><p>{data.distinctIds?'Los IDs de origen se mantienen separados mientras se revisan las coincidencias.':'Esta versión de los datos todavía agrupa algunos IDs con atributos coincidentes.'}</p></PageIntro>
+  return <><PageIntro eyebrow="Calidad de datos" title="Cuentas que hay que revisar"><p>{data.distinctIds?'Los IDs de origen se mantienen separados mientras se revisan las coincidencias.':'Esta versión de los datos todavía agrupa algunos IDs con atributos coincidentes.'}</p></PageIntro>
     <div className="grid gap-3 sm:grid-cols-3">{[["IDs adicionales con atributos coincidentes",data.matches],["IDs con observaciones divergentes",data.conflicts],["Nombres compartidos por administraciones",data.ambiguous]].map(([label,count])=><div key={String(label)} className="rounded-xl border border-line bg-elev p-4"><p className="text-sm text-muted">{label}</p><p className="mt-1 text-xl font-bold">{typeof count==='number'?formatNumber(count):'Pendiente'}</p></div>)}</div>
     <p className="mt-4 text-sm text-muted">El primer recuento incluye los IDs adicionales, sin contar el ID de referencia de cada grupo. Atributos coincidentes no demuestran que sean copias. Los conflictos comparan observaciones de un mismo ID; el nombre de un organismo puede repetirse en distintas administraciones.</p>
     <p className="mt-3 text-sm text-muted">El parser anterior de PLACSP no conservaba identificadores de lote y podía reunir anuncios de distintos expedientes con claves coincidentes. Los registros históricos se conservan como contexto; corregirlos exige una nueva captura de la fuente, aún pendiente.</p>

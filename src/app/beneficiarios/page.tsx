@@ -61,7 +61,7 @@ const BeneficiariosPage = async ({ searchParams }: { searchParams: Promise<Searc
 
   return (
     <>
-      <PageIntro eyebrow="Beneficiarios" title="Quién recibió las ayudas">
+      <PageIntro eyebrow="Beneficiarios" title="¿A quién le concedieron las ayudas?">
         <p>
           {formatNumber(loaded.page.total)} personas jurídicas, agrupadas por NIF. El importe es el total de todos los instrumentos, garantías incluidas. En el panel de cifras, la pestaña Solo subvenciones cuenta solo las dinerarias. El volcado no incluye personas físicas.
         </p>

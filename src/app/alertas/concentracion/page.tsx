@@ -16,6 +16,8 @@ import { alertQuery, listConcentracion, listRecurrentes, parseAlertFilters, type
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatEuro, formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Concentración de ayudas" };
+
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Índice HHI (0 a 1)",
@@ -77,7 +79,7 @@ const ConcentracionPage = async ({ searchParams }: { searchParams: Promise<Alert
 
   return (
     <>
-      <PageIntro eyebrow="Concentración" title="Quién se queda el importe de cada organismo">
+      <PageIntro eyebrow="Concentración" title="¿Quién se lleva la mayor parte?">
         <p>Mide cuánto importe concedido concentran los mayores beneficiarios y quién recibe concesiones año tras año.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>

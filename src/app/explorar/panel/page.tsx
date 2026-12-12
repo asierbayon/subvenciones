@@ -70,7 +70,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
   return (
     <>
       <div className="flex flex-col lg:flex-row lg:gap-4 lg:items-end lg:justify-between">
-        <PageIntro eyebrow="Panel general" title="El mapa del dinero concedido">
+        <PageIntro eyebrow="Panel de cifras" title="¿Cuánto suma la cuenta?">
           <p>
             Volcado de la BDNS entre {formatDate(data.meta.convFechaMin)} y {formatDate(data.meta.convFechaMax)}.
             Las personas físicas no están en los ficheros publicados. El sector y la comunidad autónoma se estiman

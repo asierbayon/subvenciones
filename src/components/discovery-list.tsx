@@ -19,20 +19,20 @@ export const DiscoveryPreview = ({ lead }: { lead: DiscoveryLead }) => {
   const label = lead.kind === 'programme' ? 'Cuota en convocatoria' : lead.kind === 'procurement' ? 'Contratación' : 'Registro y concesión';
   const metric = lead.kind === 'programme' ? `${pct(shares[0])} → ${pct(shares[1])}` : lead.kind === 'procurement' ? `${formatNumber(lead.evidenceCount)} expedientes` : formatEuro(Number(info.grant_amount));
   const context = lead.kind === 'programme' ? 'del importe observado' : lead.kind === 'procurement' ? (span === null ? 'fechas por comprobar' : `en ${span} días · fechas por comprobar`) : 'coincidencia registral por nombre';
-  return <Link href={href(lead)} className="group grid items-center gap-4 rounded-xl border border-line bg-elev p-5 transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
+  return <Link href={href(lead)} className="group grid items-center gap-4 rounded-lg border border-ink bg-elev p-5 transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
     <div className="flex min-w-0 items-start gap-3">
-      <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><Icon aria-hidden="true" size={20} /></span>
+      <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full border border-ink bg-flame text-black"><Icon aria-hidden="true" size={20} /></span>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-accent">{label}</p>
+        <p className="font-mono text-xs font-bold text-accent uppercase">{label}</p>
         <h3 className="mt-1 font-display text-base font-bold leading-snug group-hover:text-accent">{lead.name}</h3>
         <p className="mt-1 line-clamp-1 text-sm text-muted">{lead.authority}</p>
       </div>
     </div>
     <div className="pl-13 sm:pl-0">
-      <p className="text-lg font-semibold tracking-tight tabular-nums">{metric}</p>
+      <p className="text-2xl font-extrabold tracking-tight tabular-nums">{metric}</p>
       <p className="mt-0.5 text-xs text-muted">{context}</p>
     </div>
-    <span className="inline-flex items-center gap-2 pl-13 text-sm font-semibold text-accent sm:pl-0"><span className="sm:sr-only">Ver detalle</span><ArrowRight aria-hidden="true" size={18} className="transition-transform group-hover:translate-x-1" /></span>
+    <span className="inline-flex items-center gap-2 pl-13 text-sm font-semibold text-accent sm:pl-0"><span className="sm:sr-only">Abrir la pista</span><ArrowRight aria-hidden="true" size={18} className="transition-transform group-hover:translate-x-1" /></span>
   </Link>;
 };
 

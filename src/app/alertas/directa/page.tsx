@@ -7,6 +7,8 @@ import { listDirecta, parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Concesión directa" };
+
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Proxy de texto",
@@ -53,8 +55,8 @@ const DirectaPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
 
   return (
     <>
-      <PageIntro eyebrow="Concesión directa" title="Un proxy leído del título, no un campo de la BDNS">
-        <p>Organismos cuyas convocatorias mencionan concesión directa o subvención nominativa en el título.</p>
+      <PageIntro eyebrow="Concesión directa" title="¿Dónde se menciona la concesión directa?">
+        <p>Buscamos menciones a concesión directa o subvención nominativa en los títulos. El volcado de la BDNS no incluye el campo de procedimiento.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
         La concesión directa o nominativa está prevista en la ley. Es solo la pista textual disponible en este volcado.

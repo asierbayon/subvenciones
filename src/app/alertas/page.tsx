@@ -27,8 +27,8 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     if (!discovery || discovery === "missing") {
       return (
         <>
-          <PageIntro eyebrow="Investigaciones" title="Pistas para investigar">
-            <p>Las pistas destacadas aún no están disponibles. Consulta qué patrones busca Rastro y qué fuentes necesitas para comprobarlos.</p>
+          <PageIntro eyebrow="Investigaciones" title="¿Por dónde empezar?">
+            <p>Las pistas destacadas aún no están disponibles. Consulta qué patrones busca PagasTú.es y qué fuentes necesitas para comprobarlos.</p>
           </PageIntro>
           <div className="grid gap-4 md:grid-cols-3">
             {[
@@ -50,10 +50,10 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     }
     const kindLabel=({programme:'Cuota en convocatoria',procurement:'Contratación',young:'Registro y concesión'} as Record<string,string>)[discovery.filters.kind] ?? '';
     const active=[discovery.filters.q,kindLabel,discovery.filters.sort==='recent'?'Fecha más reciente':''].filter(Boolean);
-    return <><PageIntro eyebrow="Investigaciones" title="Explora las alertas"><p>Filtra por tipo, encuentra una entidad y consulta los datos detrás de cada pista.</p></PageIntro>
+    return <><PageIntro eyebrow="Investigaciones" title="Aquí hay hilo del que tirar."><p>¿Por qué crece la cuota de una entidad? ¿Qué hay detrás de varios expedientes casi idénticos? Abre cada pista y contrasta los documentos.</p></PageIntro>
       <section className="min-w-0" aria-labelledby="pistas-destacadas">
       <h2 id="pistas-destacadas" className="font-display text-xl font-bold">Pistas destacadas</h2>
-      <p className="mt-1 mb-4 text-sm text-muted">Una selección de patrones en subvenciones, contratos y registros.</p>
+      <p className="mt-1 mb-4 text-sm text-muted">Patrones en subvenciones, contratos y registros. Una coincidencia por sí sola no demuestra una irregularidad.</p>
       <div className="rounded-xl border border-line bg-elev p-4">
         <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal aria-hidden="true" size={16} className="text-accent" />Filtrar pistas</h3>
         <CleanGetForm key={`${discovery.filters.kind}:${discovery.filters.q}:${discovery.filters.sort}`} action="/alertas" className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
@@ -82,7 +82,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
       </div>
       {active.length?<p className="mt-2 text-xs text-muted">Filtros activos: {active.join(' · ')} · <Link href="/alertas" className="text-accent underline">Limpiar</Link></p>:null}
       <DiscoveryList key={`${discovery.filters.kind}:${discovery.filters.q}:${discovery.filters.sort}:${discovery.page}`} initial={discovery}/>
-      <details className="mt-6 text-sm text-muted"><summary className="cursor-pointer text-accent">Cómo se eligen estas pistas</summary><p className="mt-2">Las comparaciones de cuota exigen que aumente el importe del destinatario, al menos tres concesiones y tres destinatarios en ambos años, y que el total posterior conserve al menos la mitad del anterior. Para destacar primero se piden cinco destinatarios y al menos el 70 % del total anterior. Los expedientes se comparan por títulos en ventanas de hasta 90 días con al menos dos fechas diferentes; las fechas pueden ser de publicación o adjudicación. Las pistas registrales enlazan concesiones concretas con fechas recogidas en un extracto y una coincidencia por nombre.</p><p className="mt-2">Se alternan familias y se reduce la repetición de una entidad o un organismo. Se sitúan después los títulos que sugieren gastos rutinarios o se repiten entre varias contrapartes, los NIF de clasificación fiscal pública y las convocatorias que mencionan creación, empleo o COVID. El NIF no acredita titularidad. Las fechas, identidades y fuentes pueden necesitar comprobación; el orden es editorial y no es una medida de riesgo.</p></details><p className="mt-4 text-xs text-muted">Histórico BDNS: 2018–marzo de 2022. Una pista no acredita una irregularidad.</p></section></>;
+      <details className="mt-6 text-sm text-muted"><summary className="cursor-pointer text-accent">Cómo se eligen estas pistas</summary><p className="mt-2">Las comparaciones de cuota exigen que aumente el importe del destinatario, al menos tres concesiones y tres destinatarios en ambos años, y que el total posterior conserve al menos la mitad del anterior. Para destacar primero se piden cinco destinatarios y al menos el 70 % del total anterior. Los expedientes se comparan por títulos en ventanas de hasta 90 días con al menos dos fechas diferentes; las fechas pueden ser de publicación o adjudicación. Las pistas registrales enlazan concesiones concretas con fechas recogidas en un extracto y una coincidencia por nombre.</p><p className="mt-2">Se alternan familias y se reduce la repetición de una entidad o un organismo. Se sitúan después los títulos que sugieren gastos rutinarios o se repiten entre varias contrapartes, los NIF de clasificación fiscal pública y las convocatorias que mencionan creación, empleo o COVID. El NIF no acredita titularidad. Las fechas, identidades y fuentes pueden necesitar comprobación; el orden es editorial y no es una medida de riesgo.</p></details><p className="mt-4 text-xs text-muted">El histórico de concesiones de Jaime Obregón abarca de 2018 a marzo de 2022. El archivo incorpora datos de la API de la BDNS desde 2022. La cobertura varía según el indicador.</p></section></>;
   }
   const loaded = await guard(() => listCases(parsePageNumber(first(params.page)), first(params.detector), undefined, first(params.scope)));
   if (loaded === "missing") return <SetupNeeded section="Investigaciones" />;

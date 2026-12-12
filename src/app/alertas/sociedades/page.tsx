@@ -27,6 +27,8 @@ import {
   type AlertSearch,
 } from "@/lib/registro";
 
+export const metadata = { title: "Sociedades" };
+
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Reglas BORME (2016–2023)",
@@ -90,7 +92,7 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
 
   return (
     <>
-      <PageIntro eyebrow="Registro mercantil" title="Sociedades recién creadas o de poco capital">
+      <PageIntro eyebrow="Registro mercantil" title="¿Cuánto tiempo llevaba abierta la empresa?">
         <p>Empresas constituidas poco antes de la ayuda, con capital mínimo o disueltas poco después según el BORME.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>

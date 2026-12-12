@@ -4,7 +4,7 @@ export type NavItem = {
 };
 
 export const MAIN_LINKS: NavItem[] = [
-  { href: "/", label: "Inicio" },
+  { href: "/", label: "Portada" },
   { href: "/explorar", label: "Explorar" },
   { href: "/alertas", label: "Investigaciones" },
   { href: "/alertas/detectores", label: "Indicadores" },

@@ -35,7 +35,7 @@ export const YearChart = ({ data, href, endDate }: {
               </span>
               <div className="flex min-h-0 flex-1 items-end">
                 <div
-                  className="w-full rounded-t-md bg-accent transition-colors group-hover:bg-accent-strong"
+                  className="w-full border border-ink bg-flame transition-colors group-hover:bg-ink"
                   style={{ height: `${height}%` }}
                 />
               </div>
@@ -72,9 +72,9 @@ export const HorizontalBars = ({ data, href }: { data: Point[]; href?: (point: P
                 {formatCompactEuro(item.importe)}
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-subtle">
+            <div className="h-2.5 overflow-hidden bg-subtle">
               <span
-                className="block h-full rounded-full bg-accent/85"
+                className="block h-full bg-flame"
                 style={{ width: `${width}%` }}
               />
             </div>

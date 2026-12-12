@@ -17,6 +17,8 @@ import { DatabaseMissingError, guard } from "@/lib/db";
 import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Coincidencias de nombres" };
+
 const ROLES = [
   { value: "alcalde", label: "Alcaldía" },
   { value: "concejal", label: "Concejal electo" },
@@ -94,8 +96,8 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
 
   return (
     <>
-      <PageIntro eyebrow="Vínculos políticos" title="Ayudas a sociedades de cargos del mismo órgano">
-        <p>Nombres de cargos societarios y públicos coincidentes en el organismo que concede la ayuda; el solapamiento puede ser desconocido.</p>
+      <PageIntro eyebrow="Vínculos políticos" title="Un mismo nombre a ambos lados del expediente">
+        <p>Hay nombres que aparecen tanto en la sociedad beneficiaria como en el organismo que concede la ayuda. Hay que comprobar la identidad y las fechas.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
         Un homónimo puede compartir nombre y apellidos. Esta coincidencia no implica intervención en el expediente ni

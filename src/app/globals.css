@@ -3,45 +3,54 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #faf9f5;
-  --bg-elev: #fff;
-  --bg-subtle: #f1f1ed;
-  --ink: #16191f;
-  --muted: #545862;
-  --line: #dfdfda;
-  --line-strong: #c9cac6;
-  --accent: #2048dc;
-  --accent-strong: #1433ae;
-  --accent-soft: #e9efff;
-  --accent-border: #c3d1ff;
+  --bg: #faf7ee;
+  --bg-elev: #fffdf7;
+  --bg-subtle: #f0ecdf;
+  --ink: #171612;
+  --muted: #555249;
+  --line: #cec9bc;
+  --line-strong: #898579;
+  --flame: #fa4a13;
+  --accent: #b43106;
+  --accent-strong: #8c2404;
+  --accent-soft: #ffe5d5;
+  --accent-border: #f6a87e;
   --accent-ink: #fff;
-  --yellow: #ffcd26;
-  --terra: #88520b;
-  --terra-soft: #fff6d9;
-  --terra-border: #ebd899;
-  --highlight: #f0f3fc;
+  --terra: #754108;
+  --terra-soft: #fff0c0;
+  --terra-border: #dbb760;
+  --highlight: #ffeada;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #14171e;
-  --bg-elev: #1c202a;
-  --bg-subtle: #242934;
-  --ink: #faf9f5;
-  --muted: #b7bfce;
-  --line: #343944;
-  --line-strong: #4c5463;
-  --accent: #91afff;
-  --accent-strong: #bdd0ff;
-  --accent-soft: #223057;
-  --accent-border: #3b549e;
-  --accent-ink: #10182c;
-  --yellow: #f6c43a;
-  --terra: #ffd466;
-  --terra-soft: #30281e;
-  --terra-border: #65532b;
-  --highlight: #262f45;
+  --bg: #1c1b17;
+  --bg-elev: #25241f;
+  --bg-subtle: #302e28;
+  --ink: #fff9e9;
+  --muted: #c6c1b5;
+  --line: #48463f;
+  --line-strong: #928e84;
+  --flame: #ff6631;
+  --accent: #ff9467;
+  --accent-strong: #ffc2a7;
+  --accent-soft: #41291e;
+  --accent-border: #955433;
+  --accent-ink: #161410;
+  --terra: #ffd46f;
+  --terra-soft: #352b17;
+  --terra-border: #80632b;
+  --highlight: #432c21;
   color-scheme: dark;
+}
+
+@theme {
+  --radius-md: .2rem;
+  --radius-lg: .3rem;
+  --radius-xl: .4rem;
+  --radius-2xl: .5rem;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-poster: "Anton", Impact, sans-serif;
 }
 
 @theme inline {
@@ -61,7 +70,7 @@
   --color-terra-soft: var(--terra-soft);
   --color-terra-border: var(--terra-border);
   --color-highlight: var(--highlight);
-  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+  --color-flame: var(--flame);
   --font-display: var(--font-sans);
 }
 
@@ -93,7 +102,8 @@
     align-items: center;
     gap: .7rem;
     color: var(--accent);
-    font-size: .74rem;
+    font-family: var(--font-mono);
+    font-size: .8rem;
     letter-spacing: .12em;
     font-weight: 750;
     text-transform: uppercase;
@@ -101,16 +111,17 @@
 
   .eyebrow::before {
     content: "";
-    width: 1.9rem;
-    height: 3px;
-    background: currentColor;
+    width: .65rem;
+    height: .65rem;
+    background: var(--flame);
+    transform: rotate(-10deg);
   }
 
   .section-title {
-    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+    font-size: clamp(1.8rem, 3.2vw, 2.55rem);
     line-height: 1.15;
-    letter-spacing: -.045em;
-    font-weight: 750;
+    letter-spacing: -.055em;
+    font-weight: 850;
   }
 
   .section-link {
@@ -118,8 +129,8 @@
     align-items: center;
     gap: .5rem;
     font-size: .9375rem;
-    font-weight: 650;
-    color: var(--accent);
+    font-weight: 700;
+    color: var(--ink);
   }
 
   .section-link:hover {
@@ -249,89 +260,175 @@
   }
 }
 
-/* Each quadrant of the print contains one category. */
+@media (min-width: 64rem) {
+  .primary-link[aria-current] {
+    position: relative;
+  }
+
+  .primary-link[aria-current]::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% + .65rem) -4% auto;
+    height: 5px;
+    transform: rotate(-2deg);
+    background: var(--flame);
+    clip-path: polygon(0 20%, 65% 0, 100% 24%, 98% 74%, 6% 100%);
+  }
+}
+
+.slogan {
+  font: 400 min(15.8vw, 7rem)/1.03 var(--font-poster);
+  text-transform: uppercase;
+  letter-spacing: -.025em;
+}
+
+@media (min-width: 48rem) {
+  .slogan {
+    font-size: min(7.8vw, 6.25rem);
+  }
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-block: 1.6rem;
+  color: #fffaf0;
+  background-color: #181713;
+  box-shadow: 0 0 0 100vmax #181713;
+  clip-path: inset(0 -100vmax);
+}
+
+.figures a + a {
+  border-left: 1px dashed #827d71;
+}
+
+.figures a:focus-visible {
+  outline-color: var(--flame);
+  outline-offset: 0;
+}
+
+@media (max-width: 47.99rem) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.25rem;
+    padding-block: 1.25rem;
+  }
+
+  .figures a {
+    justify-content: start;
+    padding-left: 8%;
+  }
+
+  .figures a:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+.section-title::after {
+  content: "";
+  display: inline-block;
+  width: .55em;
+  height: .55em;
+  margin-left: .3em;
+  vertical-align: top;
+  background: var(--flame);
+  clip-path: polygon(40% 0,60% 0,60% 32%,88% 15%,98% 33%,70% 50%,98% 67%,88% 85%,60% 68%,60% 100%,40% 100%,40% 68%,12% 85%,2% 67%,30% 50%,2% 33%,12% 15%,40% 32%);
+  transform: rotate(14deg);
+}
+
+.section-link:hover {
+  color: var(--accent);
+}
+
+/* The four cutouts occupy equal quadrants of one print. */
 .category {
-  display: block;
   position: relative;
+  display: block;
   isolation: isolate;
   overflow: hidden;
-  min-height: 12rem;
-  padding: clamp(.8rem, 1.7vw, 1.5rem);
-  border-radius: .9rem;
-  background: var(--tint);
-  transition: box-shadow .2s;
+  height: 100%;
+  min-height: 14.5rem;
+  padding: clamp(.8rem, 1.6vw, 1.4rem);
+  border: 1.5px solid var(--ink);
+  border-radius: .4rem;
+  background: var(--bg-elev);
+  transition: box-shadow .2s, transform .2s;
 }
 
-.category[data-category="concesiones"] {
-  --tint: #e1ebff;
-  --print: 0 0;
-  --offset: -17%;
-}
-
-.category[data-category="convocatorias"] {
-  --tint: #fff0d2;
-  --print: 100% 0;
-  --offset: -21%;
-}
-
-.category[data-category="beneficiarios"] {
-  --tint: #dbf1e7;
-  --print: 0 100%;
-  --offset: -15%;
-}
-
-.category[data-category="organismos"] {
-  --tint: #eee4f9;
-  --print: 100% 100%;
-  --offset: -23%;
-}
+.category[data-category="concesiones"] { --print: 0 0; }
+.category[data-category="convocatorias"] { --print: 100% 0; }
+.category[data-category="beneficiarios"] { --print: 0 100%; }
+.category[data-category="organismos"] { --print: 100% 100%; }
 
 .category::after {
   content: "";
   position: absolute;
   z-index: -1;
-  bottom: var(--offset);
-  right: -3%;
-  width: min(60%, 10.25rem);
+  bottom: -1.8rem;
+  right: 2%;
+  width: min(82%, 11rem);
   aspect-ratio: 1;
-  background: url("/rastro/categorias.webp") var(--print) / 200% no-repeat;
+  background: url("/pagastu/archivo.webp") var(--print) / 200% no-repeat;
   mix-blend-mode: multiply;
   transition: transform .3s ease;
 }
 
 .category:hover {
-  box-shadow: 0 0 0 2px var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translateY(-3px);
 }
 
 .category:hover::after {
-  transform: rotate(-3deg) scale(1.05);
+  transform: rotate(-4deg) translateY(-.4rem);
 }
 
-.dark .category {
-  background: color-mix(in srgb, var(--tint) 15%, var(--bg));
-}
-
-.dark .category::after, .dark .hero-print {
+.dark .category::after {
   filter: invert(1) hue-rotate(180deg);
   mix-blend-mode: screen;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 39.99rem) {
   .category {
     min-height: 11rem;
-    padding: .875rem;
+    padding: .75rem;
   }
   .category::after {
-    bottom: -1.4rem;
-    width: min(75%, 7.25rem);
+    bottom: -1rem;
+    width: min(78%, 7.2rem);
   }
 }
 
-@media (max-width: 374px) {
+@media (max-width: 23.5rem) {
   .category {
-    padding-inline: .625rem;
+    padding-inline: .5rem;
   }
   .category svg {
     display: none;
+  }
+}
+
+.dark .hero-print {
+  mix-blend-mode: normal;
+  padding: 3%;
+  background: white;
+  transform: rotate(-1deg);
+  clip-path: polygon(0 1%, 16% 0, 33% 1.5%, 48% 0, 54% 1%, 84% 0, 100% 1%, 99% 20%, 100% 56%, 99.5% 72%, 100% 99%, 86% 100%, 60% 99%, 51% 100%, 38% 99%, 15% 100%, 0 99%, 1% 78%, 0 60%, 1% 30%);
+}
+
+@media (max-width: 22rem) {
+  .section-title::after { display: none; }
+  .figures svg { width: 1.15rem; }
+  .figures strong { font-size: 1.25rem; }
+}
+
+@layer base {
+  thead th {
+    font-family: var(--font-mono);
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  tbody {
+    font-variant-numeric: tabular-nums;
   }
 }

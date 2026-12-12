@@ -4,6 +4,8 @@ import { ExternalLink } from "@/components/facts";
 import { guard } from "@/lib/db";
 import { sourceStatus } from "@/lib/official-sources";
 
+export const metadata = { title: "Fuentes y cobertura" };
+
 const names: Record<string,string> = {grants:"BDNS · concesiones recientes",call:"BDNS · convocatoria y documentos",sanctions:"BDNS · sanciones",invente:"INVENTE · entidades",oci:"OCI · autorizaciones"};
 const dateTime = (value:string) => {const parsed=new Date(value);return Number.isNaN(parsed.valueOf()) ? value : `${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(parsed)} UTC`;};
 const coverageText = (coverage: Record<string,unknown>) => {
@@ -17,7 +19,7 @@ const SourcesPage = async () => {
   if (status === "missing") return <SetupNeeded />;
   const revision=process.env.FARO_BUILD_SHA || "No indicada";
   return <>
-    <PageIntro eyebrow="Fuentes" title="Cobertura y estado de las fuentes"><p>Consulta qué conjuntos se han recuperado, cuándo y con qué alcance. Una consulta parcial no demuestra ausencia de registros.</p></PageIntro>
+    <PageIntro eyebrow="Fuentes" title="Que conste en acta."><p>Aquí puedes ver qué fuentes consultamos, cuándo y hasta dónde llegan. Una consulta parcial no demuestra ausencia de registros.</p></PageIntro>
     <p className="text-sm text-muted">Revisión de la aplicación: <span className="font-mono">{revision.slice(0,8)}</span>. Los conjuntos históricos y las consultas oficiales recientes se conservan por separado.</p>
     <details className="mt-2 text-xs text-muted"><summary className="cursor-pointer">Trazabilidad de la aplicación</summary><p className="mt-1 break-all">Revisión completa: {revision}</p></details>
     {status.length ? <ol className="mt-5 grid gap-3">{status.map((item) => <li key={`${item.kind}:${item.scope}`} className="rounded-xl border border-line bg-elev p-4">

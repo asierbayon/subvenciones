@@ -23,6 +23,8 @@ import {
   type VinculoMiembro,
 } from "@/lib/registro";
 
+export const metadata = { title: "Registro Mercantil" };
+
 const METHODOLOGY: MethodologyItem[] = [
   {
     label: "Qué agrupa",
@@ -109,8 +111,8 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
 
   return (
     <>
-      <PageIntro eyebrow="Registro mercantil" title="Quién está detrás de las sociedades">
-        <p>Beneficiarios con distinto NIF con concesiones del mismo organismo y comparten persona o domicilio en el BORME.</p>
+      <PageIntro eyebrow="Registro mercantil" title="¿Quién figura en la letra pequeña?">
+        <p>Beneficiarios con distinto NIF que obtienen ayudas del mismo organismo y comparten un nombre o domicilio en el BORME.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
         Un nombre o domicilio compartido es contexto, no demuestra identidad, propiedad común ni concertación. Una gestoría puede agrupar domicilios de empresas sin relación.

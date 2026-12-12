@@ -8,6 +8,8 @@ import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { listContratos } from "@/lib/contratos";
 import { formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Contratos públicos" };
+
 const TIPOS = [
   { value: "menor_umbral", label: "Patrones de importes de menores" },
   { value: "menor", label: "Contrato menor" },
@@ -54,7 +56,7 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
       <PageIntro eyebrow="Contratos públicos" title="Falta calcular este indicador">
         <p>
           El índice de concesiones está, pero todavía no se ha cruzado con la PLACSP. En la raíz del proyecto:{" "}
-          <code>python3 pipeline/contratos.py</code>. El paso es opcional y no hace falta para el resto de Rastro.
+          <code>python3 pipeline/contratos.py</code>. El paso es opcional y no hace falta para el resto de PagasTú.es.
         </p>
       </PageIntro>
     );
@@ -65,8 +67,8 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
 
   return (
     <>
-      <PageIntro eyebrow="Contratos públicos" title="Ayuda y contrato del mismo organismo">
-        <p>Entidades con subvenciones concedidas y contratos adjudicados por el mismo órgano en 180 días, o encadenan contratos menores.</p>
+      <PageIntro eyebrow="Contratos públicos" title="¿Quién obtiene ayudas y contratos del mismo organismo?">
+        <p>Consulta qué entidades obtienen subvenciones y contratos de un mismo órgano en 180 días y cuáles encadenan contratos menores.</p>
       </PageIntro>
       <AlertBanner methodology={methodology}>
         Un contrato menor o un negociado sin publicidad pueden ser legales, y el órgano se empareja por aproximación

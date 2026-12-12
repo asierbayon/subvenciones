@@ -76,7 +76,7 @@ const ConvocatoriasPage = async ({ searchParams }: { searchParams: Promise<Searc
 
   return (
     <>
-      <PageIntro eyebrow="Convocatorias" title="Qué se convocó">
+      <PageIntro eyebrow="Convocatorias" title="¿Qué se ofrecía y con qué condiciones?">
         <p>
           {formatNumber(loaded.page.total)} convocatorias en esta búsqueda. El importe es la suma de las concesiones
           ligadas a cada una.

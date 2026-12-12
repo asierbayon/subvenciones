@@ -9,6 +9,9 @@ import { DETECTOR_LABELS } from "@/lib/case-labels";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { getDiscoveryForCase } from '@/lib/discovery';
 import { DiscoveryCard } from '@/components/discovery-list';
+
+export const metadata = { title: "Pista de investigación" };
+
 const percent=(value:unknown)=>`${new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}).format(Number(value)*100)} %`;
 
 const CasePage = async ({ params,searchParams }: { params: Promise<{key:string}>;searchParams:Promise<Record<string,string|string[]|undefined>> }) => {

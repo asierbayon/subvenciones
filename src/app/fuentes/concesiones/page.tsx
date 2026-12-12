@@ -6,6 +6,8 @@ import { parsePageNumber } from "@/lib/page-number";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Concesiones recientes de la BDNS" };
+
 const labels: Record<string,string> = {matched:"Coincide en campos",changed:"Campos cambiados",identity_conflict:"Identidad en conflicto",insufficient:"Identidad por comprobar",not_in_history:"ID ausente del histórico",unavailable:"Enlace sin calcular"};
 const Page = async ({searchParams}:{searchParams:Promise<Record<string,string | string[] | undefined>>}) => {
   const raw=(await searchParams).page;const page=parsePageNumber(Array.isArray(raw)?raw[0] ?? "":raw ?? "");

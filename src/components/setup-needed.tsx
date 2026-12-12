@@ -1,3 +1,4 @@
+import { CopyLink } from "@/components/copy-link";
 import Link from "next/link";
 import { ArrowRight, Database, Info } from "lucide-react";
 
@@ -10,7 +11,7 @@ export const SetupNeeded = ({ section = "Datos locales" }: { section?: string })
     <div className="p-6 sm:p-8">
       <h1 className="section-title">Falta el índice de subvenciones</h1>
       <p className="mt-3 leading-relaxed text-muted">
-        Rastro necesita una copia local del archivo de la BDNS para mostrar estos datos.
+        PagasTú.es necesita una copia local del archivo de la BDNS para mostrar estos datos.
         Mientras se prepara, puedes consultar los indicadores y la metodología.
       </p>
       <div className="my-6 flex flex-wrap gap-x-6 gap-y-3">
@@ -37,13 +38,17 @@ export const PageIntro = ({
   title: string;
   children?: React.ReactNode;
 }) => (
-  <header className="mb-8 min-w-0 max-w-3xl">
-    <p className="eyebrow">{eyebrow}</p>
-    <h1 className="mt-3 text-[clamp(2rem,3.6vw,3rem)] leading-[1.09] font-[750] tracking-[-.05em] text-balance">
+  <header className="mb-8 min-w-0">
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="eyebrow wrap-anywhere">{eyebrow}</p>
+      <span className="grow border-t border-line-strong" />
+      <CopyLink />
+    </div>
+    <h1 className="mt-4 max-w-5xl text-[clamp(2rem,4.3vw,3.6rem)] leading-[1.04] font-[850] tracking-[-.055em] text-balance">
       {title}
     </h1>
     {children ? (
-      <div className="mt-3 space-y-2 text-[15px] leading-relaxed text-pretty text-muted sm:text-base">
+      <div className="mt-3 max-w-3xl space-y-2 text-[15px] leading-relaxed text-pretty text-muted sm:text-[17px]">
         {children}
       </div>
     ) : null}

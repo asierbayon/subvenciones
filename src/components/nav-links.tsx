@@ -23,8 +23,8 @@ export const SearchForm = () => {
   }, []);
 
   return (
-    <form action="/buscar" role="search" className="relative ml-2 flex min-w-0 items-center max-[380px]:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:m-0 max-sm:focus-within:w-auto max-sm:focus-within:bg-paper sm:w-64 lg:w-52 xl:w-64">
-      <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-2.5 text-muted max-[380px]:left-[11px] sm:left-3.5" />
+    <form action="/buscar" role="search" className="relative flex min-w-0 items-center max-sm:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:m-0 max-sm:focus-within:w-auto max-sm:focus-within:bg-paper sm:w-56 lg:w-44 xl:w-56">
+      <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-2.5 text-ink max-sm:left-[11px] sm:left-3.5" />
       <input
         ref={input}
         onKeyDown={(event) => {
@@ -34,7 +34,7 @@ export const SearchForm = () => {
         type="search"
         aria-label="Buscar convocatoria, organismo o NIF"
         placeholder="Buscar…"
-        className="peer h-10 min-w-0 flex-1 rounded-full border border-line-strong bg-elev/70 pr-2 pl-8 text-base placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 max-[380px]:placeholder:text-transparent max-[380px]:focus:placeholder:text-muted sm:pr-10 sm:pl-10 sm:text-sm"
+        className="peer h-10 min-w-0 flex-1 rounded-lg border border-ink bg-transparent pr-1 pl-8 text-base placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 max-sm:placeholder:text-transparent max-sm:focus:placeholder:text-muted sm:pr-10 sm:pl-10 sm:text-sm"
       />
       <kbd aria-hidden="true" className="pointer-events-none absolute right-3 hidden size-5 place-items-center rounded border border-line bg-paper text-xs text-muted sm:peer-placeholder-shown:grid peer-focus:invisible">/</kbd>
     </form>
@@ -67,7 +67,7 @@ export const PrimaryNav = () => {
         {open ? <X size={22} /> : <Menu size={22} />}
       </button>
       <div id="sections" className={cn(
-        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
+        "absolute inset-x-0 top-full flex-col border-b border-line bg-paper px-5 py-3 shadow-lg lg:static lg:flex lg:h-full lg:flex-row lg:gap-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-8",
         open ? "flex" : "hidden",
       )}>
         {MAIN_LINKS.map((link) => {
@@ -88,8 +88,8 @@ export const PrimaryNav = () => {
               aria-current={active ? "page" : undefined}
               onClick={() => setOpen(false)}
               className={cn(
-                "inline-flex min-h-11 items-center text-[15px] font-semibold whitespace-nowrap transition-colors lg:border-b-[3px] lg:pt-[3px]",
-                active ? "border-accent text-accent" : "border-transparent text-ink/80 hover:text-accent",
+                "primary-link inline-flex min-h-11 items-center text-[15px] font-bold whitespace-nowrap transition-colors",
+                active ? "text-accent lg:text-ink" : "text-ink hover:text-accent",
               )}
             >
               {link.label}

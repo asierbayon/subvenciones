@@ -14,9 +14,9 @@ type AlertBannerProps = {
 
 export const AlertBanner = ({
   children,
-  title = "Indicador, no prueba",
+  title = "Una pista exige comprobación",
   methodology,
-  methodologyLabel = "Cómo se calcula y límites",
+  methodologyLabel = "Cómo se calcula y qué deja fuera",
 }: AlertBannerProps) => {
   const hasMethodology = Boolean(methodology && methodology.length > 0);
 

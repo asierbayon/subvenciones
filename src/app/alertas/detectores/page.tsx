@@ -362,8 +362,8 @@ const AlertasPage = async () => {
   });
   return (
     <>
-      <PageIntro eyebrow="Explorar" title="Todos los indicadores">
-        <p>Diez indicadores automáticos sobre la BDNS y registros públicos para priorizar expedientes.</p>
+      <PageIntro eyebrow="Indicadores" title="¿Dónde ponemos la lupa?">
+        <p>Diez indicadores automáticos para elegir por dónde empezar. Comparamos importes, fechas y nombres de la BDNS y otros registros públicos.</p>
       </PageIntro>
       <AlertBanner>
         Cada señal marca un patrón estadístico o un cruce entre registros. Sirve para abrir expedientes, nunca para
@@ -391,12 +391,12 @@ const AlertasPage = async () => {
                   <li id={signal.href.split("/").pop()} key={signal.href} className="rounded-xl target:ring-2 target:ring-accent">
                     <Link
                       href={signal.href}
-                      className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-line bg-elev p-4 shadow-2xs transition-all hover:border-accent/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:p-6"
+                      className="group flex h-full flex-col justify-between gap-4 rounded-lg border border-ink bg-elev p-4 transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:p-6"
                     >
                       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
                         <div className="flex min-w-0 items-start gap-3">
                           <span
-                            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent ring-1 ring-inset ring-accent-border/70"
+                            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border border-ink bg-flame text-black"
                             aria-hidden="true"
                           >
                             <Icon size={18} />

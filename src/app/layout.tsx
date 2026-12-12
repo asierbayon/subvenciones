@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/archivo";
+import "@fontsource/anton/latin.css";
 import { Providers } from "@/components/providers";
 import { SiteFrame } from "@/components/site-frame";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: process.env.NODE_ENV === "production"
+    ? new URL(process.env.SITE_URL || "https://pagastu.es")
+    : undefined,
+  applicationName: "PagasTú.es",
   title: {
-    default: "Rastro · Observatorio de subvenciones públicas",
-    template: "%s · Rastro",
+    default: "PagasTú.es · Ellos gastan. Pagas tú.",
+    template: "%s · PagasTú.es",
   },
   description:
-    "Explora convocatorias, concesiones y beneficiarios de la Base de Datos Nacional de Subvenciones a partir del volcado abierto de Jaime Obregón.",
+    "Investiga el gasto público en España. Consulta quién concede las subvenciones, a qué entidades y por cuánto. Cruza los datos con contratos y registros públicos.",
 };
 
 const RootLayout = ({ children }: { children: React.ReactNode }) => (

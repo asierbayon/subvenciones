@@ -20,6 +20,8 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { verifiedExit } from "@/lib/evidence-quality";
 import { listPuertas, type PuertaAlert } from "@/lib/puertas";
 
+export const metadata = { title: "Trayectorias por verificar" };
+
 const TIPOS = [
   { value: "despues", label: "Después de la fecha usada" },
   { value: "durante", label: "Durante el mandato" },
@@ -235,7 +237,7 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
 
   return (
     <>
-      <PageIntro eyebrow="Trayectorias por verificar" title="Coincidencias entre cargos públicos y sociedades">
+      <PageIntro eyebrow="Trayectorias por verificar" title="¿La misma persona o solo el mismo nombre?">
         <p>Nombres coincidentes en cargos públicos y sociedades que recibieron ayudas o contratos. El cese puede no estar verificado.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>

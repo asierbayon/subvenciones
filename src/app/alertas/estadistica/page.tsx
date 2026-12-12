@@ -24,6 +24,8 @@ import {
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatEuro, formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Señales estadísticas" };
+
 const TABS = [
   { value: "atipico", label: "Importes atípicos" },
   { value: "redondo", label: "Importes redondos" },
@@ -75,7 +77,7 @@ const EstadisticaShell = ({
   children: React.ReactNode;
 }) => (
   <>
-    <PageIntro eyebrow="Estadística" title="Cifras que no se parecen al resto">
+    <PageIntro eyebrow="Estadística" title="¿Qué cifras se salen del guion?">
       <p>Detecta ayudas anormalmente altas para su grupo, exceso de cifras redondas y desvíos en el primer dígito.</p>
     </PageIntro>
     <AlertBanner methodology={METHODOLOGY}>

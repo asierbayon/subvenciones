@@ -17,6 +17,8 @@ import { DatabaseMissingError, guard } from "@/lib/db";
 import { listFraccionamiento, parseAlertFilters, type AlertSearch } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Patrones de importes" };
+
 const METHODOLOGY: MethodologyItem[] = [
   { label: "Referencia numérica", text: "Importes de 180.000–200.000 € en 90 días, o sumas de 190.000–200.000 € en 180 días. Son bandas exploratorias, no un límite legal acreditado." },
   { label: "Alcance", text: "Se agrupan concesiones de la misma convocatoria y organismo. Las tablas antiguas pueden excluir entidades públicas, universidades o grupos numerosos; hay que reconstruirlas para ampliar la cobertura." },
@@ -66,7 +68,7 @@ const FraccionamientoPage = async ({ searchParams }: { searchParams: Promise<Ale
 
   return (
     <>
-      <PageIntro eyebrow="Patrones de importes" title="Patrones de importes en una misma convocatoria">
+      <PageIntro eyebrow="Patrones de importes" title="Una convocatoria, varias concesiones.">
         <p>Concesiones agrupadas por beneficiario y convocatoria cerca de una referencia numérica.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>

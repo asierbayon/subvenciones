@@ -45,11 +45,11 @@ const destinations = [
 ];
 
 const SearchLanding = ({ query }: { query: string }) => {
-  let title = "Busca en el archivo público";
+  let title = "Ponle nombre al dinero.";
   let detail =
     "Escribe un nombre, un NIF, un organismo o un código BDNS. Con una palabra de dos letras basta.";
   if (query) {
-    title = "Prueba con una palabra más concreta";
+    title = "Necesitamos alguna pista más.";
     detail = `«${query}» se queda corto para el índice. Escribe un nombre, un NIF, un organismo o un código BDNS: hace falta una palabra de al menos dos letras.`;
   }
 
@@ -60,7 +60,7 @@ const SearchLanding = ({ query }: { query: string }) => {
       </PageIntro>
       <ArchiveSearch query={query} />
       <section aria-label="Vías de exploración">
-        <h2 className="font-display text-lg font-bold tracking-tight text-ink">Entra por un listado</h2>
+        <h2 className="font-display text-lg font-bold tracking-tight text-ink">O abre el archivo por aquí</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {destinations.map((item) => (
             <Link
@@ -102,7 +102,7 @@ const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams
   return (
     <>
       <PageIntro eyebrow="Búsqueda" title={`Resultados para «${filters.q}»`}>
-        <p>Coincidencias por título, organismo, nombre o NIF. Los acentos no importan.</p>
+        <p>Coincidencias por título, organismo, nombre o NIF. Las tildes corren de nuestra cuenta.</p>
       </PageIntro>
       <ArchiveSearch query={filters.q} />
       <div className="grid gap-6 lg:grid-cols-2">
@@ -127,7 +127,7 @@ const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams
               ))}
             </ul>
           ) : (
-            <p className="py-4 text-sm text-muted">Ninguna convocatoria coincide.</p>
+            <p className="py-4 text-sm text-muted">Sin coincidencias. Prueba con una palabra del título o con el código BDNS.</p>
           )}
         </section>
 
@@ -152,7 +152,7 @@ const BuscarPage = async ({ searchParams }: { searchParams: Promise<SearchParams
               ))}
             </ul>
           ) : (
-            <p className="py-4 text-sm text-muted">Ningún beneficiario coincide.</p>
+            <p className="py-4 text-sm text-muted">Sin coincidencias. Prueba con el NIF o parte de la razón social.</p>
           )}
         </section>
       </div>

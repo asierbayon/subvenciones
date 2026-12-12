@@ -7,6 +7,9 @@ import { getAuthority } from "@/lib/authority";
 import { parsePageNumber } from "@/lib/page-number";
 import { InstrumentBadge } from "@/components/instrument-badge";
 import { formatDate,formatEuro,formatNumber } from "@/lib/format";
+
+export const metadata = { title: "Ficha del organismo" };
+
 const Page = async ({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}) => {
   const key=(await params).id;if(!/^[a-f0-9]{64}$/.test(key))notFound();const p=await searchParams;
   const first=(v:string|string[]|undefined)=>Array.isArray(v)?v[0] ?? "":v ?? "";

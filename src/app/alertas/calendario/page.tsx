@@ -16,6 +16,8 @@ import { listCalendario, parseAlertFilters, type AlertSearch, type CalendarioRow
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 
+export const metadata = { title: "Calendario de concesiones" };
+
 const TIPOS = [
   { value: "elecciones", label: "Antes de elecciones" },
   { value: "diciembre", label: "Diciembre" },
@@ -140,7 +142,7 @@ const CalendarioPage = async ({ searchParams }: { searchParams: Promise<AlertSea
 
   return (
     <>
-      <PageIntro eyebrow="Calendario" title="Cuándo se concentra la concesión">
+      <PageIntro eyebrow="Calendario" title="¿Cuándo entran las prisas?">
         <p>Episodios en los que un organismo acelera concesiones o renueva bruscamente a sus beneficiarios.</p>
       </PageIntro>
       <AlertBanner methodology={METHODOLOGY}>
