@@ -217,7 +217,7 @@ const BeneficiarioPage = async ({
       ) : null}
       {loaded.found.bormeAliases.length ? <details className="mt-5 rounded-xl border border-line bg-subtle p-4 text-sm"><summary className="cursor-pointer font-medium text-ink">Denominaciones que coinciden con hojas BORME ({formatNumber(loaded.found.bormeAliases.length)})</summary><p className="mt-2 text-muted">Son coincidencias por denominación, no una identidad confirmada. Se conservan también los resultados ambiguos.</p><ul className="mt-2 grid gap-1 text-muted">{loaded.found.bormeAliases.map((alias,index)=><li key={`${alias.nombre}-${alias.registro}-${index}`}>{alias.nombre} · hoja {alias.registro}{alias.desde ? ` · ${formatDate(alias.desde)} – ${formatDate(alias.hasta)}` : ''}</li>)}</ul></details> : null}
       <BeneficiarySourceContext nif={row.nif} />
-      <BeneficiaryCases id={row.id} />
+      <div className="mt-10"><BeneficiaryCases id={row.id} /></div>
       <RegistroMercantil beneficiarioId={row.id} nif={row.nif} />
       <VinculoBlock rows={loaded.vinculos} />
         <figure className="mt-8 min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6">
