@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Building2, ChevronDown, Landmark } from "lucide-react";
 import { AlertBanner, IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
@@ -7,6 +8,7 @@ import { ExternalLink } from "@/components/facts";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { parseAlertFilters, type AlertSearch } from "@/lib/alerts";
+import { candidatura } from "@/lib/candidaturas";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
 import { verifiedExit } from "@/lib/evidence-quality";
 import { listPuertas, type PuertaAlert } from "@/lib/puertas";
@@ -89,7 +91,7 @@ const CompanyName = ({ alert }: { alert: PuertaAlert }) => {
   );
 };
 
-const Evidence = ({ alert }: { alert: PuertaAlert }) => (
+const Evidence = ({ alert, fuenteLista }: { alert: PuertaAlert; fuenteLista?: string }) => (
   <div className="space-y-4 border-t border-line px-4 py-5 text-sm leading-relaxed sm:px-6">
     <p className="text-muted">
       El nombre coincide, pero podría tratarse de otra persona.
@@ -98,7 +100,12 @@ const Evidence = ({ alert }: { alert: PuertaAlert }) => (
     <dl className="space-y-3">
       <div>
         <dt className="font-bold">Cargo público</dt>
-        <dd>{[alert.cuerpo, alert.partido].filter(Boolean).join(" · ")}</dd>
+        <dd>{[alert.cuerpo, !fuenteLista && alert.partido].filter(Boolean).join(" · ")}</dd>
+        {fuenteLista && (
+          <dd>
+            <ExternalLink href={fuenteLista}>Fuente de la candidatura de 2019</ExternalLink>
+          </dd>
+        )}
         <dd>
           {verifiedExit(alert.supuesto) ? "Cese publicado" : "Fin estimado"} el {formatDate(alert.cese)}
         </dd>
@@ -156,6 +163,7 @@ const Evidence = ({ alert }: { alert: PuertaAlert }) => (
 
 const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
   const role = ROLES[alert.rol] ?? alert.rol;
+  const lista = candidatura(alert);
   const place = alert.cuerpo === `Municipio de ${alert.municipio}` ? alert.municipio : alert.cuerpo;
   const heading = `coincidencia-${alert.id}`;
 
@@ -173,15 +181,32 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
         </header>
         <dl className="mt-5 grid grid-cols-[2.25rem_1fr] gap-x-3">
           <dt className="relative flex justify-center after:absolute after:inset-y-0 after:border-l after:border-dashed after:border-line-strong">
-            <span className="z-10 grid size-9 place-items-center rounded-full bg-subtle">
-              <Landmark size={18} aria-hidden="true" />
-            </span>
+            {lista?.logo ? (
+              <Image
+                src={`/partidos/${lista.logo}.webp`}
+                alt=""
+                width={36}
+                height={36}
+                unoptimized
+                className="z-10 size-9 rounded-lg bg-white object-contain"
+              />
+            ) : (
+              <span className="z-10 grid size-9 place-items-center rounded-full bg-subtle">
+                <Landmark size={18} aria-hidden="true" />
+              </span>
+            )}
             <span className="sr-only">Cargo público</span>
           </dt>
           <dd className="pb-4">
             <p className="font-bold leading-snug">
               {role} en {place}
             </p>
+            {lista && (
+              <p className="mt-0.5 text-sm font-semibold">
+                <span className="font-normal text-muted">{lista.fuente2019 ? "Lista de 2019" : "Lista"} · </span>
+                {lista.nombre}
+              </p>
+            )}
             <p className="mt-0.5 text-sm text-muted">
               {formatDate(alert.mandatoDesde)} – {formatDate(alert.mandatoHasta)}
               {!verifiedExit(alert.supuesto) && " (fin estimado)"}
@@ -216,7 +241,7 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
             />
           </span>
         </summary>
-        <Evidence alert={alert} />
+        <Evidence alert={alert} fuenteLista={lista?.fuente2019} />
       </details>
     </article>
   );
