@@ -8,6 +8,7 @@ test("Puertas giratorias stays under Indicadores without a duplicate primary lin
   assert.equal(ALERT_LINKS.find(link => link.href === puertas)?.label, "Puertas giratorias");
   for (const [path, section] of [
     [puertas, "/alertas/detectores"],
+    [puertas + "/consejos", "/alertas/detectores"],
     ["/alertas", "/alertas"],
     ["/alertas/casos/123", "/alertas"],
     ["/alertas/vinculos", "/alertas/detectores"],

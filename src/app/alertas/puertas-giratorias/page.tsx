@@ -315,6 +315,10 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
         ¿Qué nombres de cargos públicos aparecen en nombramientos de empresas con ayudas o contratos públicos?
         Compara las fechas del mandato con los anuncios del Registro Mercantil.
       </IndicatorIntro>
+      <Link href="/alertas/puertas-giratorias/consejos" className="section-link mb-6 text-pretty">
+        ¿Hay más coincidencias entre las empresas que repiten o reciben más dinero?
+        <ArrowUpRight size={16} aria-hidden="true" className="shrink-0" />
+      </Link>
       <PartialNote parcial={loaded.meta.parcial} />
       <AlertFilterForm
         action="/alertas/puertas-giratorias"

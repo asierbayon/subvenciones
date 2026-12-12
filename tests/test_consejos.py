@@ -80,3 +80,23 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(result["odds"]["ratio"], 3)
         self.assertAlmostEqual(result["odds"]["high"], 3 * math.exp(1.96 * math.sqrt(7 / 3)))
         self.assertIsNone(compare(sample, lambda c: True)["odds"])
+
+
+class PublishedSnapshotTest(unittest.TestCase):
+    def test_published_totals_and_conclusion(self):
+        import json
+        from pathlib import Path
+
+        data = json.loads((Path(__file__).resolve().parents[1] / "public/consejos.json").read_text())
+        sample = data["sample"]
+        self.assertLessEqual(sample["bounded"], sample["matches"])
+        self.assertLessEqual(sample["matches"], sample["anyDate"])
+        self.assertLessEqual(sample["companies"], data["universe"])
+        for split in ("repeat", "largest"):
+            result = data[split]
+            for field, total in sample.items():
+                self.assertEqual(result["selected"][field] + result["reference"][field], total)
+            self.assertLess(result["odds"]["low"], 1)
+            self.assertGreater(result["odds"]["high"], 1)
+            selected, reference = result["adjusted"]
+            self.assertEqual(round((selected - reference) * 100, 2), 0.01)

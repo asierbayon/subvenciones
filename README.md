@@ -491,3 +491,18 @@ Las URL están fijas en `pipeline/build_index.py` y apuntan a `raw.githubusercon
 - Datos de fondo: Base de Datos Nacional de Subvenciones, Ministerio de Hacienda, [infosubvenciones.es](https://www.infosubvenciones.es).
 - Municipios de apoyo para estimar la comunidad autónoma: relación INE redistribuida por [codeforspain/ds-organizacion-administrativa](https://github.com/codeforspain/ds-organizacion-administrativa), incluida en `pipeline/vendor/municipios.csv`.
 - Anuncios del Registro Mercantil: Agencia Estatal Boletín Oficial del Estado, [API de sumarios del BORME](https://www.boe.es/datosabiertos/api/api.php), reutilizados con las condiciones de la sede electrónica.
+
+## Antiguos cargos públicos en la fecha de concesión
+
+La comparación en `/alertas/puertas-giratorias/consejos` usa una instantánea agregada, independiente del listado de puertas giratorias. Para regenerarla después de preparar BDNS, BORME, electos locales y BOE, ejecuta desde la raíz
+
+```bash
+python3 pipeline/consejos.py > public/consejos.json.tmp && mv public/consejos.json.tmp public/consejos.json
+python3 -m unittest tests.test_consejos
+```
+
+El proceso abre las cuatro bases en modo de lectura. Admite `BDNS_DB`, `BORME_DB`, `POLITICOS_DB` y `BOE_DB`. El fichero público solo contiene agregados. Antes de publicar una nueva instantánea, comprueba que el texto de la conclusión y el ejemplo del expediente 48406855 siguen correspondiendo a los datos y vuelve a compilar.
+
+Cada empresa aporta una observación en la primera concesión positiva de subvención entre el 15 de junio de 2019 y el 16 de junio de 2023. Para empates de fecha se usa el menor ID. Se exige un cruce mercantil de confianza alta, una sola hoja candidata y cargo de persona física observado en esa fecha. El decil superior se calcula sobre la muestra cubierta, incluyendo los empates del umbral. El indicador local exige los dos apellidos y el nombre normalizados, provincia coincidente y ausencia de los dos apellidos en el mismo municipio en 2019. Para los cargos estatales se toman las dos últimas palabras del nombre como apellidos. Puede haber homónimos y errores de segmentación.
+
+Las tasas ajustadas ponderan los grupos comunes de año, sector y número de administradores por el producto de los tamaños de ambos lados dividido por su suma. Los intervalos de la razón de momios de Mantel-Haenszel usan la varianza de Robins, Breslow y Greenland. La comparación no identifica el efecto de un cargo sobre la probabilidad de obtener una subvención.

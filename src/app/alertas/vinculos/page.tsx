@@ -213,6 +213,10 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       >
         Comparamos los nombres de quienes administran la empresa con los de los cargos públicos del organismo que le concedió la ayuda.
       </IndicatorIntro>
+      <Link href="/alertas/puertas-giratorias/consejos" className="section-link mb-6 text-pretty">
+        ¿Hay más coincidencias entre las empresas que repiten o reciben más dinero?
+        <ArrowUpRight size={16} aria-hidden="true" className="shrink-0" />
+      </Link>
       <AlertFilterForm
         action="/alertas/vinculos"
         filters={filters}
