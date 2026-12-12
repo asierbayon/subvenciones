@@ -12,6 +12,21 @@ import { guard } from "@/lib/db";
 import { listDiscovery } from "@/lib/discovery";
 import { formatCompactEuro, formatDate, formatNumber } from "@/lib/format";
 import { getMeta, type Meta } from "@/lib/queries";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+
+const description = "Consulta las subvenciones públicas en España. Busca quién concede cada ayuda, quién la recibe y por qué importe, con datos y documentos de la BDNS.";
+
+export const metadata = pageMetadata("/", "PagasTú.es · Buscador de subvenciones públicas en España", description);
+
+const website = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "PagasTú.es",
+  alternateName: "PagasTú",
+  url: siteUrl.href,
+  inLanguage: "es",
+  description,
+};
 
 const Hero = () => (
   <section className="grid items-center gap-y-8 pb-8 md:grid-cols-[48%_52%] lg:pb-12">
@@ -146,6 +161,9 @@ const HomeData = async () => {
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{
+        __html: JSON.stringify(website).replace(/</g, "\\u003c"),
+      }} />
       <Hero />
       <Suspense fallback={<><span role="status" className="sr-only">Cargando cifras del archivo</span><Figures /></>}>
         <HomeData />

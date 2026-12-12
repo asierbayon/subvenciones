@@ -6,7 +6,10 @@ import { formatDate, formatEuro } from "@/lib/format";
 import { parseFilters, toQuery, type SearchParams } from "@/lib/params";
 import { hasSearchTerms, searchBeneficiarios, searchConvocatorias, searchHint } from "@/lib/queries";
 
-export const metadata = { title: "Búsqueda" };
+export const metadata = {
+  title: "Búsqueda de subvenciones",
+  robots: { index: false, follow: true },
+};
 
 const linkClass =
   "font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:text-accent-strong hover:decoration-accent";
