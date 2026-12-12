@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ChartColumn, Radio } from "lucide-react";
 import { ArchiveSearch } from "@/components/archive-search";
+import { TerritoryBanner } from "@/components/territory-search";
 import { Categories } from "@/components/categories";
 import { PageIntro } from "@/components/setup-needed";
 
@@ -12,6 +13,7 @@ const Page = () => (
       <p>El boletín oficial tiene miles de páginas. Tú tienes un buscador. Prueba con una entidad, un organismo, un NIF o un código BDNS.</p>
     </PageIntro>
     <ArchiveSearch />
+    <TerritoryBanner />
     <section aria-labelledby="categorias" className="border-y border-line py-8">
       <h2 id="categorias" className="section-title mb-5">La cuenta, por partes.</h2>
       <Categories />
