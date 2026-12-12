@@ -304,12 +304,6 @@ export const listCalendario = async (filters: AlertFilters) => {
   const db = await getDb();
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
-  if (filters.tipo) {
-    clauses.push("tipo = ?");
-    params.push(filters.tipo);
-  } else {
-    clauses.push("tipo != 'diciembre'");
-  }
   if (filters.ccaa) {
     clauses.push("ccaa = ?");
     params.push(filters.ccaa);
@@ -323,14 +317,18 @@ export const listCalendario = async (filters: AlertFilters) => {
     params.push(alertAuthorityPrefix(filters.organismo));
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const total = asNumber(
-    (db.prepare(`SELECT COUNT(*) AS n FROM alert_calendario ${where}`).get(...params) as { n: number }).n,
+  const counts = new Map(
+    db.prepare(`SELECT tipo, COUNT(*) AS n FROM alert_calendario ${where} GROUP BY tipo`)
+      .all(...params).map((row) => [asString(row.tipo), asNumber(row.n)]),
   );
+  const tipo = filters.tipo || (counts.has("elecciones") ? "elecciones" : counts.keys().next().value ?? "elecciones");
+  const total = counts.get(tipo) ?? 0;
   const rows = db
     .prepare(
-      `SELECT * FROM alert_calendario ${where} ORDER BY n DESC, importe DESC, id DESC LIMIT ? OFFSET ?`,
+      `SELECT * FROM alert_calendario ${where} ${where ? "AND" : "WHERE"} tipo = ?
+       ORDER BY n DESC, importe DESC, id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...params, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
+    .all(...params, tipo, ALERT_PAGE_SIZE, pageOffset(filters.page, total, ALERT_PAGE_SIZE)) as Record<string, SQLOutputValue>[];
   const mapped: CalendarioRow[] = rows.map((row) => ({
     id: asNumber(row.id),
     tipo: asString(row.tipo),
@@ -348,7 +346,7 @@ export const listCalendario = async (filters: AlertFilters) => {
   const ccaa = (db.prepare("SELECT DISTINCT ccaa FROM alert_calendario ORDER BY ccaa").all() as { ccaa: string }[]).map(
     (row) => row.ccaa,
   );
-  const anios = (db.prepare("SELECT DISTINCT anio FROM alert_calendario ORDER BY anio").all() as { anio: number }[]).map(
+  const anios = (db.prepare("SELECT DISTINCT anio FROM alert_calendario WHERE tipo = ? ORDER BY anio DESC").all(tipo) as { anio: number }[]).map(
     (row) => asNumber(row.anio),
   );
   const organismos = (
@@ -356,7 +354,7 @@ export const listCalendario = async (filters: AlertFilters) => {
       .prepare("SELECT organismo FROM alert_calendario GROUP BY organismo ORDER BY COUNT(*) DESC LIMIT 300")
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { rows: mapped, total, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
+  return { rows: mapped, total, counts, tipo, ccaa, anios, organismos, pageSize: ALERT_PAGE_SIZE };
 };
 
 export const listBenford = async (filters: AlertFilters) => {

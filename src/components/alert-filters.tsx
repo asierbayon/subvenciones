@@ -136,9 +136,7 @@ export const AlertFilterForm = ({
                   Tipo
                 </label>
                 <Select id="alerta-tipo" name="tipo" defaultValue={filters.tipo}>
-                  <option value="">
-                    {action === "/alertas/calendario" ? "Todos salvo diciembre" : "Todos los tipos"}
-                  </option>
+                  <option value="">Todos los tipos</option>
                   {tipos.map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}

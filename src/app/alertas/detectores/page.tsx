@@ -93,7 +93,7 @@ const AlertasPage = async () => {
     const concentracion = await countTable(
       "SELECT COUNT(*) AS n FROM alert_concentracion WHERE anio = 0 AND alerta = 1",
     );
-    const calendario = await countTable("SELECT COUNT(*) AS n FROM alert_calendario WHERE tipo != 'diciembre'");
+    const calendario = await countTable("SELECT COUNT(*) AS n FROM alert_calendario");
     const outliers = await countTable("SELECT COUNT(*) AS n FROM alert_outlier");
     const directa = await countTable("SELECT COUNT(*) AS n FROM alert_directa");
     const contratos = await countTable("SELECT COUNT(*) AS n FROM alert_contrato");
