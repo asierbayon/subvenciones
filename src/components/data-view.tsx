@@ -21,6 +21,7 @@ type DataViewProps<T> = {
   caption: string;
   empty?: string;
   defaultSort?: string;
+  anchor?: string;
 };
 
 export const DataView = <T,>({
@@ -32,6 +33,7 @@ export const DataView = <T,>({
   caption,
   empty = "Ningún resultado con estos filtros. Prueba a quitar algún criterio.",
   defaultSort = "fecha",
+  anchor = "",
 }: DataViewProps<T>) => {
   if (rows.length === 0) {
     return <EmptyState>{empty}</EmptyState>;
@@ -44,7 +46,7 @@ export const DataView = <T,>({
     const Arrow = filters.dir === "asc" ? ArrowUp : ArrowDown;
     return (
       <Link
-        href={`${path}${toQuery(filters, { sort: column.sortKey, dir, page: 1 }, defaultSort)}`}
+        href={`${path}${toQuery(filters, { sort: column.sortKey, dir, page: 1 }, defaultSort)}${anchor}`}
         className={cn(
           "inline-flex items-center gap-1.5 transition-colors hover:underline hover:underline-offset-4 md:uppercase",
           "max-md:min-h-10 max-md:rounded-lg max-md:border max-md:border-line max-md:px-3",

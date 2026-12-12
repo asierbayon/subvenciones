@@ -212,18 +212,24 @@ const BeneficiarioPage = async ({
       <RegistroMercantil beneficiarioId={row.id} nif={row.nif} />
       <VinculoBlock rows={loaded.vinculos} />
       <ContratosPublicos nif={row.nif} />
-      <h2 id="concesiones" className="section-title mt-10">Todas las concesiones</h2>
+      <h2 id="concesiones" className="section-title mt-10 border-t-2 border-ink pt-6">
+        Todas las concesiones
+        <span className="ml-3 inline-block rounded-md bg-accent-soft px-2 py-1 align-middle font-mono text-base leading-none tracking-normal text-accent">
+          {formatNumber(loaded.grants.total)}
+        </span>
+      </h2>
       <div className="mt-4">
         <DataView
           rows={loaded.grants.rows}
           columns={columns}
           path={path}
+          anchor="#concesiones"
           filters={filters}
           rowKey={(item) => String(item.id)}
           empty="No hay concesiones registradas para este beneficiario."
           caption="Concesiones del beneficiario"
         />
-        <PaginationBar path={path} filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
+        <PaginationBar path={path} anchor="#concesiones" filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>
     </>
   );
