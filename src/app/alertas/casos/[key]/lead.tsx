@@ -65,7 +65,7 @@ function ContractDates({ lead, entries }: Selection) {
       <div aria-hidden className="relative mx-1 mt-6 h-14 border-b-2 border-ink">
         {[...counts].map(([day, n]) => {
           const offset = days(lead.start, day);
-          if (!Number.isFinite(offset) || offset < 0 || offset > span) return null;
+          if (!Number.isFinite(span) || !Number.isFinite(offset) || offset < 0 || offset > span) return null;
           return <span key={day} className="absolute bottom-0 w-1.5 -translate-x-1/2 rounded-t-sm bg-flame sm:w-2"
             style={{left: span ? `${100 * offset / span}%` : "50%", height: `${100 * n / maxCount}%`}}
             title={`${date(day)} · ${n}`} />;

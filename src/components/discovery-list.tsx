@@ -24,7 +24,7 @@ export const DiscoveryPreview = ({ lead, list }: { lead: DiscoveryLead; list?: P
       <div className="min-w-0">
         <p className="font-mono text-xs font-bold text-accent uppercase">{label}</p>
         <h3 className="mt-1 font-display text-base font-bold leading-snug group-hover:text-accent">{lead.name}</h3>
-        {lead.kind !== "programme" && <p className="mt-1 line-clamp-1 text-sm text-muted">{lead.authority}</p>}
+        <p className="mt-1 line-clamp-1 text-sm text-muted">{lead.authority}</p>
       </div>
     </div>
     <div className="pl-13 sm:pl-0">

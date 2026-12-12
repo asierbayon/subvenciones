@@ -12,11 +12,11 @@ export function Disclosure({ title, count, icon: Icon = FileText, children }: {
 }) {
   if (count === 0) return null;
   return (
-    <details className="border-b border-line">
-      <summary className="flex min-h-15 cursor-pointer list-none items-center gap-3 py-3 font-bold hover:text-accent [[open]>&>svg:last-child]:rotate-180 [&::-webkit-details-marker]:hidden">
+    <details className="border-b border-line open:[&>summary>svg:last-child]:rotate-180">
+      <summary className="flex min-h-15 cursor-pointer list-none items-center gap-3 py-3 font-bold hover:text-accent [&::-webkit-details-marker]:hidden">
         <Icon aria-hidden size={19} className="shrink-0 text-accent" />
         {title}
-        {count != null && <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs">{formatNumber(count)}</span>}
+        {count != null && <span className="shrink-0 rounded bg-subtle px-2 py-0.5 font-mono text-xs">{formatNumber(count)}</span>}
         <ChevronDown aria-hidden size={18} className="ml-auto shrink-0" />
       </summary>
       <div className="pb-4 text-sm">
