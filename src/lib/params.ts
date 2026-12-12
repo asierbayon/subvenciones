@@ -17,6 +17,7 @@ export type Filters = {
   importeMin: string;
   importeMax: string;
   mrr: boolean;
+  muestraEstadistica: boolean;
   vista: Vista;
   page: number;
   sort: string;
@@ -53,6 +54,7 @@ export const parseFilters = (params: SearchParams, fallbackSort = "fecha"): Filt
     importeMin: first(params, "min").trim(),
     importeMax: first(params, "max").trim(),
     mrr: first(params, "mrr") === "1",
+    muestraEstadistica: first(params, "muestraEstadistica") === "1",
     vista,
     page,
     sort,
@@ -80,6 +82,7 @@ export const toQuery = (filters: Filters, patch: Partial<Filters> = {}, defaultS
   write("hasta", next.hasta);
   write("min", next.importeMin);
   write("max", next.importeMax);
+  if (next.muestraEstadistica) params.set("muestraEstadistica", "1");
   if (next.mrr) {
     params.set("mrr", "1");
   }

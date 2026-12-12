@@ -74,29 +74,14 @@ const ConvocatoriaPage = async ({
   searchParams: Promise<SearchParams>;
 }) => {
   const { codigo } = await params;
-  const filters = parseFilters(await searchParams, "fecha");
-  const cleared = {
-    ...filters,
-    q: "",
-    ccaa: "",
-    sector: "",
-    tipo: "",
-    instrumento: "",
-    organismo: "",
-    organismoExacto: "",
-    organismoNormalizado: "",
-    desde: "",
-    hasta: "",
-    importeMin: "",
-    importeMax: "",
-    mrr: false,
-  };
+  const { page, sort, dir } = await searchParams;
+  const filters = parseFilters({ page, sort, dir });
   const loaded = await guard(async () => {
     const found = await getConvocatoria(codigo);
     if (!found) {
       return null;
     }
-    const grants = await searchConcesiones(cleared, { convocatoriaId: found.convocatoria.id });
+    const grants = await searchConcesiones(filters, { convocatoriaId: found.convocatoria.id });
     return { found, grants };
   });
   if (loaded === "missing") {
@@ -152,12 +137,12 @@ const ConvocatoriaPage = async ({
           rows={loaded.grants.rows}
           columns={columns}
           path={path}
-          filters={cleared}
+          filters={filters}
           rowKey={(item) => String(item.id)}
           caption="Concesiones de la convocatoria"
           empty="Esta convocatoria no tiene concesiones a personas jurídicas en el volcado."
         />
-        <PaginationBar path={path} filters={{ ...cleared, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
+        <PaginationBar path={path} filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>
       <CallSourceContext number={row.codigoBdns} />
       <ContratosPublicos convocatoriaId={row.id} />

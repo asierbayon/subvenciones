@@ -41,8 +41,8 @@ db.exec(`
   INSERT INTO convocatoria VALUES (1,'A',1,'2020-01-01'), (2,'B',2,'2020-01-02');
   CREATE VIEW convocatorias AS SELECT *, 'Anexo 12345678Z' AS titulo_cooficial,
     'https://example.test/?nif=12345678%5A' AS url_bases FROM convocatoria;
-  CREATE TABLE lut_persona (id INTEGER PRIMARY KEY, nombre TEXT);
-  INSERT INTO lut_persona VALUES (1,'ABC'), (2,'DEF');
+  CREATE TABLE lut_persona (id INTEGER PRIMARY KEY, nombre TEXT, nif TEXT);
+  INSERT INTO lut_persona VALUES (1,'ABC',''), (2,'DEF','G12345678');
   CREATE TABLE beneficiario (id INTEGER PRIMARY KEY, persona_id INTEGER, importe_total REAL);
   INSERT INTO beneficiario VALUES (1,1,10), (2,2,20);
   CREATE VIEW beneficiarios AS SELECT *, 'Sociedad 12345678Z' AS nombre, 'B12345678' AS nif FROM beneficiario;
@@ -145,4 +145,12 @@ test("invalid amounts or dates never silently return unrestricted grant or call 
   for (const text of ["1.250,50", "1 250,50", "1250,50", "1250.50"]) assert.equal(amountParam(text), 1250.5);
   assert.equal(amountParam("0,01"), 0.01);
   assert.equal(amountParam("-1.000"), -1000);
+});
+
+test("statistics links exclude the same NIF prefixes as the detector and retain blank NIFs", async () => {
+  const filters = parseFilters({ muestraEstadistica: "1" });
+  const page = await searchConcesiones(filters);
+  assert.deepEqual(page.rows.map(row => row.id), [3, 1]);
+  assert.equal(toQuery(filters, { page: 2 }), "?muestraEstadistica=1&page=2");
+  assert.equal(toQuery(filters, { muestraEstadistica: false }), "");
 });

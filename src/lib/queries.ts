@@ -351,20 +351,31 @@ const whereSql = (clauses: string[]) => {
 
 // Dashboard totals group by the displayed label, detectors by the full
 // normalized name, and the free text box deliberately searches by prefix.
-const addAuthorityFilters = (filters: Filters, clauses: string[], params: SQLInputValue[]) => {
+const filteredSource = (
+  table: "convocatoria" | "concesion",
+  filters: Filters,
+  clauses: string[],
+  params: SQLInputValue[],
+) => {
+  if (!filters.organismoExacto && !filters.organismoNormalizado && !filters.organismo) {
+    return `FROM ${table} c`;
+  }
   if (filters.organismoExacto) {
-    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo = ?)");
+    clauses.push("issuer.organismo = ?");
     params.push(filters.organismoExacto);
   }
   if (filters.organismoNormalizado) {
-    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm = ?)");
+    clauses.push("issuer.organismo_norm = ?");
     params.push(fold(filters.organismoNormalizado) || null);
   }
   if (filters.organismo) {
     const prefix = fold(filters.organismo);
-    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm LIKE ?)");
+    clauses.push("issuer.organismo_norm LIKE ?");
     params.push(prefix ? `${prefix}%` : null);
   }
+  // Keep SQLite on the issuer index. Starting at the instrument instead
+  // can scan millions of grants for a single agency's indicator.
+  return `FROM lut_organismo issuer CROSS JOIN ${table} c ON c.organismo_id = issuer.id`;
 };
 
 export const searchConvocatorias = async (
@@ -391,7 +402,7 @@ export const searchConvocatorias = async (
     clauses.push("c.sector_id = ?");
     params.push(id);
   }
-  addAuthorityFilters(filters, clauses, params);
+  let from = filteredSource("convocatoria", filters, clauses, params);
   pushFilter(clauses, params, "c.fecha >= ?", isoDate(filters.desde));
   pushFilter(clauses, params, "c.fecha <= ?", isoDate(filters.hasta));
   pushFilter(clauses, params, "c.importe_total >= ?", amountParam(filters.importeMin));
@@ -399,9 +410,8 @@ export const searchConvocatorias = async (
   if (filters.mrr) {
     clauses.push("c.mrr = 1");
   }
-  let from = "FROM convocatoria c";
   if (fts) {
-    from = "FROM convocatoria c JOIN conv_fts ON conv_fts.rowid = c.id";
+    from += " JOIN conv_fts ON conv_fts.rowid = c.id";
     clauses.unshift("conv_fts MATCH ?");
     params.unshift(fts);
   }
@@ -478,11 +488,16 @@ export const searchConcesiones = async (
     clauses.push("c.instrumento_id = ?");
     params.push(id);
   }
-  addAuthorityFilters(filters, clauses, params);
+  const from = filteredSource("concesion", filters, clauses, params);
   pushFilter(clauses, params, "c.fecha >= ?", isoDate(filters.desde));
   pushFilter(clauses, params, "c.fecha <= ?", isoDate(filters.hasta));
   pushFilter(clauses, params, "c.importe >= ?", amountParam(filters.importeMin));
   pushFilter(clauses, params, "c.importe <= ?", amountParam(filters.importeMax));
+  if (filters.muestraEstadistica) {
+    // Same NIF population as build_estadistica, including blank identifiers.
+    clauses.push(`EXISTS (SELECT 1 FROM lut_persona sample WHERE sample.id = c.persona_id
+      AND (sample.nif = '' OR substr(sample.nif, 1, 1) NOT IN ('P', 'Q', 'S', 'R', 'G')))`);
+  }
   if (scope.beneficiarioId) {
     clauses.push("c.beneficiario_id = ?");
     params.push(scope.beneficiarioId);
@@ -496,7 +511,6 @@ export const searchConcesiones = async (
     const table = await queryGet("SELECT 1 AS n FROM sqlite_master WHERE type = 'table' AND name = 'concesion_dup'");
     if (table) clauses.push("NOT EXISTS (SELECT 1 FROM concesion_dup d WHERE d.concesion_id = c.id)");
   }
-  const from = "FROM concesion c";
   if (fts) {
     clauses.unshift(
       `(c.beneficiario_id IN (SELECT rowid FROM ben_fts WHERE ben_fts MATCH ?)

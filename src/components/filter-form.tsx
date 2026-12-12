@@ -75,6 +75,10 @@ export const FilterForm = ({
     label: `Organismo del indicador: ${filters.organismoNormalizado}`,
     patch: { organismoNormalizado: "" },
   });
+  if (showInstrumento && filters.muestraEstadistica) active.push({
+    label: "Sin NIF que empiecen por P, Q, S, R o G",
+    patch: { muestraEstadistica: false },
+  });
   if (showFechas && filters.desde) active.push({label:`Desde: ${filters.desde}`,patch:{desde:""}});
   if (showFechas && filters.hasta) active.push({label:`Hasta: ${filters.hasta}`,patch:{hasta:""}});
   if (showImporte && filters.importeMin) active.push({label:`Mínimo: ${filters.importeMin}`,patch:{importeMin:""}});
@@ -89,6 +93,7 @@ export const FilterForm = ({
       {showOrganismo && filters.organismoNormalizado ? (
         <input type="hidden" name="organismoNormalizado" value={filters.organismoNormalizado} />
       ) : null}
+      {showInstrumento && filters.muestraEstadistica && <input type="hidden" name="muestraEstadistica" value="1" />}
       {Object.entries(extraHidden ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}

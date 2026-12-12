@@ -239,6 +239,7 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
         ) : (
           <IndicatorTable
             caption="Ayudas en múltiplos de mil euros"
+            statisticalSample
             minimum="1000"
             rows={data.rows}
             columns={[
@@ -273,6 +274,7 @@ const EstadisticaPage = async ({ searchParams }: { searchParams: Promise<AlertSe
       ) : (
         <IndicatorTable
           caption="Diferencia respecto a la ley de Benford por organismo"
+          statisticalSample
           minimum="1"
           rows={data.rows}
           columns={[

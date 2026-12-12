@@ -48,8 +48,10 @@ export type Indicator = keyof typeof indicators;
 export const indicatorGrantHref = (
   row: { organismo: string; anio?: number; fechaInicio?: string; fechaFin?: string },
   minimum?: string,
+  statisticalSample = false,
 ) => {
   const params = new URLSearchParams({ organismoNormalizado: row.organismo, instrumento: "subvencion" });
+  if (statisticalSample) params.set("muestraEstadistica", "1");
   if (minimum) params.set("min", minimum);
   if (row.fechaInicio && row.fechaFin) {
     params.set("desde", row.fechaInicio);

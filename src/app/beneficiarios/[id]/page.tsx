@@ -181,29 +181,14 @@ const BeneficiarioPage = async ({
   if (numeric === null) {
     notFound();
   }
-  const filters = parseFilters(await searchParams, "fecha");
-  const cleared = {
-    ...filters,
-    q: "",
-    ccaa: "",
-    sector: "",
-    tipo: "",
-    instrumento: "",
-    organismo: "",
-    organismoExacto: "",
-    organismoNormalizado: "",
-    desde: "",
-    hasta: "",
-    importeMin: "",
-    importeMax: "",
-    mrr: false,
-  };
+  const { page, sort, dir } = await searchParams;
+  const filters = parseFilters({ page, sort, dir });
   const loaded = await guard(async () => {
     const found = await getBeneficiario(numeric);
     if (!found) {
       return null;
     }
-    const grants = await searchConcesiones(cleared, { beneficiarioId: numeric });
+    const grants = await searchConcesiones(filters, { beneficiarioId: numeric });
     const vinculos = await listVinculosBeneficiario(found.beneficiario.nif);
     return { found, grants, vinculos, endDate: (await getMeta()).fechaMax };
   });
@@ -280,11 +265,11 @@ const BeneficiarioPage = async ({
           rows={loaded.grants.rows}
           columns={columns}
           path={path}
-          filters={cleared}
+          filters={filters}
           rowKey={(item) => String(item.id)}
           caption="Concesiones del beneficiario"
         />
-        <PaginationBar path={path} filters={{ ...cleared, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
+        <PaginationBar path={path} filters={{ ...filters, page: loaded.grants.page }} total={loaded.grants.total} pageSize={loaded.grants.pageSize} />
       </div>
     </>
   );
