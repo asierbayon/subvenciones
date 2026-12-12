@@ -351,6 +351,24 @@ const whereSql = (clauses: string[]) => {
   return `WHERE ${clauses.join(" AND ")}`;
 };
 
+// Dashboard totals group by the displayed label, detectors by the full
+// normalized name, and the free text box deliberately searches by prefix.
+const addAuthorityFilters = (filters: Filters, clauses: string[], params: SQLInputValue[]) => {
+  if (filters.organismoExacto) {
+    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo = ?)");
+    params.push(filters.organismoExacto);
+  }
+  if (filters.organismoNormalizado) {
+    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm = ?)");
+    params.push(fold(filters.organismoNormalizado) || null);
+  }
+  if (filters.organismo) {
+    const prefix = fold(filters.organismo);
+    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm LIKE ?)");
+    params.push(prefix ? `${prefix}%` : null);
+  }
+};
+
 export const searchConvocatorias = async (
   filters: Filters,
   pageSize = PAGE_SIZE,
@@ -359,10 +377,6 @@ export const searchConvocatorias = async (
   if (filters.q && !fts) return emptyPage(pageSize);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
-  if (filters.organismoExacto) {
-    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo = ?)");
-    params.push(filters.organismoExacto);
-  }
   if (filters.ccaa) {
     const id = await labelId("lut_ccaa", filters.ccaa);
     if (id === null) {
@@ -379,12 +393,7 @@ export const searchConvocatorias = async (
     clauses.push("c.sector_id = ?");
     params.push(id);
   }
-  if (filters.organismo) {
-    const prefix = fold(filters.organismo);
-    if (!prefix) return emptyPage(pageSize);
-    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm LIKE ?)");
-    params.push(`${prefix}%`);
-  }
+  addAuthorityFilters(filters, clauses, params);
   pushFilter(clauses, params, "c.fecha >= ?", isoDate(filters.desde));
   pushFilter(clauses, params, "c.fecha <= ?", isoDate(filters.hasta));
   pushFilter(clauses, params, "c.importe_total >= ?", amountParam(filters.importeMin));
@@ -439,10 +448,6 @@ export const searchConcesiones = async (
   if (filters.q && !fts) return emptyPage(pageSize);
   const clauses: string[] = [];
   const params: SQLInputValue[] = [];
-  if (filters.organismoExacto) {
-    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo = ?)");
-    params.push(filters.organismoExacto);
-  }
   if (filters.ccaa) {
     const id = await labelId("lut_ccaa", filters.ccaa);
     if (id === null) {
@@ -475,12 +480,7 @@ export const searchConcesiones = async (
     clauses.push("c.instrumento_id = ?");
     params.push(id);
   }
-  if (filters.organismo) {
-    const prefix = fold(filters.organismo);
-    if (!prefix) return emptyPage(pageSize);
-    clauses.push("c.organismo_id IN (SELECT id FROM lut_organismo WHERE organismo_norm LIKE ?)");
-    params.push(`${prefix}%`);
-  }
+  addAuthorityFilters(filters, clauses, params);
   pushFilter(clauses, params, "c.fecha >= ?", isoDate(filters.desde));
   pushFilter(clauses, params, "c.fecha <= ?", isoDate(filters.hasta));
   pushFilter(clauses, params, "c.importe >= ?", amountParam(filters.importeMin));

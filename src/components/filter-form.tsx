@@ -70,6 +70,10 @@ export const FilterForm = ({
   }
   if (showOrganismo && filters.organismo) active.push({label:`Organismo: ${filters.organismo}`,patch:{organismo:""}});
   if (showOrganismo && filters.organismoExacto) active.push({label:`Denominación exacta: ${filters.organismoExacto}`,patch:{organismoExacto:""}});
+  if (showOrganismo && filters.organismoNormalizado) active.push({
+    label: `Organismo del indicador: ${filters.organismoNormalizado}`,
+    patch: { organismoNormalizado: "" },
+  });
   if (showFechas && filters.desde) active.push({label:`Desde: ${filters.desde}`,patch:{desde:""}});
   if (showFechas && filters.hasta) active.push({label:`Hasta: ${filters.hasta}`,patch:{hasta:""}});
   if (showImporte && filters.importeMin) active.push({label:`Mínimo: ${filters.importeMin}`,patch:{importeMin:""}});
@@ -81,6 +85,9 @@ export const FilterForm = ({
       {keepsSort ? <input type="hidden" name="sort" value={filters.sort} /> : null}
       {keepsAscending ? <input type="hidden" name="dir" value={filters.dir} /> : null}
       {filters.organismoExacto ? <input type="hidden" name="organismoExacto" value={filters.organismoExacto} /> : null}
+      {showOrganismo && filters.organismoNormalizado ? (
+        <input type="hidden" name="organismoNormalizado" value={filters.organismoNormalizado} />
+      ) : null}
       {Object.entries(extraHidden ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}

@@ -19,7 +19,7 @@ const hooks = registerHooks({
   },
 });
 const { getDashboard, searchBeneficiarios, searchConcesiones, searchConvocatorias } = await import("../src/lib/queries.ts");
-const { parseFilters } = await import("../src/lib/params.ts");
+const { parseFilters, toQuery } = await import("../src/lib/params.ts");
 hooks.deregister();
 
 const dir = mkdtempSync(join(tmpdir(), "explorer-"));
@@ -46,8 +46,8 @@ db.exec(`
   CREATE TABLE beneficiario (id INTEGER PRIMARY KEY, persona_id INTEGER, importe_total REAL);
   INSERT INTO beneficiario VALUES (1,1,10), (2,2,20);
   CREATE VIEW beneficiarios AS SELECT *, 'Sociedad 12345678Z' AS nombre, 'B12345678' AS nif FROM beneficiario;
-  CREATE TABLE concesion (id INTEGER PRIMARY KEY, id_convocatoria INTEGER, persona_id INTEGER, fecha TEXT);
-  INSERT INTO concesion VALUES (1,1,1,'2020-01-01'), (2,2,2,'2020-01-02'), (3,NULL,1,'2020-01-03');
+  CREATE TABLE concesion (id INTEGER PRIMARY KEY, id_convocatoria INTEGER, persona_id INTEGER, fecha TEXT, organismo_id INTEGER);
+  INSERT INTO concesion VALUES (1,1,1,'2020-01-01',1), (2,2,2,'2020-01-02',2), (3,NULL,1,'2020-01-03',2);
   CREATE TABLE concesion_alias (concesion_id INTEGER PRIMARY KEY, nombre TEXT);
   INSERT INTO concesion_alias VALUES (1,'XYZ');
   CREATE VIEW concesiones AS SELECT c.*, COALESCE(a.nombre, p.nombre) AS beneficiario_nombre,
@@ -117,4 +117,15 @@ test("call, grant, profile and dashboard output masks personal IDs and preserves
   assert.equal(grants.rows[0].urlBases, "");
   assert.match(profiles.rows[0].nombre, /omitido/);
   assert.equal(dashboard.top[0].nif, "B12345678");
+});
+
+test("indicator links preserve the full normalized issuer without matching longer names", async () => {
+  const filters = parseFilters({ organismoNormalizado: "Ayuntamiénto.", page: "2" });
+  for (const search of [searchConcesiones, searchConvocatorias]) {
+    const result = await search(filters);
+    assert.deepEqual(result.rows.map(row => row.id), [1]);
+    assert.ok((await search(parseFilters({ organismo: "Ayuntamiento" }))).total > 1);
+  }
+  assert.equal(toQuery(filters, { page: 1 }), "?organismoNormalizado=Ayuntami%C3%A9nto.");
+  assert.equal(toQuery(filters, { page: 1, organismoNormalizado: "" }), "");
 });

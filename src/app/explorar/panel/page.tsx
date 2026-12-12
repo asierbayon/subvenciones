@@ -65,7 +65,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
     const label = formatInstrumentLabel(point.label);
     return { ...point, label: label.short, title: label.official };
   });
-  const drill = (patch: Parameters<typeof toQuery>[1]) => `/concesiones${toQuery(filters, { q: '', ccaa: '', sector: '', tipo: '', instrumento: filters.vista === 'todos' ? '' : filters.vista, organismo: '', organismoExacto: '', desde: '', hasta: '', importeMin: '', importeMax: '', mrr: false, page: 1, sort: 'fecha', dir: 'desc', ...patch })}`;
+  const drill = (patch: Parameters<typeof toQuery>[1]) => `/concesiones${toQuery(filters, { q: '', ccaa: '', sector: '', tipo: '', instrumento: filters.vista === 'todos' ? '' : filters.vista, organismo: '', organismoExacto: '', organismoNormalizado: '', desde: '', hasta: '', importeMin: '', importeMax: '', mrr: false, page: 1, sort: 'fecha', dir: 'desc', ...patch })}`;
 
   return (
     <>

@@ -11,6 +11,7 @@ export type Filters = {
   instrumento: string;
   organismo: string;
   organismoExacto: string;
+  organismoNormalizado: string;
   desde: string;
   hasta: string;
   importeMin: string;
@@ -46,6 +47,7 @@ export const parseFilters = (params: SearchParams, fallbackSort = "fecha"): Filt
     instrumento: first(params, "instrumento").trim(),
     organismo: first(params, "organismo").trim(),
     organismoExacto: first(params, "organismoExacto").trim(),
+    organismoNormalizado: first(params, "organismoNormalizado").trim(),
     desde: first(params, "desde").trim(),
     hasta: first(params, "hasta").trim(),
     importeMin: first(params, "min").trim(),
@@ -73,6 +75,7 @@ export const toQuery = (filters: Filters, patch: Partial<Filters> = {}, defaultS
   write("instrumento", next.instrumento);
   write("organismo", next.organismo);
   write("organismoExacto", next.organismoExacto);
+  write("organismoNormalizado", next.organismoNormalizado);
   write("desde", next.desde);
   write("hasta", next.hasta);
   write("min", next.importeMin);

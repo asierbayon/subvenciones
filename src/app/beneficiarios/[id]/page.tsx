@@ -190,6 +190,7 @@ const BeneficiarioPage = async ({
     instrumento: "",
     organismo: "",
     organismoExacto: "",
+    organismoNormalizado: "",
     desde: "",
     hasta: "",
     importeMin: "",

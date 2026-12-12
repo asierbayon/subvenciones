@@ -84,6 +84,7 @@ const ConvocatoriaPage = async ({
     instrumento: "",
     organismo: "",
     organismoExacto: "",
+    organismoNormalizado: "",
     desde: "",
     hasta: "",
     importeMin: "",
