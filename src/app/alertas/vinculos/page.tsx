@@ -2,16 +2,20 @@ import { ArrowUpRight, Building2, Landmark } from "lucide-react";
 import Link from "@/components/result-link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
-import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
-import { ExternalLink } from "@/components/facts";
+import { AlertResultsBar } from "@/components/alert-ui";
 import { MatchDialog } from "@/components/match-dialog";
 import { PartyBadge } from "@/components/party-badge";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { matchEvidence } from "@/lib/match-evidence";
+import { CompanyName, MatchEvidence } from "./evidence";
 
-export const metadata = { title: "Coincidencias de nombres" };
+export const metadata = {
+  title: "Coincidencias de nombres",
+  description: "Consulta coincidencias de nombres entre cargos públicos y administradores de empresas que recibieron ayudas de su organismo. La identidad está sin confirmar.",
+};
 
 const ROLES = [
   { value: "alcalde", label: "Alcaldía" },
@@ -38,71 +42,11 @@ const METHODOLOGY: MethodologyItem[] = [
 
 const roleLabel = (rol: string) => ROLES.find((item) => item.value === rol)?.label ?? rol;
 
-const CompanyName = ({ alert }: { alert: VinculoAlert }) => {
-  if (!alert.beneficiarioId) return alert.empresa;
-  return (
-    <Link
-      href={`/beneficiarios/${alert.beneficiarioId}`}
-      className="inline-block max-w-full font-semibold text-accent hover:underline hover:underline-offset-4"
-    >
-      {alert.empresa}&nbsp;
-      <ArrowUpRight size={15} aria-hidden="true" className="inline" />
-    </Link>
-  );
-};
-
 const companyEvents = ({ adminDesde, adminHasta }: VinculoAlert) => {
   if (adminDesde && adminHasta) return `BORME · ${formatDate(adminDesde)} y ${formatDate(adminHasta)}`;
   if (adminDesde) return `BORME · Inicio ${formatDate(adminDesde)} · Sin fecha de fin`;
   if (adminHasta) return `BORME · Fin ${formatDate(adminHasta)} · Sin fecha de inicio`;
   return "Sin fechas de nombramiento";
-};
-
-const MatchEvidence = ({ alert }: { alert: VinculoAlert }) => {
-  const grants = alert.items.slice(0, 12);
-  return (
-    <div className="space-y-5 p-4 text-sm leading-relaxed sm:p-5">
-      <div>
-        <h3 className="font-bold">Empresa beneficiaria</h3>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          <CompanyName alert={alert} />
-          <span className="text-muted">NIF {alert.nif}</span>
-        </p>
-        <p className="text-muted">{alert.adminNombre} · {alert.adminCargo || "Cargo no informado"}</p>
-      </div>
-      {grants.length > 0 && (
-        <div>
-          <h3 className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
-            <span>{grants.length < alert.n ? "Ejemplos de ayudas" : "Ayudas a la empresa"}</span>
-            <span className="text-base tabular-nums">Total en {alert.anio} · {formatEuro(alert.importeSuma)}</span>
-          </h3>
-          <div className="[&_li]:flex-col [&_li]:gap-1 [&_li>span]:max-w-full [&_li>span]:text-left">
-            <AlertEvidenceList
-              items={grants.map((item) => ({
-                key: String(item.concesionId),
-                amount: item.importe,
-                date: item.fecha,
-                title: item.titulo,
-                href: `/concesiones/${item.concesionId}`,
-              }))}
-            />
-          </div>
-        </div>
-      )}
-      <div>
-        <h3 className="font-bold">Por qué aparece aquí</h3>
-        <p className="mt-1 text-muted">{alert.motivo}</p>
-      </div>
-      {(alert.fuente || alert.fuenteUrl) && (
-        <div>
-          <h3 className="font-bold">
-            {alert.fuenteUrl ? <ExternalLink href={alert.fuenteUrl}>Fuente del cargo</ExternalLink> : "Fuente del cargo"}
-          </h3>
-          {alert.fuente && <p className="mt-1 text-muted">{alert.fuente}</p>}
-        </div>
-      )}
-    </div>
-  );
 };
 
 const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
@@ -144,7 +88,7 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
             <p className="text-xs font-bold tracking-wider text-muted uppercase">2 · Nombre en el Registro Mercantil</p>
             <p className="mt-1 text-base leading-tight font-bold tracking-tight">{alert.adminNombre}</p>
             <p className="mt-1 text-sm leading-snug">
-              {alert.adminCargo ? `${alert.adminCargo} en` : "Cargo no informado en"} <CompanyName alert={alert} />
+              {alert.adminCargo ? `${alert.adminCargo} en` : "Cargo no informado en"} <CompanyName beneficiarioId={alert.beneficiarioId} empresa={alert.empresa} />
             </p>
             <p className="mt-1 text-sm text-muted tabular-nums">{companyEvents(alert)}</p>
           </div>
@@ -175,7 +119,7 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
           </span>
         }
       >
-        <MatchEvidence alert={alert} />
+        <MatchEvidence alert={matchEvidence(alert)} />
       </MatchDialog>
     </article>
   );
