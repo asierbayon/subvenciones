@@ -4,6 +4,7 @@ import { ExternalLink } from "@/components/facts";
 import type { getCase } from "@/lib/cases";
 import { DETECTOR_LABELS, DETECTOR_LINKS, FAMILY_LABELS } from "@/lib/case-labels";
 import { formatDate, formatEuro, formatEuroExact, formatNumber } from "@/lib/format";
+import { ContractContext, ContractGuide } from "./guide";
 import { Disclosure, Grants, limit, link, rows } from "./documents";
 
 type Case = NonNullable<Awaited<ReturnType<typeof getCase>>>;
@@ -18,8 +19,18 @@ export function CaseSummary({ data }: { data: Case }) {
   const labels = [...new Set(evidence.map(ref => DETECTOR_LABELS[ref.detector] || FAMILY_LABELS[ref.family] || ref.family))];
   const grant = record.kind === "grant";
   const minor = record.kind === "minor";
+  if (record.kind === "procurement_lead") {
+    const title = String(data.contractRefs[0]?.titulo ?? "");
+    return <>
+      <h2 className="text-xl font-extrabold">{formatNumber(data.contractRefs.length)} expedientes con el mismo título</h2>
+      {title && <p className="mt-2">{title}</p>}
+      <p className="mt-2 text-sm text-muted">{formatDate(record.date)} – {formatDate(record.endDate)}</p>
+      <ContractContext multiplePeriods={data.leadWindows.length > 1} />
+      <p className="mt-1 text-sm text-muted">Importes sin verificar.</p>
+      <ContractGuide title={title} target={data.contractRefs.some(ref => secure(ref.url)) ? "contratos" : undefined} />
+    </>;
+  }
   const note = minor ? "Falta verificar el tipo de contrato y la base del importe." :
-    record.kind === "procurement_lead" ? "Los títulos coinciden. Hay que contrastar el objeto y los lotes en los expedientes." :
     record.priority === "contexto" && record.quality === "concesion_identificada"
       ? "Los indicadores proceden de la misma fuente, la BDNS."
       : record.priority === "contexto" && record.quality === "concesion_identificada_relacion_por_comprobar"
@@ -169,7 +180,7 @@ export function Evidence({ data }: { data: Case }) {
         </ul>
       </Disclosure>
       <Disclosure title="Contratos publicados" count={contracts.length} icon={Files}>
-        <ul className={rows}>
+        <ul id="contratos" className={rows}>
           {contracts.slice(0, limit).map((ref, i) => (
             <li key={i} className="flex flex-wrap justify-between gap-1">
               <ExternalLink href={String(ref.url)}>Contrato {String(ref.expediente ?? "")} {String(ref.lote ?? "")}</ExternalLink>

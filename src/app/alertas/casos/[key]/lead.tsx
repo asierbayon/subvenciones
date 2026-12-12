@@ -3,6 +3,7 @@ import { CalendarDays, Landmark, ListChecks, ScrollText } from "lucide-react";
 import { ExternalLink } from "@/components/facts";
 import type { DiscoveryLead, getDiscoveryForCase } from "@/lib/discovery";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { ContractContext, ContractGuide } from "./guide";
 import { Disclosure, Grants, limit, link, rows } from "./documents";
 
 type Selection = NonNullable<Awaited<ReturnType<typeof getDiscoveryForCase>>>;
@@ -62,6 +63,7 @@ function ContractDates({ lead, entries }: Selection) {
         <strong className={metric}>{formatNumber(lead.evidenceCount)}</strong>
         expedientes{Number.isFinite(span) && (span === 0 ? " el mismo día" : ` en ${span} ${span === 1 ? "día" : "días"}`)}
       </figcaption>
+      <ContractContext />
       <div aria-hidden className="relative mx-1 mt-6 h-14 border-b-2 border-ink">
         {[...counts].map(([day, n]) => {
           const offset = days(lead.start, day);
@@ -74,7 +76,13 @@ function ContractDates({ lead, entries }: Selection) {
       <div className="mt-2 flex justify-between text-xs font-semibold tabular-nums">
         <span>{date(lead.start)}</span><span>{date(lead.end)}</span>
       </div>
-      <p className="mt-4 text-sm text-muted">Fechas de adjudicación ({String(lead.info.award_dates ?? 0)}) y de publicación ({String(lead.info.publication_dates ?? 0)}). Importe sin verificar.</p>
+      <p className="mt-3 text-sm text-muted">
+        Cada barra marca un día. Cuanto más alta, más expedientes.
+        {lead.info.award_dates === lead.evidenceCount ? " Todas las fechas son de adjudicación." :
+          lead.info.publication_dates === lead.evidenceCount ? " Todas las fechas son de publicación." :
+          ` Fechas de adjudicación (${String(lead.info.award_dates ?? 0)}) y de publicación (${String(lead.info.publication_dates ?? 0)}).`}
+        {" "}Importes sin verificar.
+      </p>
     </figure>
   );
 }
@@ -112,17 +120,19 @@ function RegistryTimeline({ info }: { info: DiscoveryLead["info"] }) {
 export function LeadSummary({ selected }: { selected: Selection }) {
   const { lead } = selected;
   const { info } = lead;
+  if (lead.kind === "procurement") return <>
+    <ContractDates {...selected} />
+    <ContractGuide title={info.object} routine={!!info.routine_context} target="expedientes" />
+  </>;
   return (
     <>
-      {lead.kind === "programme" ? <ShareComparison info={info} /> :
-        lead.kind === "procurement" ? <ContractDates {...selected} /> : <RegistryTimeline info={info} />}
+      {lead.kind === "programme" ? <ShareComparison info={info} /> : <RegistryTimeline info={info} />}
       <div className="mt-6 flex items-start gap-3 border-t border-line pt-4 text-sm leading-relaxed">
         <ListChecks aria-hidden className="shrink-0 text-accent" size={21} />
         <div>
           <h2 className="font-bold">Qué comprobar</h2>
           <p>{String(info.next_check ?? "")}</p>
           {lead.kind === "programme" && <p className="text-muted">Las concesiones registradas no acreditan pagos.</p>}
-          {!!info.routine_context && <p className="text-muted">El título sugiere un gasto recurrente.</p>}
           {!!info.expected_scheme_terms && <p className="text-muted">La convocatoria menciona creación, empleo o COVID.</p>}
         </div>
       </div>
@@ -149,7 +159,7 @@ export function LeadSources({ selected }: { selected: Selection }) {
   );
   if (lead.kind === "procurement") return (
     <Disclosure title="Expedientes del periodo" count={entries.length}>
-      <p className="text-muted">{String(info.source_links ?? 0)} enlaces declarados. Descarga sin verificar.</p>
+      <p id="expedientes" className="text-muted">Abre los enlaces para consultar los documentos originales. No hemos verificado que todos estén disponibles.</p>
       <ul className={rows}>
         {entries.slice(0, limit).map((entry, i) => (
           <li key={i} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
