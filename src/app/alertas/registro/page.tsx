@@ -1,12 +1,16 @@
+import Link from "@/components/result-link";
+import { resultPage } from "@/lib/page-number";
+import { RegistryIntro } from "./intro";
 import { Members } from "./members";
 import { alertQuery } from "@/lib/alerts";
-import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
+import { IndicatorUnavailable } from "@/components/alert-banner";
+import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
   AlertMetaRow,
   AlertResultsBar,
+  alertLinkClass,
 } from "@/components/alert-ui";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { Badge } from "@/components/ui/badge";
@@ -28,21 +32,6 @@ export const generateMetadata = ({ searchParams }: { searchParams: Promise<Alert
     "Consulta qué empresas reciben ayudas del mismo organismo y comparten domicilio o nombres de administradores o socios en el Registro Mercantil.",
     searchParams,
   );
-
-const METHODOLOGY: MethodologyItem[] = [
-  {
-    label: "Qué agrupa",
-    text: "Buscamos empresas con distintos NIF que recibieron ayudas del mismo organismo. Comparamos los datos publicados en el Registro Mercantil entre 2016 y 2023.",
-  },
-  {
-    label: "Confianza y filtros",
-    text: "Solo entran sociedades con cruce de confianza alta. Se excluyen personas presentes en más de 20 empresas y domicilios en más de 12.",
-  },
-  {
-    label: "Límites",
-    text: "El BORME no incluye DNI (pueden existir homónimos) y una gestoría puede compartir domicilio con empresas sin relación entre sí.",
-  },
-];
 
 const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const params = await searchParams;
@@ -76,81 +65,81 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
     );
   }
 
+  filters.page = resultPage(filters.page, loaded.total, loaded.pageSize);
+  const clearHref = filters.tipo ? `/alertas/registro?tipo=${filters.tipo}` : "/alertas/registro";
+
   return (
     <>
-      <IndicatorIntro
-        id="registro"
-        methodology={METHODOLOGY}
-        note="Puede haber homónimos o empresas con la misma gestoría. Una coincidencia no demuestra que actúen juntas."
-      >
-        Agrupamos empresas con distinto NIF que recibieron ayudas del mismo organismo y comparten algún dato en el Registro Mercantil. El año indica la última ayuda del grupo. El total incluye todos los años.
-      </IndicatorIntro>
-      <AlertViews action="/alertas/registro" label="Dato que coincide" filters={filters} tipos={VINCULO_TIPOS} all="Todos los grupos" />
-      <AlertFilterForm
-        key={filters.tipo}
-        hiddenFields={{ tipo: filters.tipo }}
-        clearHref={filters.tipo ? `/alertas/registro?tipo=${filters.tipo}` : undefined}
-        action="/alertas/registro"
-        filters={filters}
-        ccaa={loaded.ccaa}
-        anios={loaded.anios}
-        organismos={loaded.organismos}
-      />
-      <AlertResultsBar
-        total={loaded.total}
-        shown={loaded.alerts.length}
-        page={filters.page}
-        pageSize={loaded.pageSize}
-        singular="grupo"
-        plural="grupos"
-      />
-      {loaded.alerts.length === 0 ? (
-        <EmptyState title="Sin grupos de empresas">
-          Prueba con otro año o cambia el dato que comparten las empresas.
-        </EmptyState>
-      ) : (
-        <ol className="grid gap-4">
-          {loaded.alerts.map((alert) => {
-            const previewMembers = alert.miembros.slice(0, 3);
-            const remainingMembers = alert.miembros.slice(3);
+      <RegistryIntro filters={filters} counts={loaded.counts} />
+      <div id="resultados">
+        <AlertFilterForm
+          key={filters.tipo}
+          hiddenFields={{ tipo: filters.tipo }}
+          clearHref={clearHref}
+          action="/alertas/registro"
+          filters={filters}
+          ccaa={loaded.ccaa}
+          anios={loaded.anios}
+          organismos={loaded.organismos}
+        />
+        <AlertResultsBar
+          total={loaded.total}
+          shown={loaded.alerts.length}
+          page={filters.page}
+          pageSize={loaded.pageSize}
+          extra={loaded.total > 1 && "Por número de empresas e importe total"}
+          singular="grupo"
+          plural="grupos"
+        />
+        {loaded.alerts.length === 0 ? (
+          <EmptyState title="Sin grupos de empresas"
+            action={<Link className={alertLinkClass} href={clearHref}>Quitar filtros</Link>}>
+            Prueba con otro año o cambia el dato que comparten las empresas.
+          </EmptyState>
+        ) : (
+          <ol className="grid gap-4">
+            {loaded.alerts.map((alert) => {
+              const previewMembers = alert.miembros.slice(0, 3);
+              const remainingMembers = alert.miembros.slice(3);
 
-            const query = new URLSearchParams(alertQuery(filters));
-            query.set("grupo", String(alert.id));
-            const anchor = `grupo-${alert.id}`;
-            const fallback = params.grupo === String(alert.id) ? undefined : `/alertas/registro?${query}#${anchor}`;
+              const query = new URLSearchParams(alertQuery(filters));
+              query.set("grupo", String(alert.id));
+              const anchor = `grupo-${alert.id}`;
+              const fallback = params.grupo === String(alert.id) ? undefined : `/alertas/registro?${query}#${anchor}`;
 
-            return (
-              <li key={alert.id} id={anchor}>
-                <AlertCard
-                  tone="terra"
-                  badges={
-                    <>
-                      <Badge tone="terra">{vinculoLabel(alert.tipo)}</Badge>
-                      <Badge tone="accent">{formatNumber(alert.nBeneficiarios)} sociedades</Badge>
-                    </>
-                  }
-                  title={<><span className="block text-sm font-medium tracking-normal text-muted">Dato que coincide en el Registro Mercantil</span>{alert.etiqueta}</>}
-                  subtitle={<AlertMetaRow items={[alert.organismo, alert.ccaa, alert.anio > 0 && `Última ayuda en ${alert.anio}`]} />}
-                  metric={formatEuro(alert.importe)}
-                  metricLabel="Total de las empresas · Todos los años"
-                  footer={
-                    <>
-                      <Members members={remainingMembers} total={alert.importe} fallback={fallback} remaining />
-                      <AlertDisclosure label="Por qué aparece aquí">
-                        <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
-                      </AlertDisclosure>
-                    </>
-                  }
-                >
-                  <p className="mb-2 text-sm font-semibold">Cuánto recibió cada empresa de este organismo</p>
-                  <Members members={previewMembers} total={alert.importe} fallback={fallback} />
-                </AlertCard>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      <AlertPager path="/alertas/registro" filters={filters} total={loaded.total} pageSize={loaded.pageSize} />
+              return (
+                <li key={alert.id} id={anchor}>
+                  <AlertCard
+                    tone="terra"
+                    badges={
+                      <>
+                        <Badge tone="terra">{vinculoLabel(alert.tipo)}</Badge>
+                        <Badge tone="accent">{formatNumber(alert.nBeneficiarios)} sociedades</Badge>
+                      </>
+                    }
+                    title={<><span className="block text-sm font-medium tracking-normal text-muted">Dato que coincide en el Registro Mercantil</span>{alert.etiqueta}</>}
+                    subtitle={<AlertMetaRow items={[alert.organismo, alert.ccaa, alert.anio > 0 && `Última ayuda en ${alert.anio}`]} />}
+                    metric={formatEuro(alert.importe)}
+                    metricLabel="Total de las empresas · Todos los años"
+                    footer={
+                      <>
+                        <Members members={remainingMembers} total={alert.importe} fallback={fallback} remaining />
+                        <AlertDisclosure label="Por qué aparece aquí">
+                          <p className="text-sm leading-relaxed text-muted">{alert.motivo}</p>
+                        </AlertDisclosure>
+                      </>
+                    }
+                  >
+                    <p className="mb-2 text-sm font-semibold">Cuánto recibió cada empresa de este organismo</p>
+                    <Members members={previewMembers} total={alert.importe} fallback={fallback} />
+                  </AlertCard>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <AlertPager anchor="#resultados" path="/alertas/registro" filters={filters} total={loaded.total} pageSize={loaded.pageSize} />
+      </div>
     </>
   );
 };
