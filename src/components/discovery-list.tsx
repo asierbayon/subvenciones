@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { investigationHref } from '@/lib/case-labels';
 import { ArrowRight, Building2, Landmark, PieChart } from 'lucide-react';
 import type { DiscoveryFilters, DiscoveryLead } from '@/lib/discovery';
 import { formatDate,formatEuro,formatNumber } from '@/lib/format';
@@ -11,7 +12,7 @@ const array=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
 const days=(start:unknown,end:unknown)=>{const a=Date.parse(`${String(start)}T00:00:00Z`),b=Date.parse(`${String(end)}T00:00:00Z`);return Number.isFinite(a)&&Number.isFinite(b)?Math.round((b-a)/86400000):null;};
 const href=(lead:DiscoveryLead)=>`/alertas/casos/${lead.caseKey}?lead=${lead.key}`;
 
-export const DiscoveryPreview = ({ lead }: { lead: DiscoveryLead }) => {
+export const DiscoveryPreview = ({ lead, list }: { lead: DiscoveryLead; list?: Page }) => {
   const info = lead.info;
   const shares = array(info.shares);
   const span = days(lead.start, lead.end);
@@ -19,7 +20,7 @@ export const DiscoveryPreview = ({ lead }: { lead: DiscoveryLead }) => {
   const label = lead.kind === 'programme' ? 'Cuota en convocatoria' : lead.kind === 'procurement' ? 'Contratación' : 'Registro y concesión';
   const metric = lead.kind === 'programme' ? `${pct(shares[0])} → ${pct(shares[1])}` : lead.kind === 'procurement' ? `${formatNumber(lead.evidenceCount)} expedientes` : formatEuro(Number(info.grant_amount));
   const context = lead.kind === 'programme' ? 'del importe observado' : lead.kind === 'procurement' ? (span === null ? 'fechas por comprobar' : `en ${span} días · fechas por comprobar`) : 'coincidencia registral por nombre';
-  return <Link href={href(lead)} className="group grid items-center gap-4 rounded-lg border border-ink bg-elev p-5 transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
+  return <Link href={list ? investigationHref(list, { key: lead.caseKey, lead: lead.key }) : href(lead)} className="group grid items-center gap-4 rounded-lg border border-ink bg-elev p-5 transition-colors hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
     <div className="flex min-w-0 items-start gap-3">
       <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full border border-ink bg-flame text-black"><Icon aria-hidden="true" size={20} /></span>
       <div className="min-w-0">
@@ -55,6 +56,6 @@ export const DiscoveryCard=({lead,detail=false}:{lead:DiscoveryLead;detail?:bool
 };
 
 export const DiscoveryList=({initial:page}:{initial:Page})=>{
-  const pageUrl=(n:number)=>{const p=new URLSearchParams();if(page.filters.kind)p.set('tipo',page.filters.kind);if(page.filters.q)p.set('q',page.filters.q);if(page.filters.sort==='recent')p.set('orden','recent');if(n>1)p.set('page',String(n));return `/alertas${p.size?`?${p}`:''}`;};
-  return <><p className="mt-3 text-sm text-muted">{formatNumber(page.total)} pistas · página {formatNumber(page.page)} de {formatNumber(page.pages)}</p><ol className="mt-3 grid gap-3">{page.rows.map(lead=><li key={lead.key}><DiscoveryCard lead={lead}/></li>)}</ol>{!page.rows.length?<p className="mt-4 text-sm text-muted">No hay pistas con estos filtros.</p>:null}<nav aria-label="Paginación de pistas" className="mt-5 flex flex-wrap gap-4 text-sm">{page.page>1?<Link className="text-accent underline" href={pageUrl(page.page-1)}>Anterior</Link>:null}{page.page<page.pages?<Link className="text-accent underline" href={pageUrl(page.page+1)}>Siguiente</Link>:null}</nav></>;
+  const pageUrl = (n: number) => investigationHref({ ...page, page: n });
+  return <><p className="mt-3 text-sm text-muted">{formatNumber(page.total)} pistas · página {formatNumber(page.page)} de {formatNumber(page.pages)}</p><ol className="mt-3 grid gap-3">{page.rows.map(lead=><li key={lead.key}><DiscoveryPreview lead={lead} list={page}/></li>)}</ol>{!page.rows.length?<p className="mt-4 text-sm text-muted">No hay pistas con estos filtros.</p>:null}<nav aria-label="Paginación de pistas" className="mt-5 flex flex-wrap gap-4 text-sm">{page.page>1?<Link className="text-accent underline" href={pageUrl(page.page-1)}>Anterior</Link>:null}{page.page<page.pages?<Link className="text-accent underline" href={pageUrl(page.page+1)}>Siguiente</Link>:null}</nav></>;
 };

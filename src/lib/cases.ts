@@ -17,7 +17,7 @@ const map = (r: Record<string, SQLOutputValue>): CaseRecord => ({
   families: asString(r.familias).split(",").filter(Boolean), priority: asString(r.prioridad), quality: asString(r.calidad), reason: asString(r.razon),
 });
 export { FAMILY_LABELS, DETECTOR_LINKS } from "@/lib/case-labels";
-import { DETECTOR_LINKS } from "@/lib/case-labels";
+import { caseDetector } from "@/lib/case-labels";
 export const caseProjectionAvailable = async () => {
   const db = await getDb();
   const tableCount = db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('case_record','case_evidence','case_grant','case_qualified_fact')").get() as {n:number};
@@ -55,7 +55,7 @@ export const caseProjectionAvailable = async () => {
 export const listCases = async (page: number, detector: string, selection?: {keys: string[]; exclude: boolean}, scope: string = "review") => {
   if (!(await caseProjectionAvailable())) return null;
   const db = await getDb();
-  const selected = Object.hasOwn(DETECTOR_LINKS, detector) ? detector : "";
+  const selected = caseDetector(detector);
   const actualScope = scope === "context" || scope === "verify" ? scope : "review";
   const clauses: string[] = [actualScope === "review" ? "c.prioridad IN ('alta','normal')" : actualScope === "verify"
     ? "c.prioridad = 'contexto' AND c.calidad IN ('concesion_identificada_relacion_por_comprobar','tipo_y_base_no_verificados','ofertas_y_pares_por_comprobar','objeto_y_ventanas_cpv_por_comprobar')"

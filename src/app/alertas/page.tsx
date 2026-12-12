@@ -4,8 +4,9 @@ import { CleanGetForm } from "@/components/clean-get-form";
 import { PageIntro, SetupNeeded } from "@/components/setup-needed";
 import { CaseQueueRows } from "@/components/case-queue-rows";
 import { guard } from "@/lib/db";
-import { DETECTOR_LINKS, listCases } from "@/lib/cases";
-import { DETECTOR_LABELS } from "@/lib/case-labels";
+import { AlertTabs } from "@/components/alert-ui";
+import { listCases } from "@/lib/cases";
+import { DETECTOR_LABELS, investigationScopes, investigationHref } from "@/lib/case-labels";
 import { parsePageNumber } from "@/lib/page-number";
 import { listDiscovery } from '@/lib/discovery';
 import { DiscoveryList } from '@/components/discovery-list';
@@ -16,6 +17,14 @@ export const metadata = { title: "Investigaciones" };
 
 type Search = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";
+
+const InvestigationTabs = ({ active, detector }: { active: string; detector?: string }) => (
+  <AlertTabs label="Investigaciones" items={investigationScopes.map(({ scope, label }) => ({
+    href: investigationHref({ scope, detector, page: 1 }),
+    label,
+    active: active === scope,
+  }))} />
+);
 
 const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) => {
   const params = await searchParams;
@@ -30,6 +39,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
           <PageIntro eyebrow="Investigaciones" title="¿Por dónde empezar?">
             <p>Las pistas destacadas aún no están disponibles. Consulta qué patrones busca PagasTú.es y qué fuentes necesitas para comprobarlos.</p>
           </PageIntro>
+          {discovery !== "missing" && <InvestigationTabs active="discover" />}
           <div className="grid gap-4 md:grid-cols-3">
             {[
               ["01", "Subvenciones", "Compara importes, fechas de concesión y concentración de las ayudas."],
@@ -51,6 +61,7 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
     const kindLabel=({programme:'Cuota en convocatoria',procurement:'Contratación',young:'Registro y concesión'} as Record<string,string>)[discovery.filters.kind] ?? '';
     const active=[discovery.filters.q,kindLabel,discovery.filters.sort==='recent'?'Fecha más reciente':''].filter(Boolean);
     return <><PageIntro eyebrow="Investigaciones" title="Aquí hay hilo del que tirar."><p>¿Por qué crece la cuota de una entidad? ¿Qué hay detrás de varios expedientes casi idénticos? Abre cada pista y contrasta los documentos.</p></PageIntro>
+      <InvestigationTabs active="discover" />
       <section className="min-w-0" aria-labelledby="pistas-destacadas">
       <h2 id="pistas-destacadas" className="font-display text-xl font-bold">Pistas destacadas</h2>
       <p className="mt-1 mb-4 text-sm text-muted">Patrones en subvenciones, contratos y registros. Una coincidencia por sí sola no demuestra una irregularidad.</p>
@@ -88,21 +99,23 @@ const AlertasPage = async ({ searchParams }: { searchParams: Promise<Search> }) 
   if (loaded === "missing") return <SetupNeeded section="Investigaciones" />;
   if (!loaded) return <>
     <PageIntro eyebrow="Investigaciones" title="Casos relacionados"><p>Los casos todavía no están disponibles o sus indicadores están pendientes de actualización.</p></PageIntro>
+    <InvestigationTabs active={scope} />
     <p className="text-sm text-muted">Puedes consultar los indicadores disponibles en el <Link className="text-accent underline" href="/alertas/detectores">catálogo de detectores</Link>.</p>
   </>;
   return <>
     <PageIntro eyebrow="Investigaciones" title={loaded.scope === "context" ? "Contexto descriptivo" : loaded.scope === "verify" ? "Fuentes por verificar" : "Casos documentados"}>
       <p>Casos por beneficiario, organismo y año; las agrupaciones de contratos se muestran por separado.</p>
     </PageIntro>
+    <InvestigationTabs active={loaded.scope} detector={loaded.detector} />
     <div className="rounded-xl border border-line bg-subtle p-4 text-sm text-muted">
       Las señales de una misma fuente no son corroboración independiente. Las relaciones externas necesitan comprobación.
     </div>
-    <div className="mt-4 flex flex-wrap gap-4 text-sm"><Link className="text-accent underline" href="/alertas">Pistas para investigar</Link><Link className="text-accent underline" href="/alertas?scope=review">Casos documentados</Link><Link className="text-accent underline" href="/alertas?scope=verify">Fuentes por verificar</Link><Link className="text-accent underline" href="/alertas?scope=context">Contexto descriptivo</Link></div>
+
     {loaded.scope === "review" && loaded.total === 0 ? <p className="mt-4 text-sm text-muted">No hay casos documentados con estos filtros. Las fuentes externas y su aplicabilidad aún pueden requerir comprobación; consulta las fuentes por verificar, el contexto descriptivo y el catálogo de detectores y el <Link className="text-accent underline" href="/fuentes">estado de las fuentes</Link>.</p> : null}
     <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-      <form action="/alertas" className="flex w-full flex-wrap items-end gap-3 sm:w-auto"><input type="hidden" name="scope" value={loaded.scope} /><label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium text-muted sm:w-72 sm:flex-none">Detector
+      <form key={`${loaded.scope}:${loaded.detector}`} action="/alertas" className="flex w-full flex-wrap items-end gap-3 sm:w-auto"><input type="hidden" name="scope" value={loaded.scope} /><label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium text-muted sm:w-72 sm:flex-none">Detector
         <Select name="detector" defaultValue={loaded.detector}>
-          <option value="">Todos</option>{Object.keys(DETECTOR_LINKS).map((key) => <option value={key} key={key}>{DETECTOR_LABELS[key] ?? key}</option>)}
+          <option value="">Todos</option>{Object.entries(DETECTOR_LABELS).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
         </Select>
       </label><Button type="submit">Filtrar</Button></form>
       <Link href="/alertas/detectores" className="text-sm font-medium text-accent underline">Ver todos los detectores y contexto de organismos</Link>
