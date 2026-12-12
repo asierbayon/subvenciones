@@ -491,3 +491,9 @@ Las URL están fijas en `pipeline/build_index.py` y apuntan a `raw.githubusercon
 - Datos de fondo: Base de Datos Nacional de Subvenciones, Ministerio de Hacienda, [infosubvenciones.es](https://www.infosubvenciones.es).
 - Municipios de apoyo para estimar la comunidad autónoma: relación INE redistribuida por [codeforspain/ds-organizacion-administrativa](https://github.com/codeforspain/ds-organizacion-administrativa), incluida en `pipeline/vendor/municipios.csv`.
 - Anuncios del Registro Mercantil: Agencia Estatal Boletín Oficial del Estado, [API de sumarios del BORME](https://www.boe.es/datosabiertos/api/api.php), reutilizados con las condiciones de la sede electrónica.
+
+## Publicidad institucional de Madrid
+
+El comparador usa los libros nacionales de [Publicidad institucional del Ayuntamiento de Madrid](https://datos.madrid.es/dataset/300024-0-publicidad-institucional) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Es una fuente independiente de PLACSP y BDNS. Para regenerar el extracto, ejecuta `uv run --with openpyxl==3.1.5 pipeline/publicidad_madrid.py`. La descarga se guarda en `data/raw/publicidad-madrid/`. Si cambia una huella, contrasta el libro con el original antes de actualizar la referencia y los controles.
+
+Se suman las filas de Internet, Prensa y Radio por año y rótulo original en la hoja de soportes, sin IVA. Se redondea al céntimo después de sumar por rótulo y se conservan los números de fila para cotejar las unidades que encargaron la publicidad. El año 2019 tiene dos alcaldías y queda fuera de la comparación. El corte de 2022 permite repetirla excluyendo 2020. La ausencia de una fila no acredita que un medio no recibiera inversión a través de terceros.
