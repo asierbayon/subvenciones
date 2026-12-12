@@ -43,3 +43,13 @@ export const getAuthority = async (key:string,tab:string,page:number) => {
     rows:rows.map((r)=>({id:asNumber(r.id),code:asString(r.codigo_bdns),date:asString(r.fecha),title:redactPersonalIdentifiers(asString(r.titulo)),amount:typeof r.importe==='number'?r.importe:null,instrument:asString(r.instrumento),uniqueCode:asNumber(r.codigo_count) === 1,beneficiary:redactPersonalIdentifiers(asString(r.beneficiario_nombre))})),
     top:top.map((r)=>({id:asNumber(r.id),name:redactPersonalIdentifiers(asString(r.nombre)),count:asNumber(r.n),amount:asNumber(r.importe)}))};
 };
+
+export const listTerritorialAuthorities = async () => {
+  if (!(await ready())) return null;
+  const db = await getDb();
+  return db.prepare(`
+    SELECT s.*, o.organismo, o.administracion, o.departamento, o.organo
+    FROM authority_stats s JOIN lut_organismo o ON o.id=s.organismo_id
+    ORDER BY s.importe_subvencion DESC, s.organismo_id
+  `).all().map(mapAuthority);
+};
