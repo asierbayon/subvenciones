@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CalendarDays, Landmark, ListChecks, ScrollText } from "lucide-react";
+import { CalendarDays, Landmark, ScrollText } from "lucide-react";
 import { ExternalLink } from "@/components/facts";
 import type { DiscoveryLead, getDiscoveryForCase } from "@/lib/discovery";
-import { formatDate, formatEuro, formatNumber } from "@/lib/format";
-import { ContractContext, ContractGuide } from "./guide";
+import { formatDate, formatEuro, formatEuroExact, formatNumber } from "@/lib/format";
+import { ContractContext, ContractGuide, Guide } from "./guide";
 import { Disclosure, Grants, limit, link, rows } from "./documents";
 
 type Selection = NonNullable<Awaited<ReturnType<typeof getDiscoveryForCase>>>;
@@ -21,7 +21,7 @@ const metric = "text-4xl font-black tracking-[-.05em] tabular-nums sm:text-5xl";
 function ShareComparison({ info }: { info: DiscoveryLead["info"] }) {
   return (
     <figure>
-      <figcaption className="font-bold">Cuota del importe concedido</figcaption>
+      <figcaption className="font-bold">¿Qué parte del total se concedió a esta entidad?</figcaption>
       {[0, 1].map(i => {
         const share = numberAt(info.shares, i);
         return (
@@ -89,15 +89,16 @@ function ContractDates({ lead, entries }: Selection) {
 
 function RegistryTimeline({ info }: { info: DiscoveryLead["info"] }) {
   const confirmed = info.same_act_supported === true;
-  const gap = days(info.grant_date, info.source_event_date);
+  const formation = !confirmed && !info.dissolution_date;
   const event = String(info.source_event_type ?? "").split("+").map(part => events[part]).filter(Boolean).join(" y ");
-  const items = [
-    [info.grant_date, "Concesión"],
-    ...(confirmed ? [
-      [info.source_event_date, `${info.source_date_role === "inscription" ? "Inscripción" : "Publicación"} de ${event || "acto registral"}`],
-      ...(info.source_publication_date !== info.source_event_date ? [[info.source_publication_date, "Publicación en el BORME"]] : []),
-    ] : [[info.dissolution_date || info.registry_date, "Fecha registral por confirmar"]]),
-  ];
+  const grant = [info.grant_date, "Concesión"];
+  const items = formation
+    ? [[info.registry_date, "Posible constitución de la empresa"], grant]
+    : [grant, ...(confirmed ? [
+        [info.source_event_date, `${info.source_date_role === "inscription" ? "Inscripción" : "Publicación"} de ${event || "acto registral"}`],
+        ...(info.source_publication_date && info.source_publication_date !== info.source_event_date ? [[info.source_publication_date, "Publicación en el BORME"]] : []),
+      ] : [[info.dissolution_date, "Posible cambio en la sociedad"]])];
+  const gap = days(items[0][0], items[1][0]);
   return (
     <>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-bold"><strong className={metric}>{formatEuro(Number(info.grant_amount))}</strong> concedidos</p>
@@ -107,12 +108,26 @@ function RegistryTimeline({ info }: { info: DiscoveryLead["info"] }) {
             <span aria-hidden className={`absolute top-1 -left-1.5 size-3 rounded-full border border-ink ${i ? "bg-elev" : "bg-flame"}`} />
             <strong className="w-24 tabular-nums">{date(when)}</strong>
             <span className="min-w-36 flex-1">{String(label)}
-              {confirmed && i === 1 && gap > 0 && <span className="block font-semibold text-accent">{formatNumber(gap)} {gap === 1 ? "día" : "días"} después</span>}
+              {i === 1 && gap >= 0 && <span className="block font-semibold text-accent">
+                {gap === 0 ? "El mismo día" : `${formatNumber(gap)} ${gap === 1 ? "día" : "días"} después`}
+              </span>}
             </span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-sm text-muted">El nombre coincide. Falta confirmar el NIF{!confirmed && " y si la fecha es de inscripción o publicación"}.</p>
+      {!confirmed && <p className="mt-4 text-sm text-muted">La fecha del registro puede ser la de publicación. Falta confirmar el acto y la fecha exacta.</p>}
+      <Guide
+        why={<>{formation
+          ? "La ayuda se concedió poco después de la posible creación de la empresa. Algunas ayudas están pensadas para empresas nuevas."
+          : "Tras la concesión aparece un anuncio del Registro Mercantil que podría afectar a la continuidad de la actividad financiada."}
+          {" "}<strong>Coincide el nombre, pero podría ser otra empresa.</strong></>}
+        check={<>Comprueba primero si coincide el NIF. {formation
+          ? "Después, mira si la convocatoria exigía una antigüedad mínima."
+          : "Si coincide, revisa qué cambió y si la ayuda exigía mantener la actividad durante un plazo."}
+          {!!info.expected_scheme_terms && " El título de la convocatoria menciona creación, empleo o COVID."}</>}
+        target="anuncios"
+        action="Contrastar la ayuda y los anuncios"
+      />
     </>
   );
 }
@@ -124,20 +139,24 @@ export function LeadSummary({ selected }: { selected: Selection }) {
     <ContractDates {...selected} />
     <ContractGuide title={info.object} routine={!!info.routine_context} target="expedientes" />
   </>;
-  return (
-    <>
-      {lead.kind === "programme" ? <ShareComparison info={info} /> : <RegistryTimeline info={info} />}
-      <div className="mt-6 flex items-start gap-3 border-t border-line pt-4 text-sm leading-relaxed">
-        <ListChecks aria-hidden className="shrink-0 text-accent" size={21} />
-        <div>
-          <h2 className="font-bold">Qué comprobar</h2>
-          <p>{String(info.next_check ?? "")}</p>
-          {lead.kind === "programme" && <p className="text-muted">Las concesiones registradas no acreditan pagos.</p>}
-          {!!info.expected_scheme_terms && <p className="text-muted">La convocatoria menciona creación, empleo o COVID.</p>}
-        </div>
-      </div>
-    </>
-  );
+  if (lead.kind === "programme") {
+    const shares = [0, 1].map(i => numberAt(info.shares, i));
+    const increase = numberAt(info.recipient_amounts, 1) - numberAt(info.recipient_amounts, 0);
+    return <>
+      <ShareComparison info={info} />
+      <Guide
+        why={<>{shares.every(Number.isFinite)
+          ? `Por cada 100 € concedidos, la parte de esta entidad pasó de ${formatEuroExact(shares[0] * 100)} a ${formatEuroExact(shares[1] * 100)}.`
+          : "La entidad pasó a concentrar una parte mayor de la misma convocatoria."}
+          {increase > 0 && <> Se le concedieron <strong>{formatEuro(increase)} más</strong> que el año anterior.</>}
+          {" "}Un proyecto más caro podría explicar el cambio. La concesión no confirma el pago.</>}
+        check={<>Compara las ayudas de los dos años. ¿Hubo más proyectos o aumentó el importe de uno de ellos? Revisa cómo se calculaba la ayuda en las bases.</>}
+        target={selected.grants.length ? "ayudas" : undefined}
+        action="Comparar las concesiones"
+      />
+    </>;
+  }
+  return <RegistryTimeline info={info} />;
 }
 
 export function LeadSources({ selected }: { selected: Selection }) {
@@ -146,7 +165,7 @@ export function LeadSources({ selected }: { selected: Selection }) {
   if (lead.kind === "programme") return (
     <>
       <Disclosure title="Concesiones de la entidad" count={grants.length} icon={Landmark}>
-        <Grants grants={grants} />
+        <div id="ayudas"><Grants grants={grants} /></div>
         {lead.otherCaseKey && <Link href={`/alertas/casos/${lead.otherCaseKey}`} className={link}>Ver el caso del año anterior</Link>}
       </Disclosure>
       <Disclosure title="Cifras de la convocatoria" icon={CalendarDays}>
@@ -174,11 +193,11 @@ export function LeadSources({ selected }: { selected: Selection }) {
   );
   return (
     <Disclosure title="Concesión y anuncios del BORME" icon={ScrollText}>
-      <div className="grid justify-items-start gap-3">
+      <div id="anuncios" className="grid justify-items-start gap-3">
         <Link className={link} href={`/concesiones/${info.grant_id}`}>Concesión {String(info.grant_id)}</Link>
         {info.same_act_supported === true && String(info.source_url).startsWith("https://")
           ? <ExternalLink href={String(info.source_url)}>Anuncio {String(info.source_announcement ?? "")}</ExternalLink>
-          : <p>Hoja {String(info.registry_sheet ?? "sin determinar")}. Comprueba si el acto del extracto ({events[String(info.dissolution_cause_in_aggregate)] || "sin clasificar"}) corresponde al anuncio.</p>}
+          : <p>Hoja {String(info.registry_sheet ?? "sin determinar")}. Comprueba si el anuncio recoge {info.dissolution_date ? events[String(info.dissolution_cause_in_aggregate)] || "el cambio de situación" : "la constitución de la empresa"}.</p>}
         {["registry_cve", "dissolution_cve"].map(field => {
           const cve = String(info[field] ?? "");
           return /^BORME-[A-Z]-[0-9-]+$/.test(cve) && <ExternalLink key={field} href={`https://www.boe.es/diario_borme/txt.php?id=${encodeURIComponent(cve)}`}>{cve}</ExternalLink>;
