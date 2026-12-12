@@ -1,4 +1,4 @@
-import { ArrowUpRight, Building2, ChevronDown, Landmark } from "lucide-react";
+import { ArrowUpRight, Building2, Landmark } from "lucide-react";
 import Link from "next/link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
 import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
@@ -9,6 +9,7 @@ import { EmptyState, SetupNeeded } from "@/components/setup-needed";
 import { DatabaseMissingError, guard } from "@/lib/db";
 import { listVinculos, parseAlertFilters, type AlertSearch, type VinculoAlert } from "@/lib/alerts";
 import { formatDate, formatEuro, formatNumber } from "@/lib/format";
+import { MatchDialog } from "./match-dialog";
 
 export const metadata = { title: "Coincidencias de nombres" };
 
@@ -60,10 +61,21 @@ const companyEvents = ({ adminDesde, adminHasta }: VinculoAlert) => {
 const MatchEvidence = ({ alert }: { alert: VinculoAlert }) => {
   const grants = alert.items.slice(0, 12);
   return (
-    <div className="space-y-4 border-t border-line p-4 text-sm leading-relaxed sm:p-5">
+    <div className="space-y-5 p-4 text-sm leading-relaxed sm:p-5">
+      <div>
+        <h3 className="font-bold">Empresa beneficiaria</h3>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          <CompanyName alert={alert} />
+          <span className="text-muted">NIF {alert.nif}</span>
+        </p>
+        <p className="text-muted">{alert.adminNombre} · {alert.adminCargo || "Cargo no informado"}</p>
+      </div>
       {grants.length > 0 && (
         <div>
-          <h3 className="mb-2 font-bold">{grants.length < alert.n ? "Ejemplos de ayudas" : "Ayudas a la empresa"}</h3>
+          <h3 className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
+            <span>{grants.length < alert.n ? "Ejemplos de ayudas" : "Ayudas a la empresa"}</span>
+            <span className="text-base tabular-nums">Total en {alert.anio} · {formatEuro(alert.importeSuma)}</span>
+          </h3>
           <div className="[&_li]:flex-col [&_li]:gap-1 [&_li>span]:max-w-full [&_li>span]:text-left">
             <AlertEvidenceList
               items={grants.map((item) => ({
@@ -80,10 +92,6 @@ const MatchEvidence = ({ alert }: { alert: VinculoAlert }) => {
       <div>
         <h3 className="font-bold">Por qué aparece aquí</h3>
         <p className="mt-1 text-muted">{alert.motivo}</p>
-      </div>
-      <div>
-        <h3 className="font-bold">Empresa beneficiaria</h3>
-        <p className="mt-1 text-muted">{alert.empresa} · NIF {alert.nif}</p>
       </div>
       {(alert.fuente || alert.fuenteUrl) && (
         <div>
@@ -143,8 +151,9 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
         </div>
         {alert.lugares > 1 && <p className="mt-3 text-sm text-terra">Nombre repetido en otro órgano</p>}
       </div>
-      <details className="group">
-        <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-2 rounded-b-xl border-t border-line bg-subtle/50 px-4 py-3 transition-colors group-open:rounded-none hover:bg-highlight sm:px-5 [&::-webkit-details-marker]:hidden">
+      <MatchDialog
+        title={`${alert.politicoNombre} · ${alert.anio}`}
+        summary={
           <span>
             <span className="flex flex-wrap items-baseline gap-x-3">
               <strong className="text-xl font-extrabold tracking-tight tabular-nums sm:text-2xl">{formatEuro(alert.importeSuma)}</strong>
@@ -156,13 +165,10 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
               {[alert.organismo, alert.ccaa].filter(Boolean).join(" · ")}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 py-1 text-sm font-bold text-accent">
-            <span className="max-sm:sr-only">Detalles</span>
-            <ChevronDown size={18} aria-hidden="true" className="transition-transform group-open:rotate-180" />
-          </span>
-        </summary>
+        }
+      >
         <MatchEvidence alert={alert} />
-      </details>
+      </MatchDialog>
     </article>
   );
 };
@@ -226,7 +232,7 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       {loaded.alerts.length === 0 ? (
         <EmptyState>No hay resultados con estos filtros.</EmptyState>
       ) : (
-        <ol className="grid gap-5 has-[details[open]]:items-start lg:grid-cols-2">
+        <ol className="grid gap-5 lg:grid-cols-2">
           {loaded.alerts.map((alert) => (
             <li key={alert.id} className="min-w-0 lg:last:odd:col-span-2">
               <MatchCard alert={alert} />
