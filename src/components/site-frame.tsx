@@ -1,6 +1,9 @@
+import { ArrowRight, CodeXml } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { repositoryUrl } from "@/components/nav-items";
 import { PrimaryNav, SearchForm } from "@/components/nav-links";
+import { Button } from "@/components/ui/button";
 
 const Wordmark = () => (
   <Link href="/" aria-label="PagasTú.es, inicio" className="inline-flex shrink-0 items-center gap-1.5 text-[26px] max-[370px]:text-[21px] leading-none font-black tracking-[-.075em] sm:text-[33px]">
@@ -17,15 +20,23 @@ const Credits = () => (
           <Wordmark />
           <p className="mt-2 text-sm font-bold">Ellos gastan. Pagas tú.</p>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold" aria-label="Acerca de los datos">
+        <nav className="flex flex-wrap gap-x-4 gap-y-3 text-sm font-semibold sm:gap-x-6" aria-label="Acerca de los datos">
           <Link className="hover:text-accent" href="/metodologia">Metodología</Link>
           <Link className="hover:text-accent" href="/fuentes">Fuentes</Link>
           <Link className="hover:text-accent" href="/calidad">Calidad de datos</Link>
         </nav>
+        <nav aria-label="Código abierto" className="flex flex-wrap items-center gap-3 sm:gap-x-5">
+          <Button asChild variant="outline" className="max-sm:px-3">
+            <a href={repositoryUrl}><CodeXml size={18} aria-hidden="true" /> Código en GitHub</a>
+          </Button>
+          <Link prefetch={false} className="section-link" href="/contribuir">
+            Cómo contribuir <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </nav>
       </div>
       <div className="mt-6 border-y border-line py-5 text-sm leading-relaxed">
         <p>
-          <strong>PagasTú.es es un proyecto independiente.</strong> Una concesión no acredita un pago
+          <strong>PagasTú.es es un proyecto independiente y de código abierto.</strong> Una concesión no acredita un pago
           y una alerta no demuestra una irregularidad. Contrasta los datos con los documentos oficiales.
         </p>
         <nav aria-label="Información legal" className="mt-3 flex flex-wrap gap-x-6 gap-y-2 font-bold text-accent underline-offset-4">

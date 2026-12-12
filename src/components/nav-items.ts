@@ -1,3 +1,5 @@
+export const repositoryUrl = "https://github.com/asierbayon/subvenciones";
+
 export type NavItem = {
   href: string;
   label: string;
