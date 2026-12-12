@@ -10,7 +10,7 @@ No sustituye al portal oficial. Sirve para buscar, filtrar y cruzar el extracto 
 
 ## Analítica
 
-La compilación de producción incluye el identificador público de PagasTú en Umami Cloud. Solo se registran páginas vistas en `pagastu.es` y `www.pagastu.es`. El script respeta Do Not Track y excluye los parámetros de búsqueda, los filtros de la URL y los fragmentos. Con `pnpm dev` no se carga.
+Umami Cloud solo se carga con consentimiento previo en producción en `pagastu.es` y `www.pagastu.es`. El visitante puede cambiar su elección en `/privacidad#cookies`. La preferencia local tiene una validez de 180 días. Se respeta Do Not Track. Antes de cada envío se vuelve a comprobar el permiso y solo se incluyen el identificador del sitio, el dominio y la sección. Con `pnpm dev` no se carga el script.
 
 Para desactivar la analítica, ejecuta `NEXT_PUBLIC_UMAMI_WEBSITE_ID="" pnpm build` o `docker build --build-arg NEXT_PUBLIC_UMAMI_WEBSITE_ID= -t pagastu .`. Para cambiar el identificador, usa el valor de `data-website-id` del [código de seguimiento](https://docs.umami.is/docs/collect-data) en esa misma variable.
 

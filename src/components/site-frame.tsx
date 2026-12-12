@@ -21,6 +21,7 @@ const Credits = () => (
           <Link className="hover:text-accent" href="/metodologia">Metodología</Link>
           <Link className="hover:text-accent" href="/fuentes">Fuentes</Link>
           <Link className="hover:text-accent" href="/calidad">Calidad de datos</Link>
+          <Link prefetch={false} className="hover:text-accent" href="/privacidad#cookies">Privacidad y cookies</Link>
         </nav>
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted">

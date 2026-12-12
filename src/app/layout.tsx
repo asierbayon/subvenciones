@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Script from "next/script";
+import { Analytics, CookieBanner } from "@/components/analytics";
 import "@fontsource-variable/archivo";
 import "@fontsource/anton/latin.css";
 import { SiteFrame } from "@/components/site-frame";
@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   metadataBase: process.env.NODE_ENV === "production"
     ? new URL(process.env.SITE_URL || "https://pagastu.es")
     : undefined,
+  referrer: "same-origin",
   applicationName: "PagasTú.es",
   title: {
     default: "PagasTú.es · Ellos gastan. Pagas tú.",
@@ -30,16 +31,10 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => (
       >
         Saltar al contenido
       </a>
+      {umamiWebsiteId && <CookieBanner />}
       <SiteFrame>{children}</SiteFrame>
       {process.env.NODE_ENV === "production" && umamiWebsiteId && (
-        <Script
-          src="https://cloud.umami.is/script.js"
-          data-website-id={umamiWebsiteId}
-          data-domains="pagastu.es,www.pagastu.es"
-          data-exclude-search="true"
-          data-exclude-hash="true"
-          data-do-not-track="true"
-        />
+        <Analytics website={umamiWebsiteId} />
       )}
     </body>
   </html>
