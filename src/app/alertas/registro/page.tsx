@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
+import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
@@ -40,7 +40,7 @@ const METHODOLOGY: MethodologyItem[] = [
   },
 ];
 
-const MemberRow = ({ alertId, miembro }: { alertId: number; miembro: VinculoMiembro }) => (
+const MemberRow = ({ alertId, miembro, total }: { alertId: number; miembro: VinculoMiembro; total: number }) => (
   <li key={`${alertId}-${miembro.beneficiarioId ?? miembro.nif}`} className="px-3.5 py-2.5 text-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <div className="min-w-0">
@@ -57,10 +57,20 @@ const MemberRow = ({ alertId, miembro }: { alertId: number; miembro: VinculoMiem
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        {miembro.fuenteUrl ? <ExternalLink href={miembro.fuenteUrl}>BORME</ExternalLink> : null}
+        {miembro.fuenteUrl ? <ExternalLink href={miembro.fuenteUrl}>Ver anuncio del BORME</ExternalLink> : null}
         <span className="font-semibold text-ink tabular-nums">{formatEuro(miembro.importe)}</span>
       </div>
     </div>
+    {total > 0 && (
+      <div className="mt-1.5 flex items-center gap-3">
+        <div className="h-1.5 grow overflow-hidden rounded-sm bg-line" aria-hidden="true">
+          <div className="h-full bg-accent" style={{ width: `${100 * miembro.importe / total}%` }} />
+        </div>
+        <span className="text-xs text-muted tabular-nums">
+          {(miembro.importe / total).toLocaleString("es-ES", { style: "percent", maximumFractionDigits: 1 })} del grupo
+        </span>
+      </div>
+    )}
     {miembro.items.length > 0 ? (
       <div className="mt-2">
         <AlertDisclosure label="Ver ayudas de ejemplo" count={Math.min(12, miembro.items.length)}>
@@ -81,6 +91,7 @@ const MemberRow = ({ alertId, miembro }: { alertId: number; miembro: VinculoMiem
 
 const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);
+  if (!VINCULO_TIPOS.some(item => item.value === filters.tipo)) filters.tipo = "";
   const loaded = await guard(async () => {
     try {
       return await listVinculos(filters);
@@ -114,17 +125,20 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       <IndicatorIntro
         id="registro"
         methodology={METHODOLOGY}
-        note="Dos empresas pueden compartir la dirección de una gestoría sin estar relacionadas."
+        note="Puede haber homónimos o empresas con la misma gestoría. Una coincidencia no demuestra que actúen juntas."
       >
-        Estas empresas recibieron ayudas del mismo organismo. En el Registro Mercantil coinciden nombres de administradores, socios únicos o direcciones.
+        Agrupamos empresas con distinto NIF que recibieron ayudas del mismo organismo y comparten algún dato en el Registro Mercantil. El año indica la última ayuda del grupo. El total incluye todos los años.
       </IndicatorIntro>
+      <AlertViews action="/alertas/registro" label="Dato que coincide" filters={filters} tipos={VINCULO_TIPOS} all="Todos los grupos" />
       <AlertFilterForm
+        key={filters.tipo}
+        hiddenFields={{ tipo: filters.tipo }}
+        clearHref={filters.tipo ? `/alertas/registro?tipo=${filters.tipo}` : undefined}
         action="/alertas/registro"
         filters={filters}
         ccaa={loaded.ccaa}
         anios={loaded.anios}
         organismos={loaded.organismos}
-        tipos={VINCULO_TIPOS}
       />
       <AlertResultsBar
         total={loaded.total}
@@ -152,10 +166,10 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                       <Badge tone="accent">{formatNumber(alert.nBeneficiarios)} sociedades</Badge>
                     </>
                   }
-                  title={alert.etiqueta}
-                  subtitle={<AlertMetaRow items={[alert.organismo, alert.ccaa, alert.anio || "sin año"]} />}
+                  title={<><span className="block text-sm font-medium tracking-normal text-muted">Dato que coincide en el Registro Mercantil</span>{alert.etiqueta}</>}
+                  subtitle={<AlertMetaRow items={[alert.organismo, alert.ccaa, alert.anio > 0 && `Última ayuda en ${alert.anio}`]} />}
                   metric={formatEuro(alert.importe)}
-                  metricLabel="Total de ayudas del grupo"
+                  metricLabel="Total de las empresas · Todos los años"
                   footer={
                     <>
                       {remainingMembers.length > 0 ? (
@@ -170,7 +184,7 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                             {remainingMembers.map((miembro) => (
                               <MemberRow
                                 key={`${alert.id}-${miembro.beneficiarioId ?? miembro.nif}`}
-                                alertId={alert.id}
+                                alertId={alert.id} total={alert.importe}
                                 miembro={miembro}
                               />
                             ))}
@@ -183,12 +197,13 @@ const RegistroPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
                     </>
                   }
                 >
+                  <p className="mb-2 text-sm font-semibold">Cuánto recibió cada empresa de este organismo</p>
                   {previewMembers.length > 0 ? (
                     <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-subtle/35">
                       {previewMembers.map((miembro) => (
                         <MemberRow
                           key={`${alert.id}-${miembro.beneficiarioId ?? miembro.nif}`}
-                          alertId={alert.id}
+                          alertId={alert.id} total={alert.importe}
                           miembro={miembro}
                         />
                       ))}

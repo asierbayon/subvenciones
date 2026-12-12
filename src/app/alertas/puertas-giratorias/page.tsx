@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Building2, ChevronDown, Landmark } from "lucide-react";
 import { AlertBanner, IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
+import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
 import { PartyBadge } from "@/components/party-badge";
@@ -199,6 +199,7 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
             <span className="sr-only">Cargo público</span>
           </dt>
           <dd className="pb-4">
+            <p className="mb-1 text-xs font-bold tracking-wider text-muted uppercase">Cargo público</p>
             <p className="font-bold leading-snug">
               {role} en {place}
             </p>
@@ -218,10 +219,12 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
             <span className="sr-only">Empresa</span>
           </dt>
           <dd>
-            <p className="font-bold leading-snug text-pretty">
+            <p className="mb-1 text-xs font-bold tracking-wider text-muted uppercase">Anuncio del Registro Mercantil</p>
+            <p className="font-semibold leading-snug">{alert.adminNombre}{alert.adminCargo && ` · ${alert.adminCargo}`}</p>
+            <p className="mt-1 font-bold leading-snug text-pretty">
               <CompanyName alert={alert} />
             </p>
-            <p className="mt-0.5 text-sm text-muted">Nombramiento el {formatDate(alert.nombramiento)}</p>
+            <p className="mt-0.5 text-sm text-muted">Anuncio del {formatDate(alert.nombramiento)}</p>
             <p className="mt-1 text-[15px] font-bold text-accent">{timing(alert)}</p>
           </dd>
         </dl>
@@ -229,12 +232,12 @@ const AppointmentCard = ({ alert }: { alert: PuertaAlert }) => {
       <details className="group rounded-b-xl border-t border-line bg-subtle/40 open:bg-elev">
         <summary className="flex min-h-16 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-b-xl px-4 py-3 hover:bg-highlight sm:px-6 [&::-webkit-details-marker]:hidden">
           <span>
-            <span className="block text-sm text-muted">{funding(alert)} a la empresa</span>
+            <span className="block text-sm text-muted">{funding(alert)} a la empresa hasta el anuncio</span>
             <strong className="text-lg tracking-tight tabular-nums">{formatEuro(alert.importePrevio)}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-            <span className="group-open:hidden">Ver detalles</span>
-            <span className="hidden group-open:inline">Ocultar detalles</span>
+            <span className="group-open:hidden">Ver fuentes</span>
+            <span className="hidden group-open:inline">Ocultar fuentes</span>
             <ChevronDown
               aria-hidden="true"
               size={17}
@@ -276,6 +279,7 @@ const PartialNote = ({ parcial }: { parcial: boolean }) => {
 
 const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);
+  if (!TIPOS.some(item => item.value === filters.tipo)) filters.tipo = "";
   const loaded = await guard(async () => {
     try {
       return await listPuertas(filters);
@@ -309,24 +313,30 @@ const PuertasPage = async ({ searchParams }: { searchParams: Promise<AlertSearch
     <>
       <IndicatorIntro
         id="puertas-giratorias"
+        title="¿Cuándo aparece el nombre del cargo en la empresa?"
         methodology={METHODOLOGY}
-        note="Puede tratarse de personas distintas. Algunas fechas de cese son estimadas."
+        note="La identidad está sin confirmar. Algunas fechas de cese son estimadas. Los importes corresponden a la empresa."
       >
-        ¿Qué nombres de cargos públicos aparecen en nombramientos de empresas con ayudas o contratos públicos?
-        Compara las fechas del mandato con los anuncios del Registro Mercantil.
+        Buscamos posibles puertas giratorias comparando nombres de cargos públicos con nombramientos en empresas que recibieron ayudas o contratos.{" "}
+        {filters.tipo === "despues" ? "El anuncio mercantil se publicó tras la fecha de cese que usamos como referencia."
+          : filters.tipo === "durante" ? "El anuncio se publicó durante el periodo de mandato que figura en los datos."
+            : "Las fechas muestran si el anuncio se publicó durante el mandato o después de su posible fin."}
       </IndicatorIntro>
       <Link href="/alertas/puertas-giratorias/consejos" className="section-link mb-6 text-pretty">
         ¿Hay más coincidencias entre las empresas que repiten o reciben más dinero?
         <ArrowUpRight size={16} aria-hidden="true" className="shrink-0" />
       </Link>
       <PartialNote parcial={loaded.meta.parcial} />
+      <AlertViews action="/alertas/puertas-giratorias" label="Fecha del anuncio mercantil" filters={filters} tipos={TIPOS} all="Todos" />
       <AlertFilterForm
+        key={filters.tipo}
+        hiddenFields={{ tipo: filters.tipo }}
+        clearHref={filters.tipo ? `/alertas/puertas-giratorias?tipo=${filters.tipo}` : undefined}
         action="/alertas/puertas-giratorias"
         filters={filters}
         ccaa={loaded.ccaa}
         anios={loaded.anios}
         organismos={loaded.organismos}
-        tipos={TIPOS}
       />
       <AlertResultsBar
         total={loaded.total}

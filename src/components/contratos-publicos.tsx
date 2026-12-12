@@ -65,9 +65,9 @@ const gapLabel = (dias: number) => {
     return "Mismo día";
   }
   if (dias === 1) {
-    return "A 1 día";
+    return "1 día";
   }
-  return `A ${formatNumber(dias)} días`;
+  return `${formatNumber(dias)} días`;
 };
 
 const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
@@ -95,7 +95,7 @@ const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
         <AlertMetaRow items={[alert.organismo, alert.ccaa, <span key="nif" className="font-mono">{alert.nif}</span>]} />
       }
       metric={formatEuro(amounts.total)}
-      metricLabel={`${formatNumber(alert.nContratos)} contratos menores`}
+      metricLabel={`Total de ${formatNumber(alert.nContratos)} contratos menores`}
       footer={
         <>
           {alert.piezas.length > 0 ? (
@@ -119,6 +119,12 @@ const MenorUmbralCard = ({ alert }: { alert: ContratoAlert }) => {
         </>
       }
     >
+      <p className="mb-3 text-sm leading-relaxed">
+        El mismo órgano adjudicó estos contratos al mismo proveedor.
+        {alert.umbral !== null && amounts.average !== null && amounts.average < alert.umbral
+          ? ` La media queda ${formatEuro(alert.umbral - amounts.average)} por debajo de la referencia de ${formatEuro(alert.umbral)}.`
+          : ""}
+      </p>
       <AlertFactStrip
         columns={2}
         items={[
@@ -167,8 +173,8 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
       subtitle={
         <AlertMetaRow items={[alert.organismo, alert.ccaa, <span key="nif" className="font-mono">{alert.nif}</span>]} />
       }
-      metric={formatEuro(alert.importeContrato)}
-      metricLabel="Importe del contrato · Base sin verificar"
+      metric={gapLabel(alert.dias)}
+      metricLabel="Diferencia con la ayuda más cercana"
       footer={
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -200,17 +206,18 @@ export const ContratoAlertCard = ({ alert }: { alert: ContratoAlert }) => {
         </>
       }
     >
+      {alert.tituloContrato && <p className="mb-3 text-sm leading-relaxed"><strong>Objeto del contrato · </strong>{alert.tituloContrato}</p>}
       <AlertFlow
-        connector={gapLabel(alert.dias)}
+        connector="Mismo NIF"
         connectorTone={alert.dias <= 30 ? "terra" : "accent"}
         left={{
-          eyebrow: "Contrato publicado",
+          eyebrow: "Contrato · Base sin verificar",
           title: formatEuro(alert.importeContrato),
           detail: `${alert.procedimientoNombre} · ${alert.organoContrato}`,
           dates: `Fecha del anuncio o adjudicación: ${formatDate(alert.fechaContrato)}`,
         }}
         right={{
-          eyebrow: "Subvenciones del organismo",
+          eyebrow: "Ayudas al mismo adjudicatario",
           title: `${formatEuro(alert.importeConcesiones)} (${formatNumber(alert.nConcesiones)} ${
             alert.nConcesiones === 1 ? "ayuda" : "ayudas"
           })`,

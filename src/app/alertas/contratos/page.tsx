@@ -1,5 +1,5 @@
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
+import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import { AlertResultsBar } from "@/components/alert-ui";
 import { ContratoAlertCard } from "@/components/contratos-publicos";
 import { EmptyState, SetupNeeded } from "@/components/setup-needed";
@@ -10,8 +10,13 @@ import { formatNumber } from "@/lib/format";
 
 export const metadata = { title: "Contratos públicos" };
 
+const VIEWS = [
+  { value: "menor_umbral", label: "Contratos menores repetidos" },
+  { value: "con_ayuda", label: "Contrato y ayuda" },
+];
+
 const TIPOS = [
-  { value: "menor_umbral", label: "Contratos menores de importes similares" },
+  ...VIEWS,
   { value: "menor", label: "Contrato menor" },
   { value: "sin_concurrencia", label: "Sin convocatoria abierta" },
   { value: "mismo_organo", label: "Mismo órgano" },
@@ -63,6 +68,8 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
     );
   }
 
+  const series = filters.tipo === "menor_umbral";
+  const paired = ["con_ayuda", "mismo_organo", "organo_superior", "misma_administracion"].includes(filters.tipo);
   const coverage = coverageItem(loaded.meta);
   const methodology = coverage ? [...BASE_METHODOLOGY, coverage] : BASE_METHODOLOGY;
 
@@ -70,12 +77,18 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
     <>
       <IndicatorIntro
         id="contratos"
+        title={series ? "¿Quién acumula contratos menores de importes similares?" : paired ? "¿Quién obtuvo un contrato y una ayuda en fechas cercanas?" : undefined}
         methodology={methodology}
         note="La identificación del organismo es aproximada. Conviene comprobar cada expediente."
       >
-        Buscamos series de contratos menores y entidades que reciben una ayuda y un contrato con hasta 180 días de diferencia.
+        {series ? "Cada ficha agrupa al menos cinco contratos del mismo órgano con el mismo adjudicatario. Comparamos su importe medio con una cifra de referencia."
+          : paired ? "El mismo NIF figura en un contrato y en una o varias ayudas. Mostramos cuántos días separan el contrato de la ayuda más cercana."
+          : "Hay dos comparaciones. Una agrupa contratos menores de importes similares del mismo adjudicatario. La otra busca contratos y ayudas al mismo NIF con hasta 180 días de diferencia."}
       </IndicatorIntro>
+      <AlertViews action="/alertas/contratos" label="Comparaciones de contratos" tipos={VIEWS}
+        filters={{ ...filters, tipo: paired ? "con_ayuda" : series ? "menor_umbral" : "" }} />
       <AlertFilterForm
+        key={filters.tipo}
         action="/alertas/contratos"
         filters={filters}
         ccaa={loaded.ccaa}
@@ -84,6 +97,8 @@ const ContratosAlertPage = async ({ searchParams }: { searchParams: Promise<Aler
         tipos={TIPOS}
       />
       <AlertResultsBar
+        singular={series ? "serie de contratos" : paired ? "contrato con ayudas cercanas" : "resultado"}
+        plural={series ? "series de contratos" : paired ? "contratos con ayudas cercanas" : "resultados"}
         total={loaded.total}
         shown={loaded.alerts.length}
         page={filters.page}

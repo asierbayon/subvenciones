@@ -763,7 +763,8 @@ export const listVinculos = async (filters: AlertFilters) => {
       .prepare("SELECT organismo, COUNT(*) AS n FROM alert_vinculo GROUP BY organismo ORDER BY n DESC LIMIT 300")
       .all() as { organismo: string }[]
   ).map((row) => row.organismo);
-  return { alerts, total, ccaa, anios, organismos, pageSize };
+  const roles = db.prepare("SELECT DISTINCT rol FROM alert_vinculo").all().map(row => asString(row.rol));
+  return { alerts, total, ccaa, anios, organismos, pageSize, roles };
 };
 
 export const listVinculosBeneficiario = async (nif: string) => {

@@ -1,14 +1,14 @@
 export const indicators = {
   concentracion: {
-    question: "¿Dónde se reparte el dinero entre pocos?",
+    question: "¿Cuánto recibe el mayor beneficiario de cada organismo?",
     label: "Reparto y beneficiarios que repiten",
   },
   calendario: {
-    question: "¿Cuándo cambia el reparto de ayudas?",
+    question: "¿Cuándo aumentan las ayudas o cambian los beneficiarios?",
     label: "Cambios en el calendario y los beneficiarios",
   },
   directa: {
-    question: "¿Dónde se menciona la concesión directa?",
+    question: "¿Qué convocatorias mencionan ayudas directas o nominativas?",
     label: "Ayudas directas o nominativas",
   },
   fraccionamiento: {
@@ -20,7 +20,7 @@ export const indicators = {
     label: "Importes fuera de lo habitual",
   },
   contratos: {
-    question: "¿Quién recibe varios contratos o un contrato y una ayuda?",
+    question: "¿Quién acumula contratos menores o recibe también ayudas?",
     label: "Ayudas y contratos públicos",
   },
   sociedades: {
@@ -28,15 +28,15 @@ export const indicators = {
     label: "Edad y capital de las empresas",
   },
   registro: {
-    question: "¿Qué empresas comparten administrador o dirección?",
+    question: "¿Qué datos comparten las empresas que reciben ayudas?",
     label: "Datos compartidos entre empresas",
   },
   vinculos: {
-    question: "¿Qué nombres coinciden entre la empresa y quien da la ayuda?",
+    question: "¿Qué nombres coinciden en la empresa y el organismo?",
     label: "Nombres en la empresa y el organismo",
   },
   "puertas-giratorias": {
-    question: "¿Puertas giratorias?",
+    question: "¿Qué nombres de cargos públicos aparecen en nombramientos de empresas?",
     label: "Puertas giratorias",
   },
 };

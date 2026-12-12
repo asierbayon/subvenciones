@@ -7,15 +7,15 @@ export { parseAlertFilters };
 export type { AlertFilters, AlertSearch };
 
 export const SOCIEDAD_REGLAS = [
-  { value: "nueva_capital", label: "Constituida hace poco y capital mínimo" },
-  { value: "nueva_disuelta", label: "Constituida y cerrada en poco tiempo" },
-  { value: "importe_capital", label: "Ayuda grande frente al capital" },
-  { value: "disuelta_pronto", label: "Cierre poco después de la ayuda" },
+  { value: "nueva_capital", label: "Empresa nueva con poco capital" },
+  { value: "nueva_disuelta", label: "Empresa nueva y cierre posterior" },
+  { value: "importe_capital", label: "Ayuda frente al capital" },
+  { value: "disuelta_pronto", label: "Cierre tras la ayuda" },
 ];
 
 export const VINCULO_TIPOS = [
-  { value: "administrador", label: "Mismo administrador" },
-  { value: "socio", label: "Mismo socio único" },
+  { value: "administrador", label: "Nombre de administrador" },
+  { value: "socio", label: "Nombre de socio único" },
   { value: "domicilio", label: "Mismo domicilio social" },
 ];
 

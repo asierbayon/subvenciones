@@ -23,7 +23,7 @@ const hooks = registerHooks({
   },
 });
 const { getDb } = await import("@/lib/db");
-const { parseAlertFilters, listCalendario, listDirecta } = await import("../src/lib/alerts.ts");
+const { parseAlertFilters, listCalendario, listDirecta, listFraccionamiento } = await import("../src/lib/alerts.ts");
 const { listContratos } = await import("../src/lib/contratos.ts");
 hooks.deregister();
 
@@ -89,6 +89,23 @@ test("title matches use separate counts and examples backed by a grant from that
   assert.equal(filtered.total, 1);
 });
 
+test("individual amounts and sums keep their own rows, totals and filters", async () => {
+  const db = await getDb();
+  db.exec(`
+    CREATE TABLE alert_fraccion (id, regla, organismo, organismo_norm, ccaa, anio INTEGER, puntuacion, importe_suma);
+    INSERT INTO alert_fraccion VALUES
+      (1, 'suma', 'Ávila', 'AVILA', 'CyL', 2021, 8, 195000),
+      (2, 'banda', 'Ávila', 'AVILA', 'CyL', 2021, 9, 390000),
+      (3, 'banda', 'Otro', 'OTRO', 'Sur', 2020, 7, 370000);
+    CREATE TABLE alert_fraccion_item (alert_id, concesion_id, fecha, importe, id_convocatoria, codigo_bdns, titulo);
+  `);
+  const load = params => listFraccionamiento(parseAlertFilters(params));
+  assert.equal((await load({})).total, 3);
+  assert.deepEqual((await load({ tipo: "banda", organismo: "avila" })).alerts.map(row => row.id), [2]);
+  assert.equal((await load({ tipo: "suma", anio: "2020" })).total, 0);
+  assert.equal((await load({ tipo: "suma" })).alerts[0].importeSuma, 195000);
+});
+
 test("punctuation-only searches match no issuers and linked contract evidence is redacted", async (t) => {
   const db = await getDb();
   t.after(() => db.close());
@@ -96,12 +113,15 @@ test("punctuation-only searches match no issuers and linked contract evidence is
     CREATE TABLE alert_contrato (id, nivel, organismo, organismo_norm, ccaa, anio, puntuacion,
       menor, sin_concurrencia, dias, importe_contrato, nombre);
     INSERT INTO alert_contrato VALUES (1,'menor_umbral','Ávila','AVILA','Castilla y León',2020,1,1,1,0,20,'Nombre');
+    INSERT INTO alert_contrato VALUES (2,'mismo_organo','Otro','OTRO','Sur',2020,1,1,1,0,25,'Nombre');
     CREATE TABLE alert_contrato_item (alert_id, fecha);
     CREATE TABLE alert_contrato_pieza (alert_id, expediente, lote, fecha, importe, titulo, url, organo);
     INSERT INTO alert_contrato_pieza VALUES (1,'Exp. 12345678Z','','2020-02-01',20,
       'Datos 12345678Z','https://example.test/?id=12345678%5A','Organismo');
     CREATE TABLE placsp_meta (key, value);
   `);
+  const paired = await listContratos(parseAlertFilters({ tipo: "con_ayuda" }));
+  assert.deepEqual(paired.alerts.map(row => row.id), [2]);
   const result = await listContratos(parseAlertFilters({ organismo: "avila" }));
   assert.equal(result.total, 1);
   const last = await listContratos(parseAlertFilters({ organismo: "avila", page: "999" }));

@@ -206,6 +206,9 @@ const whereOf = (filters: AlertFilters) => {
     clauses.push("organismo_norm LIKE ?");
     params.push(alertAuthorityPrefix(filters.organismo));
   }
+  if (filters.tipo === "con_ayuda") {
+    clauses.push("nivel != 'menor_umbral'");
+  }
   if (filters.tipo === "menor") {
     clauses.push("menor = 1");
   }

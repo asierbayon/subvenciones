@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
+import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import {
   AlertCard,
   AlertDisclosure,
@@ -8,7 +8,6 @@ import {
   AlertFactStrip,
   AlertMetaRow,
   AlertResultsBar,
-  AlertTabs,
   alertLinkClass,
   type AlertFactItem,
 } from "@/components/alert-ui";
@@ -31,12 +30,12 @@ export const metadata = { title: "Sociedades" };
 
 const METHODOLOGY: MethodologyItem[] = [
   {
-    label: "Reglas BORME (2016–2023)",
-    text: "Subvención dineraria ≥ 10.000 € a sociedad recién constituida con capital ≤ 3.100 €, disuelta poco después o cuya ayuda supera 10× su capital.",
+    label: "Capital y antigüedad",
+    text: "Comparamos ayudas con un capital de hasta 3.100 €. Buscamos ayudas de al menos diez veces el capital o concedidas en los primeros 365 días de vida de la empresa.",
   },
   {
     label: "Vehículos de proyecto",
-    text: "En convocatorias de IDAE e incentivos regionales es habitual crear una sociedad vehículo con capital mínimo; se incluyen al activar vehículos de proyecto.",
+    text: "Algunas empresas se crean para ejecutar un proyecto. Puedes incluir los casos de capital que apartamos por su relación con el IDAE o con incentivos regionales.",
   },
   {
     label: "Cruce por nombre",
@@ -54,6 +53,7 @@ const ratioText = (ratio: number | null) => {
 const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const raw = await searchParams;
   const filters = parseAlertFilters(raw);
+  if (!SOCIEDAD_REGLAS.some(item => item.value === filters.tipo)) filters.tipo = "";
   const vehiculos = raw.vehiculos;
   const includeVehicles = vehiculos === "1" || (Array.isArray(vehiculos) && vehiculos[0] === "1");
   const loaded = await guard(async () => {
@@ -97,26 +97,30 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
         methodology={METHODOLOGY}
         note="El capital social no indica cuánto factura la empresa ni cuánto vale."
       >
-        Comparamos las ayudas con el capital social. También mostramos empresas recién creadas o que cerraron poco después.
+        {filters.tipo === "importe_capital" ? "Una de las ayudas equivale al menos a diez veces el capital social publicado. El total de la ficha puede incluir varias ayudas."
+          : filters.tipo === "nueva_capital" ? "La sociedad recibió ayudas en sus primeros 365 días de vida y tenía un capital social de hasta 3.100 €."
+          : filters.tipo === "nueva_disuelta" ? "La empresa recibió una ayuda durante su primer año y el Registro publicó su cierre en los 730 días siguientes a la ayuda."
+          : filters.tipo === "disuelta_pronto" ? "El Registro publicó el cierre de la empresa en los 540 días siguientes a una ayuda de al menos 10.000 €."
+          : "Cada ficha compara una ayuda con el capital de la empresa o con las fechas de constitución y cierre publicadas en el Registro Mercantil."}
       </IndicatorIntro>
-      <AlertTabs
-        label="Incluir empresas de proyecto"
-        items={[
-          { href: mainTabHref, label: "Vista general", active: !includeVehicles },
-          { href: vehiclesTabHref, label: "Incluir empresas de proyecto", active: includeVehicles },
-        ]}
-      />
+      <AlertViews action="/alertas/sociedades" label="Motivo de la comparación" filters={filters}
+        tipos={SOCIEDAD_REGLAS} all="Todos" extra={includeVehicles ? { vehiculos: "1" } : undefined} />
+      <Link href={includeVehicles ? mainTabHref : vehiclesTabHref} className={`mb-4 inline-block text-sm ${alertLinkClass}`}>
+        {includeVehicles ? "Excluir posibles empresas de proyecto" : "Incluir posibles empresas de proyecto"}
+      </Link>
       <AlertFilterForm
+        key={filters.tipo}
         action="/alertas/sociedades"
         filters={filters}
         ccaa={loaded.ccaa}
         anios={loaded.anios}
         organismos={loaded.organismos}
-        tipos={SOCIEDAD_REGLAS}
-        hiddenFields={includeVehicles ? { vehiculos: "1" } : undefined}
-        clearHref={includeVehicles ? "/alertas/sociedades?vehiculos=1" : "/alertas/sociedades"}
+        hiddenFields={includeVehicles ? { vehiculos: "1", tipo: filters.tipo } : { tipo: filters.tipo }}
+        clearHref={`/alertas/sociedades?tipo=${filters.tipo}&vehiculos=${includeVehicles ? "1" : "0"}`}
       />
       <AlertResultsBar
+        singular="comparación"
+        plural="comparaciones"
         total={loaded.total}
         shown={loaded.alerts.length}
         page={filters.page}
@@ -128,25 +132,19 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
         <ol className="grid gap-4">
           {loaded.alerts.map((alert) => {
             const ratioLabel = ratioText(alert.ratio);
+            const amount = alert.capital && alert.ratio ? alert.capital * alert.ratio : null;
+            const cited = amount ? alert.items.find(item =>
+              Math.abs(item.importe - amount) < 0.005 && (!alert.fechaConstitucion || alert.dias === null ||
+                Date.parse(item.fecha) - Date.parse(alert.fechaConstitucion) === alert.dias * 86_400_000)
+            ) : null;
+            const first = alert.items[0];
+
             const facts: AlertFactItem[] = [
-              {
-                label: "Capital social",
-                value: alert.capital !== null ? formatEuro(alert.capital) : "—",
-                hint: ratioLabel ? `Una ayuda equivale a ${ratioLabel}` : undefined,
-              },
-              {
-                label: "Constitución",
-                value: alert.fechaConstitucion ? formatDate(alert.fechaConstitucion) : "—",
-              },
-              {
-                label: alert.fechaDisolucion ? "Cierre publicado" : "Días hasta la ayuda",
-                value: alert.fechaDisolucion
-                  ? formatDate(alert.fechaDisolucion)
-                  : alert.dias !== null
-                    ? formatNumber(alert.dias)
-                    : "—",
-                highlight: Boolean(alert.fechaDisolucion),
-              },
+              { label: "Constitución", value: alert.fechaConstitucion ? formatDate(alert.fechaConstitucion) : "Sin fecha" },
+              { label: alert.items.length === 1 ? "Fecha de la ayuda" : "Primera ayuda del grupo", value: formatDate(first?.fecha) },
+              ...(alert.fechaDisolucion
+                ? [{ label: "Cierre publicado", value: formatDate(alert.fechaDisolucion), highlight: true }]
+                : alert.capital !== null ? [{ label: "Capital social", value: formatEuro(alert.capital) }] : []),
             ];
 
             return (
@@ -176,12 +174,12 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                         alert.organismo,
                         alert.ccaa,
                         <span key="nif" className="font-mono">{alert.nif}</span>,
-                        alert.anio || "sin año",
+                        alert.anio > 0 && `Primera ayuda del grupo en ${alert.anio}`,
                       ]}
                     />
                   }
                   metric={formatEuro(alert.importe)}
-                  metricLabel="Total de ayudas"
+                  metricLabel={alert.items.length === 1 ? "Importe de la ayuda" : `Total de ${formatNumber(alert.items.length)} ayudas del grupo`}
                   footer={
                     <>
                       {alert.fuenteUrl ? (
@@ -208,7 +206,23 @@ const SociedadesPage = async ({ searchParams }: { searchParams: Promise<AlertSea
                     </>
                   }
                 >
-                  <AlertFactStrip columns={3} items={facts} />
+                  {amount && ratioLabel ? (
+                    <AlertFactStrip columns={3} items={[
+                      { label: "Capital social publicado", value: formatEuro(alert.capital) },
+                      { label: "Ayuda comparada", value: cited
+                        ? <Link className={alertLinkClass} href={`/concesiones/${cited.concesionId}`}>{formatEuro(cited.importe)}</Link>
+                        : formatEuro(amount), hint: cited ? formatDate(cited.fecha) : undefined },
+                      { label: "Esta ayuda equivale a", value: ratioLabel, highlight: true },
+                    ]} />
+                  ) : <AlertFactStrip columns={3} items={facts} />}
+                  {alert.dias !== null && alert.dias >= 0 && (
+                    <p className="mt-2 text-sm text-muted">
+                      {alert.regla === "disuelta_pronto"
+                        ? `Transcurrieron ${formatNumber(alert.dias)} días entre la última ayuda del grupo y el cierre publicado.`
+                        : `La empresa tenía ${formatNumber(alert.dias)} días cuando recibió la ayuda de referencia.`}
+                      {amount && alert.fechaConstitucion ? ` Se constituyó el ${formatDate(alert.fechaConstitucion)}.` : ""}
+                    </p>
+                  )}
                 </AlertCard>
               </li>
             );

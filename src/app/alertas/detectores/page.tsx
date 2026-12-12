@@ -131,13 +131,13 @@ const AlertasPage = async () => {
   return (
     <>
       <PageIntro eyebrow="Indicadores" title="¿Qué quieres saber?">
-        <p>Elige una pregunta. Los resultados son pistas que hay que comprobar.</p>
+        <p>Cada indicador responde a una pregunta distinta. Abre una comparación para ver los importes, las fechas y las fuentes. Un mismo expediente puede aparecer en varios indicadores.</p>
       </PageIntro>
       {!data && <p className="mb-5 text-muted">Los resultados aún no están disponibles.</p>}
       <div className="grid gap-8 lg:grid-cols-2">
         <IndicatorGroup
           id="grupo-01"
-          title="Cómo se reparten las ayudas"
+          title="Reparto, fechas e importes"
           entries={[
             {
               id: "concentracion",
@@ -179,7 +179,7 @@ const AlertasPage = async () => {
         <div id="grupo-02">
           <IndicatorGroup
             id="grupo-03"
-            title="Empresas y cargos públicos"
+            title="Empresas, contratos y cargos públicos"
             entries={[
               {
                 id: "contratos",
@@ -199,22 +199,22 @@ const AlertasPage = async () => {
                 id: "registro",
                 icon: Network,
                 count: data?.registro ?? null,
-                singular: "grupo de empresas",
-                plural: "grupos de empresas",
+                singular: "grupo de empresas con datos en común",
+                plural: "grupos de empresas con datos en común",
               },
               {
                 id: "vinculos",
                 icon: Users,
                 count: data?.vinculo ?? null,
-                singular: "coincidencia con un cargo público",
-                plural: "coincidencias con cargos públicos",
+                singular: "coincidencia de nombre por verificar",
+                plural: "coincidencias de nombre por verificar",
               },
               {
                 id: "puertas-giratorias",
                 icon: UserRoundSearch,
                 count: data?.puertas ?? null,
                 singular: "nombramiento por verificar",
-                plural: "coincidencias de nombres por verificar",
+                plural: "nombramientos por verificar",
               },
             ]}
           />

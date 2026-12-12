@@ -1,7 +1,7 @@
 import { ArrowUpRight, Building2, Landmark } from "lucide-react";
 import Link from "next/link";
 import { IndicatorIntro, IndicatorUnavailable, type MethodologyItem } from "@/components/alert-banner";
-import { AlertFilterForm, AlertPager } from "@/components/alert-filters";
+import { AlertFilterForm, AlertPager, AlertViews } from "@/components/alert-filters";
 import { AlertEvidenceList, AlertResultsBar } from "@/components/alert-ui";
 import { ExternalLink } from "@/components/facts";
 import { PartyBadge } from "@/components/party-badge";
@@ -122,7 +122,7 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
           </div>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <p className="text-xs font-bold tracking-wider text-muted uppercase">Cargo público</p>
+              <p className="text-xs font-bold tracking-wider text-muted uppercase">1 · Cargo público</p>
               <p className="rounded bg-terra-soft px-2 py-0.5 text-xs font-medium text-terra">Identidad sin confirmar</p>
             </div>
             <h2 id={heading} className="mt-1 text-[1.35rem] leading-tight font-extrabold sm:text-2xl">
@@ -141,7 +141,7 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
             <Building2 size={19} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold tracking-wider text-muted uppercase">Registro Mercantil</p>
+            <p className="text-xs font-bold tracking-wider text-muted uppercase">2 · Nombre en el Registro Mercantil</p>
             <p className="mt-1 text-base leading-tight font-bold tracking-tight">{alert.adminNombre}</p>
             <p className="mt-1 text-sm leading-snug">
               {alert.adminCargo ? `${alert.adminCargo} en` : "Cargo no informado en"} <CompanyName alert={alert} />
@@ -155,6 +155,7 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
         title={`${alert.politicoNombre} · ${alert.anio}`}
         summary={
           <span>
+            <span className="mb-1 block text-xs font-bold tracking-wider text-muted uppercase">3 · Ayudas a la empresa</span>
             <span className="flex flex-wrap items-baseline gap-x-3">
               <strong className="text-xl font-extrabold tracking-tight tabular-nums sm:text-2xl">{formatEuro(alert.importeSuma)}</strong>
               <span className="text-sm font-semibold">
@@ -163,6 +164,13 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
             </span>
             <span className="mt-0.5 block text-sm text-muted">
               {[alert.organismo, alert.ccaa].filter(Boolean).join(" · ")}
+              {alert.fechaInicio && (
+                <span className="mt-1 block">
+                  {alert.fechaFin && alert.fechaFin !== alert.fechaInicio
+                    ? `Del ${formatDate(alert.fechaInicio)} al ${formatDate(alert.fechaFin)}`
+                    : `Concesión del ${formatDate(alert.fechaInicio)}`}
+                </span>
+              )}
             </span>
           </span>
         }
@@ -175,6 +183,7 @@ const MatchCard = ({ alert }: { alert: VinculoAlert }) => {
 
 const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearch> }) => {
   const filters = parseAlertFilters(await searchParams);
+  if (!ROLES.some(item => item.value === filters.tipo)) filters.tipo = "";
   const loaded = await guard(async () => {
     try {
       return await listVinculos(filters);
@@ -209,21 +218,24 @@ const VinculosPage = async ({ searchParams }: { searchParams: Promise<AlertSearc
       <IndicatorIntro
         id="vinculos"
         methodology={METHODOLOGY}
-        note="Pueden ser personas distintas. La coincidencia no demuestra que el cargo interviniera."
+        note="Puede tratarse de personas distintas. La coincidencia no demuestra que el cargo interviniera en la concesión."
       >
-        Comparamos los nombres de quienes administran la empresa con los de los cargos públicos del organismo que le concedió la ayuda.
+        Cada ficha compara dos nombres. Uno figura en un cargo público y el otro en el Registro Mercantil de una empresa que recibió ayudas de ese organismo.
       </IndicatorIntro>
       <Link href="/alertas/puertas-giratorias/consejos" className="section-link mb-6 text-pretty">
         ¿Hay más coincidencias entre las empresas que repiten o reciben más dinero?
         <ArrowUpRight size={16} aria-hidden="true" className="shrink-0" />
       </Link>
+      <AlertViews action="/alertas/vinculos" label="Cargo público" filters={filters} tipos={ROLES.filter(item => loaded.roles.includes(item.value) || item.value === filters.tipo)} all="Todos los cargos" />
       <AlertFilterForm
+        key={filters.tipo}
+        hiddenFields={{ tipo: filters.tipo }}
+        clearHref={filters.tipo ? `/alertas/vinculos?tipo=${filters.tipo}` : undefined}
         action="/alertas/vinculos"
         filters={filters}
         ccaa={loaded.ccaa}
         anios={loaded.anios}
         organismos={loaded.organismos}
-        tipos={ROLES}
       />
       <AlertResultsBar
         total={loaded.total}
