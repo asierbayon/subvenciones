@@ -18,7 +18,7 @@ const hooks = registerHooks({
     return nextResolve(specifier, context);
   },
 });
-const { searchBeneficiarios, searchConcesiones, searchConvocatorias } = await import("../src/lib/queries.ts");
+const { getDashboard, searchBeneficiarios, searchConcesiones, searchConvocatorias } = await import("../src/lib/queries.ts");
 const { parseFilters } = await import("../src/lib/params.ts");
 hooks.deregister();
 
@@ -39,19 +39,29 @@ db.exec(`
   INSERT INTO lut_organismo VALUES (1,'Ayuntamiento','AYUNTAMIENTO'), (2,'Ayuntamiento Norte','AYUNTAMIENTO NORTE');
   CREATE TABLE convocatoria (id INTEGER PRIMARY KEY, titulo TEXT, organismo_id INTEGER, fecha TEXT);
   INSERT INTO convocatoria VALUES (1,'A',1,'2020-01-01'), (2,'B',2,'2020-01-02');
-  CREATE VIEW convocatorias AS SELECT * FROM convocatoria;
+  CREATE VIEW convocatorias AS SELECT *, 'Anexo 12345678Z' AS titulo_cooficial,
+    'https://example.test/?nif=12345678%5A' AS url_bases FROM convocatoria;
   CREATE TABLE lut_persona (id INTEGER PRIMARY KEY, nombre TEXT);
   INSERT INTO lut_persona VALUES (1,'ABC'), (2,'DEF');
   CREATE TABLE beneficiario (id INTEGER PRIMARY KEY, persona_id INTEGER, importe_total REAL);
   INSERT INTO beneficiario VALUES (1,1,10), (2,2,20);
-  CREATE VIEW beneficiarios AS SELECT * FROM beneficiario;
+  CREATE VIEW beneficiarios AS SELECT *, 'Sociedad 12345678Z' AS nombre, 'B12345678' AS nif FROM beneficiario;
   CREATE TABLE concesion (id INTEGER PRIMARY KEY, id_convocatoria INTEGER, persona_id INTEGER, fecha TEXT);
   INSERT INTO concesion VALUES (1,1,1,'2020-01-01'), (2,2,2,'2020-01-02'), (3,NULL,1,'2020-01-03');
   CREATE TABLE concesion_alias (concesion_id INTEGER PRIMARY KEY, nombre TEXT);
   INSERT INTO concesion_alias VALUES (1,'XYZ');
-  CREATE VIEW concesiones AS SELECT c.*, COALESCE(a.nombre, p.nombre) AS beneficiario_nombre
+  CREATE VIEW concesiones AS SELECT c.*, COALESCE(a.nombre, p.nombre) AS beneficiario_nombre,
+    'Detalle 12345678Z' AS titulo, 'https://example.test/12345678Z' AS url_bases
     FROM concesion c JOIN lut_persona p ON p.id = c.persona_id
     LEFT JOIN concesion_alias a ON a.concesion_id = c.id;
+  CREATE TABLE stats_anio (ambito TEXT, anio INTEGER, n INTEGER, importe REAL);
+  CREATE TABLE stats_ccaa (ambito TEXT, ccaa TEXT, n INTEGER, importe REAL);
+  CREATE TABLE stats_organismo (ambito TEXT, organismo TEXT, n INTEGER, importe REAL);
+  CREATE TABLE stats_sector (ambito TEXT, sector TEXT, n INTEGER, importe REAL);
+  CREATE TABLE stats_tipo (ambito TEXT, tipo TEXT, n INTEGER, importe REAL);
+  CREATE TABLE stats_instrumento (slug TEXT, instrumento TEXT, n INTEGER, importe REAL);
+  CREATE VIEW stats_top_beneficiario AS SELECT id AS beneficiario_id, nombre, nif, 'Empresa' AS tipo,
+    1 AS n, importe_total AS importe, 'todos' AS ambito FROM beneficiarios;
 `);
 db.close();
 
@@ -94,4 +104,17 @@ test("out-of-range pages return the last page of each list with the matching pag
     assert.equal(result.page, 2);
     assert.deepEqual(result.rows.map(row => row.id), [1]);
   }
+});
+
+test("call, grant, profile and dashboard output masks personal IDs and preserves corporate IDs", async () => {
+  const filters = parseFilters({});
+  const calls = await searchConvocatorias(filters);
+  const grants = await searchConcesiones(filters);
+  const profiles = await searchBeneficiarios(filters);
+  const dashboard = await getDashboard("todos");
+  assert.doesNotMatch(JSON.stringify([calls, grants, profiles, dashboard]), /12345678Z|12345678%5A/);
+  assert.equal(calls.rows[0].urlBases, "");
+  assert.equal(grants.rows[0].urlBases, "");
+  assert.match(profiles.rows[0].nombre, /omitido/);
+  assert.equal(dashboard.top[0].nif, "B12345678");
 });

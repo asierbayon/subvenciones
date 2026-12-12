@@ -2,7 +2,7 @@ import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { asNumber, asNumberOrNull, asOptionalString, asString, getDb } from "@/lib/db";
 import { amountParam, isoDate, type Direction, type Filters, type Vista } from "@/lib/params";
 import { fold } from "@/lib/utils";
-import { redactPersonalIdentifiers } from "@/lib/redact-identifiers";
+import { redactPersonalIdentifiers, safePublicUrl } from "@/lib/redact-identifiers";
 
 export const PAGE_SIZE = 20;
 
@@ -167,19 +167,21 @@ const directionSql = (dir: Direction) => {
   return "DESC";
 };
 
+const publicText = (value: SQLOutputValue) => redactPersonalIdentifiers(asString(value));
+
 const mapConvocatoria = (row: Row): Convocatoria => ({
   id: asNumber(row.id),
   codigoBdns: asString(row.codigo_bdns),
   mrr: asNumber(row.mrr) === 1,
-  administracion: asString(row.administracion),
-  departamento: asString(row.departamento),
-  organo: asString(row.organo),
-  organismo: asString(row.organismo),
+  administracion: publicText(row.administracion),
+  departamento: publicText(row.departamento),
+  organo: publicText(row.organo),
+  organismo: publicText(row.organismo),
   fecha: asOptionalString(row.fecha),
   anio: asNumberOrNull(row.anio),
-  titulo: asString(row.titulo),
-  tituloCooficial: asString(row.titulo_cooficial),
-  urlBases: asString(row.url_bases),
+  titulo: publicText(row.titulo),
+  tituloCooficial: publicText(row.titulo_cooficial),
+  urlBases: safePublicUrl(asString(row.url_bases)),
   ccaa: asString(row.ccaa),
   sector: asString(row.sector),
   nConcesiones: asNumber(row.n_concesiones),
@@ -193,20 +195,20 @@ const mapConcesion = (row: Row): Concesion => ({
   id: asNumber(row.id),
   idConvocatoria: asNumberOrNull(row.id_convocatoria),
   codigoBdns: asString(row.codigo_bdns),
-  administracion: asString(row.administracion),
-  departamento: asString(row.departamento),
-  organo: asString(row.organo),
-  organismo: asString(row.organismo),
-  titulo: asString(row.titulo),
-  urlBases: asString(row.url_bases),
-  aplicacion: asString(row.aplicacion),
+  administracion: publicText(row.administracion),
+  departamento: publicText(row.departamento),
+  organo: publicText(row.organo),
+  organismo: publicText(row.organismo),
+  titulo: publicText(row.titulo),
+  urlBases: safePublicUrl(asString(row.url_bases)),
+  aplicacion: publicText(row.aplicacion),
   fecha: asOptionalString(row.fecha),
   anio: asNumberOrNull(row.anio),
-  nif: asString(row.nif),
-  beneficiarioNombre: asString(row.beneficiario_nombre),
+  nif: publicText(row.nif),
+  beneficiarioNombre: publicText(row.beneficiario_nombre),
   tipoBeneficiario: asString(row.tipo_beneficiario),
   importe: asNumberOrNull(row.importe),
-  instrumento: asString(row.instrumento),
+  instrumento: publicText(row.instrumento),
   instrumentoSlug: asString(row.instrumento_slug),
   ayudaEquivalente: asNumberOrNull(row.ayuda_equivalente),
   ccaa: asString(row.ccaa),
@@ -218,8 +220,8 @@ const mapConcesion = (row: Row): Concesion => ({
 
 const mapBeneficiario = (row: Row): Beneficiario => ({
   id: asNumber(row.id),
-  nif: asString(row.nif),
-  nombre: asString(row.nombre),
+  nif: publicText(row.nif),
+  nombre: publicText(row.nombre),
   tipo: asString(row.tipo),
   nConcesiones: asNumber(row.n_concesiones),
   importeTotal: asNumber(row.importe_total),
@@ -266,14 +268,14 @@ export const getFacets = async (): Promise<Facets> => {
     queryAll("SELECT nombre FROM facet_organismo ORDER BY n DESC, nombre LIMIT 400"),
   ]);
   return {
-    ccaa: ccaa.map((row) => asString(row.label)).filter(Boolean),
-    sectores: sectores.map((row) => asString(row.label)).filter(Boolean),
-    tipos: tipos.map((row) => asString(row.label)).filter(Boolean),
+    ccaa: ccaa.map((row) => publicText(row.label)).filter(Boolean),
+    sectores: sectores.map((row) => publicText(row.label)).filter(Boolean),
+    tipos: tipos.map((row) => publicText(row.label)).filter(Boolean),
     instrumentos: instrumentos.map((row) => ({
       slug: asString(row.slug),
-      label: asString(row.label),
+      label: publicText(row.label),
     })),
-    organismos: organismos.map((row) => asString(row.nombre)).filter(Boolean),
+    organismos: organismos.map((row) => publicText(row.nombre)).filter(Boolean),
   };
 };
 
@@ -673,8 +675,8 @@ export const getBeneficiario = async (id: number) => {
   const bormeAliases = bormeAliasTable ? await queryAll('SELECT nombre,registro_key,fecha_min,fecha_max FROM borme_alias_match WHERE beneficiario_id=? ORDER BY nombre,registro_key',[id]) : [];
   return {
     beneficiario: mapBeneficiario(row),
-    aliases: aliases.map((alias) => ({ nombre: redactPersonalIdentifiers(asString(alias.nombre)), n: asNumber(alias.n_concesiones), desde: asString(alias.fecha_min), hasta: asString(alias.fecha_max) })),
-    bormeAliases: bormeAliases.map((alias) => ({nombre:redactPersonalIdentifiers(asString(alias.nombre)),registro:redactPersonalIdentifiers(asString(alias.registro_key)),desde:asString(alias.fecha_min),hasta:asString(alias.fecha_max)})),
+    aliases: aliases.map((alias) => ({ nombre: publicText(alias.nombre), n: asNumber(alias.n_concesiones), desde: asString(alias.fecha_min), hasta: asString(alias.fecha_max) })),
+    bormeAliases: bormeAliases.map((alias) => ({nombre:publicText(alias.nombre),registro:publicText(alias.registro_key),desde:asString(alias.fecha_min),hasta:asString(alias.fecha_max)})),
     years: years.map((item) => ({
       anio: asNumber(item.anio),
       n: asNumber(item.n),
@@ -707,7 +709,7 @@ export const getDashboard = async (vista: Vista) => {
     ),
   ]);
   const point = (row: Row): StatPoint => ({
-    label: asString(row.label),
+    label: publicText(row.label),
     n: asNumber(row.n),
     importe: asNumber(row.importe),
   });
@@ -727,8 +729,8 @@ export const getDashboard = async (vista: Vista) => {
     tipos: tipos.map(point),
     top: top.map((row) => ({
       id: asNumber(row.beneficiario_id),
-      nombre: asString(row.nombre),
-      nif: asString(row.nif),
+      nombre: publicText(row.nombre),
+      nif: publicText(row.nif),
       tipo: asString(row.tipo),
       n: asNumber(row.n),
       importe: asNumber(row.importe),

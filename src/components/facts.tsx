@@ -1,4 +1,5 @@
 import { ExternalLink as ExternalLinkIcon } from "lucide-react";
+import { safePublicUrl } from "@/lib/redact-identifiers";
 
 export const Fact = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="rounded-xl border border-line bg-elev p-4 shadow-2xs">
@@ -8,7 +9,7 @@ export const Fact = ({ label, value }: { label: string; value: React.ReactNode }
 );
 
 export const ExternalLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <a
+  safePublicUrl(href) ? <a
     href={href}
     target="_blank"
     rel="noreferrer"
@@ -17,7 +18,7 @@ export const ExternalLink = ({ href, children }: { href: string; children: React
     <span>{children}</span>
     <ExternalLinkIcon aria-hidden="true" size={12} className="shrink-0 opacity-75" />
     <span className="sr-only"> (se abre en una pestaña nueva)</span>
-  </a>
+  </a> : <span>{children} (enlace no disponible)</span>
 );
 
 export const Kpi = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
