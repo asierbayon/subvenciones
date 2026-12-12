@@ -81,7 +81,7 @@ PagasTú.es hace otra cosa:
 
 1. `pipeline/build_index.py` descarga los tres gzip (o reutiliza `data/raw/` si ya están), los lee en streaming y construye `data/bdns.sqlite`.
 2. El índice lleva FTS5 sin copia del texto (título, organismo y código BDNS; nombre y NIF), los textos repetidos en tablas de búsqueda, índices para los filtros y tablas ya agregadas para el panel.
-3. Next.js lee esa SQLite **en el servidor** con `node:sqlite` (viene con Node 22, sin servicio aparte). Cada vista pide una página de 20 filas.
+3. Next.js lee esa SQLite **en el servidor** con `node:sqlite` (viene con Node 22, sin servicio aparte). La mayoría de las vistas piden 20 filas por página. Proyectos pide 15.
 
 SQLite encaja mejor aquí que DuckDB-WASM o un Parquet en el cliente: el patrón es filtrar, ordenar y paginar, no un análisis ad hoc, y un solo fichero se despliega con la aplicación. Las agregaciones del panel se calculan una vez en el pipeline para que la portada no recorra la tabla de concesiones.
 
@@ -90,6 +90,12 @@ El script enriquece tres campos que el CSV no trae, y la interfaz los marca como
 - **Territorio.** Cruce del nombre de la administración con los municipios del INE (copia en `pipeline/vendor/municipios.csv`), las provincias y alias como `ESTADO`, `DIPUTACIÓN PROV. DE …` o `CABILDO INSULAR DE …`. Lo que no casa queda en «No determinada». La administración del Estado no se reparte por comunidad.
 - **Sector.** Palabras del título (educación, vivienda, empleo…). No es la finalidad oficial de la BDNS.
 - **Tipo de beneficiario.** Letra del NIF (`B` sociedad limitada, `G` asociación, `P` corporación local…).
+
+## Proyectos bajo la lupa
+
+En `/explorar/proyectos`, cada ficha reúne las subvenciones dinerarias de una convocatoria. El país y el tema se estiman a partir del título. El país mencionado puede diferir del lugar de ejecución. La selección de portada destaca convocatorias con varias ayudas a una entidad, al menos un país y dos temas.
+
+`pnpm data` genera el índice de proyectos después de construir la base. Para actualizarlo en una copia existente, ejecuta `python3 pipeline/project_index.py --db data/bdns.sqlite`. Si la base incluye consultas de finalidad 20 registradas en `bdns_scope`, indica también `--dump /ruta/a/bdns-dump` para validar los ficheros de origen. La aplicación comprueba que la fecha de generación del índice coincide con la de la base antes de mostrar los resultados.
 
 ## Limitaciones
 
