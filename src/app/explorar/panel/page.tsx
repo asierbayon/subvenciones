@@ -20,7 +20,7 @@ const tabClass = (active: boolean) =>
   );
 
 const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
-  const filters = parseFilters(await searchParams);
+  const filters = parseFilters({ vista: (await searchParams).vista });
   const data = await guard(() => getDashboard(filters.vista));
   if (data === "missing") {
     return <SetupNeeded section="Panel de cifras" />;
@@ -65,7 +65,8 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
     const label = formatInstrumentLabel(point.label);
     return { ...point, label: label.short, title: label.official };
   });
-  const drill = (patch: Parameters<typeof toQuery>[1]) => `/concesiones${toQuery(filters, { q: '', ccaa: '', sector: '', tipo: '', instrumento: filters.vista === 'todos' ? '' : filters.vista, organismo: '', organismoExacto: '', organismoNormalizado: '', desde: '', hasta: '', importeMin: '', importeMax: '', mrr: false, page: 1, sort: 'fecha', dir: 'desc', ...patch })}`;
+  const grantFilters = parseFilters({ instrumento: filters.vista === "todos" ? "" : filters.vista });
+  const drill = (patch: Parameters<typeof toQuery>[1]) => `/concesiones${toQuery(grantFilters, patch)}`;
 
   return (
     <>
@@ -78,36 +79,32 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
           </p>
         </PageIntro>
 
-        <div
+        <nav
           className="mb-6 inline-flex w-full shrink-0 self-start sm:w-auto rounded-xl border border-line bg-subtle/80 p-1"
-          role="tablist"
           aria-label="Qué importes se suman"
         >
           <Link
             href={subvencionHref}
-            role="tab"
-            aria-selected={filters.vista === "subvencion"}
+            aria-current={filters.vista === "subvencion" ? "page" : undefined}
             className={tabClass(filters.vista === "subvencion")}
           >
             Solo subvenciones
           </Link>
           <Link
             href={garantiaHref}
-            role="tab"
-            aria-selected={filters.vista === "garantia"}
+            aria-current={filters.vista === "garantia" ? "page" : undefined}
             className={tabClass(filters.vista === "garantia")}
           >
             Garantías
           </Link>
           <Link
             href={todosHref}
-            role="tab"
-            aria-selected={filters.vista === "todos"}
+            aria-current={filters.vista === "todos" ? "page" : undefined}
             className={tabClass(filters.vista === "todos")}
           >
             Todos los instrumentos
           </Link>
-        </div>
+        </nav>
       </div>
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Resumen de cifras">
@@ -158,7 +155,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
           <figcaption className="text-xl font-bold tracking-tight text-ink">
             Por instrumento, todo el volcado
           </figcaption>
-          <HorizontalBars data={instrumentos} href={(point) => drill({ instrumento: point.slug, vista: 'todos' })} />
+          <HorizontalBars data={instrumentos} href={(point) => drill({ instrumento: point.slug })} />
           <DataTable data={instrumentos} firstColumn="Instrumento" nowrapLabel />
         </figure>
         <figure className="min-w-0 rounded-xl border border-line bg-elev p-4 sm:p-6"><figcaption className="text-xl font-bold tracking-tight text-ink">Por sector</figcaption><HorizontalBars data={data.sectores} href={(point) => drill({ sector: point.label })} /><DataTable data={data.sectores} firstColumn="Sector" /></figure>
@@ -166,7 +163,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
       </div>
 
       <section className="mt-8 rounded-xl border border-line bg-elev p-5 shadow-2xs">
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
           <h2 className="font-display text-lg font-bold tracking-tight text-ink">
             {topHeading}
           </h2>
@@ -174,7 +171,7 @@ const Panel = async ({ searchParams }: { searchParams: Promise<SearchParams> }) 
             href="/beneficiarios"
             className="text-sm font-medium text-accent hover:text-accent-strong hover:underline underline-offset-4"
           >
-            Ver todos
+            Ver beneficiarios de todos los instrumentos
           </Link>
         </div>
         <div className="overflow-x-auto rounded-lg border border-line">

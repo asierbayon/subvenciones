@@ -28,16 +28,18 @@ export const YearChart = ({ data, href, endDate }: {
         aria-label="Importe concedido por año"
       >
         {data.map((item) => {
-          const height = Math.max(6, Math.round((item.importe / highest) * 100));
+          const height = Math.max(0, (item.importe / highest) * 100);
           const content = <>
               <span className="text-center text-[10px] leading-tight font-semibold text-muted tabular-nums sm:text-xs">
                 {formatCompactEuro(item.importe)}
               </span>
               <div className="flex min-h-0 flex-1 items-end">
-                <div
-                  className="w-full border border-ink bg-flame transition-colors group-hover:bg-ink"
-                  style={{ height: `${height}%` }}
-                />
+                {height > 0 && (
+                  <div
+                    className="w-full min-h-px bg-flame transition-colors group-hover:bg-ink"
+                    style={{ height: `${height}%` }}
+                  />
+                )}
               </div>
               <span className="text-center text-xs font-semibold text-ink tabular-nums">
                 {item.anio}{item.anio === partialYear && "*"}
@@ -63,7 +65,7 @@ export const HorizontalBars = ({ data, href }: { data: Point[]; href?: (point: P
   return (
     <ul className="mt-4 grid grid-cols-1 gap-3.5">
       {data.map((item) => {
-        const width = Math.max(2, Math.round((item.importe / highest) * 100));
+        const width = Math.max(0, (item.importe / highest) * 100);
         return (
           <li key={item.slug ?? item.label}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
